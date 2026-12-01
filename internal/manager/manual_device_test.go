@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -393,7 +394,36 @@ func TestPrepareManualDeviceConcurrentSingleProbe(t *testing.T) {
 	}
 }
 
+// withLocalPrefixes replaces the host's on-link prefix lookup and resets the
+// cache for the duration of the test, so address classification does not
+// depend on the machine the tests run on.
+func withLocalPrefixes(t *testing.T, prefixes ...string) {
+	t.Helper()
+	parsed := make([]netip.Prefix, 0, len(prefixes))
+	for _, p := range prefixes {
+		parsed = append(parsed, netip.MustParsePrefix(p))
+	}
+	orig := localPrefixesFunc
+	localPrefixesFunc = func() []netip.Prefix { return parsed }
+	localPrefixMu.Lock()
+	localPrefixCached = nil
+	localPrefixLoadedAt = time.Time{}
+	localPrefixMu.Unlock()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		localPrefixMu.Lock()
+		localPrefixCached = nil
+		localPrefixLoadedAt = time.Time{}
+		localPrefixMu.Unlock()
+	})
+}
+
 func TestIsManualDeviceAddr(t *testing.T) {
+	// The test host has 172.15.0.249/24 on a macvlan; make the on-link
+	// prefixes deterministic so the classification matches the issue's
+	// deployment regardless of where the tests run.
+	withLocalPrefixes(t, "172.15.0.0/24")
+
 	cases := []struct {
 		ip string
 		ok bool
@@ -404,7 +434,11 @@ func TestIsManualDeviceAddr(t *testing.T) {
 		{"100.64.0.1", true},      // CGNAT (Tailscale)
 		{"100.65.100.37", true},   // CGNAT (Tailscale)
 		{"100.127.255.254", true}, // CGNAT upper bound
+		{"172.15.0.19", true},     // on-link, outside RFC 1918 (issue #289)
+		{"172.15.0.249", true},    // host's own on-link address
+		{"172.16.5.5", true},      // RFC 1918 even if not on-link
 		{"8.8.8.8", false},        // public
+		{"172.15.1.183", false},   // outside the /24 on-link prefix, non-RFC1918
 		{"100.128.0.1", false},    // just outside CGNAT
 		{"127.0.0.1", false},      // loopback
 		{"::1", false},            // IPv6
@@ -414,6 +448,25 @@ func TestIsManualDeviceAddr(t *testing.T) {
 	for _, c := range cases {
 		if got := IsManualDeviceAddr(c.ip); got != c.ok {
 			t.Errorf("IsManualDeviceAddr(%q) = %v, want %v", c.ip, got, c.ok)
+		}
+	}
+}
+
+func TestIsLanAddrOnLinkDegenerateMask(t *testing.T) {
+	// A /0 on-link prefix must not admit arbitrary public addresses.
+	withLocalPrefixes(t, "0.0.0.0/0")
+	if IsManualDeviceAddr("8.8.8.8") {
+		t.Fatal("public address accepted because of a /0 on-link prefix")
+	}
+}
+
+func TestLocalPrefixesIgnoreDegenerateMasks(t *testing.T) {
+	// hostLocalPrefixes must drop /0 and other very wide masks so that only
+	// genuinely scoped, non-routable ranges are trusted.
+	prefixes := hostLocalPrefixes()
+	for _, p := range prefixes {
+		if p.Bits() < 8 {
+			t.Fatalf("hostLocalPrefixes returned degenerate prefix %s", p)
 		}
 	}
 }

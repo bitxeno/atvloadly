@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -35,22 +36,119 @@ const pairingCheckInterval = 60 * time.Second
 // fine, so it is accepted alongside RFC 1918 LAN space.
 var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
-// isLanAddr reports whether addr is a private IPv4 address that the
-// plumesign tooling can connect to. Global IPv6 addresses (e.g. an
-// ISP-delegated prefix announced via AAAA) and public addresses are
-// rejected: LAN devices are reached over private IPv4 or over an overlay
-// network such as Tailscale (CGNAT 100.64.0.0/10).
+// localPrefixTTL bounds how long the host's directly connected IPv4 prefixes
+// are cached before they are re-read from the network interfaces. Interfaces
+// change rarely (DHCP renewals, container restarts), so a short cache avoids
+// calling net.Interfaces() on every resolved mDNS address while still tracking
+// a newly attached network within the TTL.
+const localPrefixTTL = 30 * time.Second
+
+// localPrefixes caches the host's on-link IPv4 prefixes (addr/mask of each
+// interface address) and the time they were read.
+var (
+	localPrefixMu       sync.Mutex
+	localPrefixCached   []netip.Prefix
+	localPrefixLoadedAt time.Time
+	// localPrefixesFunc is a seam so tests can supply fixed prefixes instead
+	// of depending on the machine the tests run on.
+	localPrefixesFunc = hostLocalPrefixes
+)
+
+// hostLocalPrefixes returns the IPv4 prefixes configured on the host's network
+// interfaces. Degenerate prefixes (/0 and other non-routable-width masks such
+// as /1-/7) are skipped: a "/0" on-link would otherwise match every address
+// and defeat the public-address rejection entirely.
+func hostLocalPrefixes() []netip.Prefix {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+	var prefixes []netip.Prefix
+	for _, iface := range ifaces {
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			var ipnet *net.IPNet
+			switch v := a.(type) {
+			case *net.IPNet:
+				ipnet = v
+			case *net.IPAddr:
+				ipnet = &net.IPNet{IP: v.IP, Mask: net.CIDRMask(32, 32)}
+			default:
+				continue
+			}
+			ip, ok := netip.AddrFromSlice(ipnet.IP)
+			if !ok {
+				continue
+			}
+			ip = ip.Unmap()
+			if !ip.Is4() {
+				continue
+			}
+			ones, bits := ipnet.Mask.Size()
+			if bits != 32 || ones < 8 {
+				// Ignore degenerate masks (notably /0 and other very wide
+				// prefixes) so the on-link check cannot admit arbitrary
+				// public addresses.
+				continue
+			}
+			prefixes = append(prefixes, netip.PrefixFrom(ip, ones).Masked())
+		}
+	}
+	return prefixes
+}
+
+// localPrefixes returns the cached on-link prefixes, refreshing them when the
+// cache is older than localPrefixTTL.
+func localPrefixes() []netip.Prefix {
+	localPrefixMu.Lock()
+	defer localPrefixMu.Unlock()
+	if localPrefixCached == nil || time.Since(localPrefixLoadedAt) >= localPrefixTTL {
+		localPrefixCached = localPrefixesFunc()
+		localPrefixLoadedAt = time.Now()
+	}
+	return localPrefixCached
+}
+
+// isOnLinkAddr reports whether addr falls within one of the host's directly
+// connected IPv4 prefixes. Such an address is reachable without routing (same
+// L2 segment, e.g. a macvlan subnet or a custom non-RFC1918 range), so it is
+// trusted as a LAN address even when it is not RFC 1918 / CGNAT. Degenerate
+// prefixes (a /0 or other too-wide mask) are ignored here as well, so a
+// misconfigured interface cannot turn this into "accept every address".
+func isOnLinkAddr(addr netip.Addr) bool {
+	for _, p := range localPrefixes() {
+		if p.Bits() < 8 || !p.Addr().Is4() {
+			continue
+		}
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// isLanAddr reports whether addr is an address the plumesign tooling can
+// connect to as a LAN device. It accepts private IPv4 (RFC 1918), the CGNAT
+// range mesh VPN overlays such as Tailscale assign, and any address on a
+// prefix the host is directly connected to (a macvlan or custom LAN that falls
+// outside RFC 1918, e.g. 172.15.0.0/16). Global IPv6 addresses (e.g. an
+// ISP-delegated prefix announced via AAAA) and routable public addresses are
+// rejected.
 func isLanAddr(addr netip.Addr) bool {
 	if !addr.IsValid() || !addr.Is4() {
 		return false
 	}
-	return addr.IsPrivate() || cgnatPrefix.Contains(addr)
+	return addr.IsPrivate() || cgnatPrefix.Contains(addr) || isOnLinkAddr(addr)
 }
 
 // IsManualDeviceAddr reports whether ip is an address a manually added device
-// may use: a private LAN IPv4 or the CGNAT range mesh VPNs assign. Manual
-// entry triggers a full-range TCP scan, so rejecting public addresses keeps
-// the portal from being turned into a scanner for arbitrary hosts.
+// may use: a private LAN IPv4, the CGNAT range mesh VPNs assign, or an address
+// on a prefix the host is directly connected to. Manual entry triggers a
+// full-range TCP scan, so rejecting routable public addresses keeps the portal
+// from being turned into a scanner for arbitrary hosts.
 func IsManualDeviceAddr(ip string) bool {
 	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
 	return err == nil && isLanAddr(addr)
