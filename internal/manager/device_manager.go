@@ -55,9 +55,12 @@ var (
 )
 
 // hostLocalPrefixes returns the IPv4 prefixes configured on the host's network
-// interfaces. Degenerate prefixes (/0 and other non-routable-width masks such
-// as /1-/7) are skipped: a "/0" on-link would otherwise match every address
-// and defeat the public-address rejection entirely.
+// interfaces. Loopback interfaces are skipped: the loopback address
+// (127.0.0.0/8 on Linux and macOS) must never be treated as an on-link LAN
+// segment, or manual pairing and mDNS resolution would accept 127.0.0.1.
+// Degenerate prefixes (/0 and other non-routable-width masks such as /1-/7)
+// are skipped too: a "/0" on-link would otherwise match every address and
+// defeat the public-address rejection entirely.
 func hostLocalPrefixes() []netip.Prefix {
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -65,6 +68,9 @@ func hostLocalPrefixes() []netip.Prefix {
 	}
 	var prefixes []netip.Prefix
 	for _, iface := range ifaces {
+		if iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
 		addrs, err := iface.Addrs()
 		if err != nil {
 			continue
@@ -85,6 +91,11 @@ func hostLocalPrefixes() []netip.Prefix {
 			}
 			ip = ip.Unmap()
 			if !ip.Is4() {
+				continue
+			}
+			if ip.IsLoopback() {
+				// Defense in depth: a loopback address is never an on-link
+				// LAN segment even if it arrives on a non-loopback interface.
 				continue
 			}
 			ones, bits := ipnet.Mask.Size()
@@ -134,11 +145,14 @@ func isOnLinkAddr(addr netip.Addr) bool {
 // connect to as a LAN device. It accepts private IPv4 (RFC 1918), the CGNAT
 // range mesh VPN overlays such as Tailscale assign, and any address on a
 // prefix the host is directly connected to (a macvlan or custom LAN that falls
-// outside RFC 1918, e.g. 172.15.0.0/16). Global IPv6 addresses (e.g. an
-// ISP-delegated prefix announced via AAAA) and routable public addresses are
-// rejected.
+// outside RFC 1918, e.g. 172.15.0.0/16). Loopback addresses are always
+// rejected: "127.0.0.0/8" is itself within a directly connected prefix on every
+// host (the loopback interface), and accepting it would let a manual-pairing
+// entry or a resolved mDNS service trigger subprocess/TCP probes against the
+// local host. Global IPv6 addresses (e.g. an ISP-delegated prefix announced via
+// AAAA) and routable public addresses are rejected.
 func isLanAddr(addr netip.Addr) bool {
-	if !addr.IsValid() || !addr.Is4() {
+	if !addr.IsValid() || !addr.Is4() || addr.IsLoopback() {
 		return false
 	}
 	return addr.IsPrivate() || cgnatPrefix.Contains(addr) || isOnLinkAddr(addr)

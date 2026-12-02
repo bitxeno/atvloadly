@@ -419,9 +419,10 @@ func withLocalPrefixes(t *testing.T, prefixes ...string) {
 }
 
 func TestIsManualDeviceAddr(t *testing.T) {
-	// The test host has 172.15.0.249/24 on a macvlan; make the on-link
-	// prefixes deterministic so the classification matches the issue's
-	// deployment regardless of where the tests run.
+	// Inject a fixed on-link subnet (172.15.0.0/24, the macvlan from issue
+	// #289) so the on-link classification is deterministic regardless of where
+	// the tests run. TestIsManualDeviceAddrRejectsLoopback covers the unmocked
+	// production lookup.
 	withLocalPrefixes(t, "172.15.0.0/24")
 
 	cases := []struct {
@@ -468,6 +469,31 @@ func TestLocalPrefixesIgnoreDegenerateMasks(t *testing.T) {
 		if p.Bits() < 8 {
 			t.Fatalf("hostLocalPrefixes returned degenerate prefix %s", p)
 		}
+	}
+}
+
+// TestHostLocalPrefixesSkipLoopback verifies the unmocked production lookup
+// never exposes the loopback interface's 127.0.0.0/8 prefix, which would
+// otherwise be treated as an on-link LAN segment.
+func TestHostLocalPrefixesSkipLoopback(t *testing.T) {
+	loopback := netip.MustParseAddr("127.0.0.1")
+	for _, p := range hostLocalPrefixes() {
+		if p.Addr().IsLoopback() || p.Contains(loopback) {
+			t.Fatalf("hostLocalPrefixes returned loopback prefix %s", p)
+		}
+	}
+}
+
+// TestIsManualDeviceAddrRejectsLoopback is the unmocked regression test for the
+// review finding: the production prefix lookup includes 127.0.0.0/8 from the
+// loopback interface, so 127.0.0.1 must still be rejected. It deliberately does
+// not use withLocalPrefixes.
+func TestIsManualDeviceAddrRejectsLoopback(t *testing.T) {
+	if IsManualDeviceAddr("127.0.0.1") {
+		t.Fatal("IsManualDeviceAddr(127.0.0.1) = true, want false")
+	}
+	if IsManualDeviceAddr("127.0.0.2") {
+		t.Fatal("IsManualDeviceAddr(127.0.0.2) = true, want false")
 	}
 }
 
