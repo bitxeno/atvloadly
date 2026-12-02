@@ -42,7 +42,7 @@ var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 // is lock-free regardless of this value, so the TTL only controls how quickly a
 // runtime network change (a new macvlan/subnet, a DHCP lease change, an
 // interface going down) is picked up; it does not affect per-event cost.
-const localPrefixTTL = 30 * time.Second
+const localPrefixTTL = 5 * time.Minute
 
 // localPrefixSnapshot is an immutable view of the host's on-link IPv4 prefixes
 // together with the time they were read. A snapshot is never mutated after it
