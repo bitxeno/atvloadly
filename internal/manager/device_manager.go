@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -37,21 +38,32 @@ const pairingCheckInterval = 60 * time.Second
 var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
 // localPrefixTTL bounds how long the host's directly connected IPv4 prefixes
-// are cached before they are re-read from the network interfaces. Interfaces
-// change rarely (DHCP renewals, container restarts), so a short cache avoids
-// calling net.Interfaces() on every resolved mDNS address while still tracking
-// a newly attached network within the TTL.
+// are cached before they are re-read from the network interfaces. The read path
+// is lock-free regardless of this value, so the TTL only controls how quickly a
+// runtime network change (a new macvlan/subnet, a DHCP lease change, an
+// interface going down) is picked up; it does not affect per-event cost.
 const localPrefixTTL = 30 * time.Second
 
-// localPrefixes caches the host's on-link IPv4 prefixes (addr/mask of each
-// interface address) and the time they were read.
+// localPrefixSnapshot is an immutable view of the host's on-link IPv4 prefixes
+// together with the time they were read. A snapshot is never mutated after it
+// is published, so readers load it lock-free while a single refresher swaps in a
+// new pointer.
+type localPrefixSnapshot struct {
+	prefixes []netip.Prefix
+	loadedAt time.Time
+}
+
+// localPrefixes caches the host's on-link IPv4 prefixes. Readers load the
+// published snapshot lock-free via an atomic pointer.
 var (
-	localPrefixMu       sync.Mutex
-	localPrefixCached   []netip.Prefix
-	localPrefixLoaded   bool
-	localPrefixLoadedAt time.Time
+	localPrefixSnapshotPtr atomic.Pointer[localPrefixSnapshot]
+	// localPrefixRefreshMu serializes cache refreshes so that, on a TTL expiry
+	// with many concurrent readers, only one goroutine rescans the interfaces.
+	// It is never taken on the read-only fast path.
+	localPrefixRefreshMu sync.Mutex
 	// localPrefixesFunc is a seam so tests can supply fixed prefixes instead
-	// of depending on the machine the tests run on.
+	// of depending on the machine the tests run on. Tests swap it before
+	// triggering a refresh and must not race a concurrent refresh.
 	localPrefixesFunc = hostLocalPrefixes
 )
 
@@ -136,19 +148,42 @@ func prefixesFromAddrs(addrs []net.Addr) []netip.Prefix {
 	return prefixes
 }
 
-// localPrefixes returns the cached on-link prefixes, refreshing them when the
-// cache is older than localPrefixTTL. localPrefixLoaded tracks whether a
-// result (including an empty one) has been cached, so a host with no eligible
-// interfaces does not rescan on every call.
+// localPrefixes returns the cached on-link prefixes. On the common path it
+// loads the published snapshot with a single atomic load (no lock, no
+// allocation). When the snapshot is missing or older than localPrefixTTL it
+// takes localPrefixRefreshMu and double-checks before rescanning, so concurrent
+// readers trigger at most one refresh per TTL window.
 func localPrefixes() []netip.Prefix {
-	localPrefixMu.Lock()
-	defer localPrefixMu.Unlock()
-	if !localPrefixLoaded || time.Since(localPrefixLoadedAt) >= localPrefixTTL {
-		localPrefixCached = localPrefixesFunc()
-		localPrefixLoadedAt = time.Now()
-		localPrefixLoaded = true
+	if snap := localPrefixSnapshotPtr.Load(); snap != nil && time.Since(snap.loadedAt) < localPrefixTTL {
+		return snap.prefixes
 	}
-	return localPrefixCached
+	return refreshLocalPrefixes()
+}
+
+// refreshLocalPrefixes rebuilds the snapshot from the interface list. It holds
+// localPrefixRefreshMu so only one goroutine scans at a time and re-checks the
+// snapshot after acquiring the lock, returning the freshly published value if
+// another goroutine already refreshed it.
+func refreshLocalPrefixes() []netip.Prefix {
+	localPrefixRefreshMu.Lock()
+	defer localPrefixRefreshMu.Unlock()
+	if snap := localPrefixSnapshotPtr.Load(); snap != nil && time.Since(snap.loadedAt) < localPrefixTTL {
+		return snap.prefixes
+	}
+	snap := &localPrefixSnapshot{
+		prefixes: localPrefixesFunc(),
+		loadedAt: time.Now(),
+	}
+	localPrefixSnapshotPtr.Store(snap)
+	return snap.prefixes
+}
+
+// resetLocalPrefixCache clears the published snapshot. It is used by tests that
+// swap localPrefixesFunc so the next read rebuilds from the injected prefixes.
+func resetLocalPrefixCache() {
+	localPrefixRefreshMu.Lock()
+	localPrefixSnapshotPtr.Store(nil)
+	localPrefixRefreshMu.Unlock()
 }
 
 // isOnLinkAddr reports whether addr falls within one of the host's directly

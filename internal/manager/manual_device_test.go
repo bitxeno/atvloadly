@@ -406,18 +406,10 @@ func withLocalPrefixes(t *testing.T, prefixes ...string) {
 	}
 	orig := localPrefixesFunc
 	localPrefixesFunc = func() []netip.Prefix { return parsed }
-	localPrefixMu.Lock()
-	localPrefixCached = nil
-	localPrefixLoaded = false
-	localPrefixLoadedAt = time.Time{}
-	localPrefixMu.Unlock()
+	resetLocalPrefixCache()
 	t.Cleanup(func() {
 		localPrefixesFunc = orig
-		localPrefixMu.Lock()
-		localPrefixCached = nil
-		localPrefixLoaded = false
-		localPrefixLoadedAt = time.Time{}
-		localPrefixMu.Unlock()
+		resetLocalPrefixCache()
 	})
 }
 
@@ -486,18 +478,10 @@ func TestLocalPrefixesCachesEmptyResult(t *testing.T) {
 		atomic.AddInt32(&calls, 1)
 		return nil
 	}
-	localPrefixMu.Lock()
-	localPrefixCached = nil
-	localPrefixLoaded = false
-	localPrefixLoadedAt = time.Time{}
-	localPrefixMu.Unlock()
+	resetLocalPrefixCache()
 	t.Cleanup(func() {
 		localPrefixesFunc = orig
-		localPrefixMu.Lock()
-		localPrefixCached = nil
-		localPrefixLoaded = false
-		localPrefixLoadedAt = time.Time{}
-		localPrefixMu.Unlock()
+		resetLocalPrefixCache()
 	})
 
 	for i := 0; i < 100; i++ {
@@ -580,6 +564,39 @@ func TestPrefixesFromAddrsFilters(t *testing.T) {
 	want := []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
 	if len(got) != len(want) || (len(got) == 1 && got[0] != want[0]) {
 		t.Fatalf("prefixesFromAddrs = %v, want %v", got, want)
+	}
+}
+
+// TestLocalPrefixesConcurrentRefreshOnce verifies that a burst of concurrent
+// readers on a cold cache triggers a single interface scan (the double-checked
+// refresh under localPrefixRefreshMu), not one scan per reader.
+func TestLocalPrefixesConcurrentRefreshOnce(t *testing.T) {
+	orig := localPrefixesFunc
+	var calls int32
+	localPrefixesFunc = func() []netip.Prefix {
+		atomic.AddInt32(&calls, 1)
+		time.Sleep(5 * time.Millisecond) // widen the race window
+		return []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
+	}
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+
+	var wg sync.WaitGroup
+	for i := 0; i < 64; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if got := localPrefixes(); len(got) != 1 {
+				t.Errorf("localPrefixes() = %v, want one prefix", got)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("localPrefixesFunc called %d times under concurrency, want 1", got)
 	}
 }
 
