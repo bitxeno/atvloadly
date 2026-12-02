@@ -48,6 +48,7 @@ const localPrefixTTL = 30 * time.Second
 var (
 	localPrefixMu       sync.Mutex
 	localPrefixCached   []netip.Prefix
+	localPrefixLoaded   bool
 	localPrefixLoadedAt time.Time
 	// localPrefixesFunc is a seam so tests can supply fixed prefixes instead
 	// of depending on the machine the tests run on.
@@ -136,13 +137,16 @@ func prefixesFromAddrs(addrs []net.Addr) []netip.Prefix {
 }
 
 // localPrefixes returns the cached on-link prefixes, refreshing them when the
-// cache is older than localPrefixTTL.
+// cache is older than localPrefixTTL. localPrefixLoaded tracks whether a
+// result (including an empty one) has been cached, so a host with no eligible
+// interfaces does not rescan on every call.
 func localPrefixes() []netip.Prefix {
 	localPrefixMu.Lock()
 	defer localPrefixMu.Unlock()
-	if localPrefixCached == nil || time.Since(localPrefixLoadedAt) >= localPrefixTTL {
+	if !localPrefixLoaded || time.Since(localPrefixLoadedAt) >= localPrefixTTL {
 		localPrefixCached = localPrefixesFunc()
 		localPrefixLoadedAt = time.Now()
+		localPrefixLoaded = true
 	}
 	return localPrefixCached
 }

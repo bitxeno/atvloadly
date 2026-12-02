@@ -408,12 +408,14 @@ func withLocalPrefixes(t *testing.T, prefixes ...string) {
 	localPrefixesFunc = func() []netip.Prefix { return parsed }
 	localPrefixMu.Lock()
 	localPrefixCached = nil
+	localPrefixLoaded = false
 	localPrefixLoadedAt = time.Time{}
 	localPrefixMu.Unlock()
 	t.Cleanup(func() {
 		localPrefixesFunc = orig
 		localPrefixMu.Lock()
 		localPrefixCached = nil
+		localPrefixLoaded = false
 		localPrefixLoadedAt = time.Time{}
 		localPrefixMu.Unlock()
 	})
@@ -470,6 +472,41 @@ func TestLocalPrefixesIgnoreDegenerateMasks(t *testing.T) {
 		if p.Bits() < 8 {
 			t.Fatalf("hostLocalPrefixes returned degenerate prefix %s", p)
 		}
+	}
+}
+
+// TestLocalPrefixesCachesEmptyResult guards against rescanning interfaces on
+// every avahi event when the host has no eligible on-link prefixes: a nil
+// result must be cached (and reused until the TTL expires) just like a
+// non-empty one.
+func TestLocalPrefixesCachesEmptyResult(t *testing.T) {
+	orig := localPrefixesFunc
+	var calls int32
+	localPrefixesFunc = func() []netip.Prefix {
+		atomic.AddInt32(&calls, 1)
+		return nil
+	}
+	localPrefixMu.Lock()
+	localPrefixCached = nil
+	localPrefixLoaded = false
+	localPrefixLoadedAt = time.Time{}
+	localPrefixMu.Unlock()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		localPrefixMu.Lock()
+		localPrefixCached = nil
+		localPrefixLoaded = false
+		localPrefixLoadedAt = time.Time{}
+		localPrefixMu.Unlock()
+	})
+
+	for i := 0; i < 100; i++ {
+		if got := localPrefixes(); got != nil {
+			t.Fatalf("localPrefixes() = %v, want nil", got)
+		}
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("localPrefixesFunc called %d times for an empty result, want 1", got)
 	}
 }
 
