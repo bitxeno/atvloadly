@@ -187,13 +187,16 @@ func resetLocalPrefixCache() {
 }
 
 // isOnLinkAddr reports whether addr falls within one of the host's directly
-// connected IPv4 prefixes. Such an address is reachable without routing (same
-// L2 segment, e.g. a macvlan subnet or a custom non-RFC1918 range), so it is
-// trusted as a LAN address even when it is not RFC 1918 / CGNAT. Degenerate
-// prefixes (a /0 or other too-wide mask) are ignored here as well, so a
-// misconfigured interface cannot turn this into "accept every address".
+// connected IPv4 prefixes (the cached set; see localPrefixes).
 func isOnLinkAddr(addr netip.Addr) bool {
-	for _, p := range localPrefixes() {
+	return prefixContainsAddr(localPrefixes(), addr)
+}
+
+// prefixContainsAddr reports whether addr falls within any eligible prefix in
+// prefixes. Degenerate masks and non-IPv4 prefixes are ignored so a misconfigured
+// interface cannot turn the on-link check into "accept every address".
+func prefixContainsAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
+	for _, p := range prefixes {
 		if p.Bits() < 8 || !p.Addr().Is4() {
 			continue
 		}
@@ -205,20 +208,27 @@ func isOnLinkAddr(addr netip.Addr) bool {
 }
 
 // isLanAddr reports whether addr is an address the plumesign tooling can
-// connect to as a LAN device. It accepts private IPv4 (RFC 1918), the CGNAT
-// range mesh VPN overlays such as Tailscale assign, and any address on a
-// prefix the host is directly connected to (a macvlan or custom LAN that falls
-// outside RFC 1918, e.g. 172.15.0.0/16). Loopback addresses are always
+// connect to as a LAN device, using the cached on-link prefix set. This is the
+// mDNS discovery hot path; see isLanAddrWithPrefixes for the accepted set.
+func isLanAddr(addr netip.Addr) bool {
+	return isLanAddrWithPrefixes(addr, localPrefixes())
+}
+
+// isLanAddrWithPrefixes reports whether addr is an address the plumesign
+// tooling can connect to as a LAN device. It accepts private IPv4 (RFC 1918),
+// the CGNAT range mesh VPN overlays such as Tailscale assign, and any address on
+// one of the caller-supplied on-link prefixes (a macvlan or custom LAN that
+// falls outside RFC 1918, e.g. 172.15.0.0/16). Loopback addresses are always
 // rejected: "127.0.0.0/8" is itself within a directly connected prefix on every
 // host (the loopback interface), and accepting it would let a manual-pairing
 // entry or a resolved mDNS service trigger subprocess/TCP probes against the
 // local host. Global IPv6 addresses (e.g. an ISP-delegated prefix announced via
 // AAAA) and routable public addresses are rejected.
-func isLanAddr(addr netip.Addr) bool {
+func isLanAddrWithPrefixes(addr netip.Addr, prefixes []netip.Prefix) bool {
 	if !addr.IsValid() || !addr.Is4() || addr.IsLoopback() {
 		return false
 	}
-	return addr.IsPrivate() || cgnatPrefix.Contains(addr) || isOnLinkAddr(addr)
+	return addr.IsPrivate() || cgnatPrefix.Contains(addr) || prefixContainsAddr(prefixes, addr)
 }
 
 // IsManualDeviceAddr reports whether ip is an address a manually added device
@@ -226,9 +236,19 @@ func isLanAddr(addr netip.Addr) bool {
 // on a prefix the host is directly connected to. Manual entry triggers a
 // full-range TCP scan, so rejecting routable public addresses keeps the portal
 // from being turned into a scanner for arbitrary hosts.
+//
+// Unlike the mDNS hot path, this rescans the interfaces on every call instead of
+// trusting the cached prefix set. A cached prefix can outlive its interface (the
+// cache is only refreshed on a TTL), and accepting a stale prefix here would
+// authorize the full-range scan against a range the host is no longer attached
+// to. The callers are user-initiated (manual pairing, tunnel-port lookup), so the
+// scan cost is negligible next to the scan/connection it gates.
 func IsManualDeviceAddr(ip string) bool {
 	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
-	return err == nil && isLanAddr(addr)
+	if err != nil {
+		return false
+	}
+	return isLanAddrWithPrefixes(addr, localPrefixesFunc())
 }
 
 // pairingCheck identifies one in-flight check so an older check cannot

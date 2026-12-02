@@ -519,6 +519,41 @@ func TestIsManualDeviceAddrRejectsLoopback(t *testing.T) {
 	}
 }
 
+// TestIsManualDeviceAddrIgnoresStaleCache is the regression test for the
+// stale-cache review finding. A prefix that was cached while its interface was
+// up must not keep authorizing the full-range scan (via IsManualDeviceAddr) once
+// the interface is gone; the scan-authorization path rescans interfaces instead
+// of trusting the snapshot. The mDNS hot path may still use the cached set.
+func TestIsManualDeviceAddrIgnoresStaleCache(t *testing.T) {
+	// Simulate a prefix that was cached while the interface was up.
+	parsed := []netip.Prefix{netip.MustParsePrefix("203.0.113.0/24")}
+	orig := localPrefixesFunc
+	localPrefixesFunc = func() []netip.Prefix { return parsed }
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+
+	// Prime the cache with the (now stale) prefix.
+	if !isOnLinkAddr(netip.MustParseAddr("203.0.113.50")) {
+		t.Fatal("precondition: stale prefix should be cached and match")
+	}
+
+	// The interface is now gone, so a fresh scan returns nothing...
+	localPrefixesFunc = func() []netip.Prefix { return nil }
+
+	// ...but the cache still holds the old prefix for the mDNS hot path.
+	if !isOnLinkAddr(netip.MustParseAddr("203.0.113.50")) {
+		t.Fatal("cache unexpectedly refreshed; test cannot observe staleness")
+	}
+
+	// The scan-authorization path must NOT trust the stale cache.
+	if IsManualDeviceAddr("203.0.113.50") {
+		t.Fatal("IsManualDeviceAddr accepted an address from a stale cached prefix")
+	}
+}
+
 // TestOnLinkInterfaceEligible verifies that a down interface's retained address
 // is never trusted as on-link. On Linux a link keeps its IPv4 address after
 // `ip link set dev X down`, so a stale public CIDR on a down interface would
