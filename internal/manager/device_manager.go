@@ -55,12 +55,8 @@ var (
 )
 
 // hostLocalPrefixes returns the IPv4 prefixes configured on the host's network
-// interfaces. Loopback interfaces are skipped: the loopback address
-// (127.0.0.0/8 on Linux and macOS) must never be treated as an on-link LAN
-// segment, or manual pairing and mDNS resolution would accept 127.0.0.1.
-// Degenerate prefixes (/0 and other non-routable-width masks such as /1-/7)
-// are skipped too: a "/0" on-link would otherwise match every address and
-// defeat the public-address rejection entirely.
+// interfaces that are eligible as on-link LAN segments. See interfacePrefixes
+// for the per-interface rules.
 func hostLocalPrefixes() []netip.Prefix {
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -68,45 +64,73 @@ func hostLocalPrefixes() []netip.Prefix {
 	}
 	var prefixes []netip.Prefix
 	for _, iface := range ifaces {
-		if iface.Flags&net.FlagLoopback != 0 {
+		prefixes = append(prefixes, interfacePrefixes(iface)...)
+	}
+	return prefixes
+}
+
+// interfacePrefixes returns the eligible IPv4 prefixes for one interface.
+// Only eligible interfaces contribute; see onLinkInterfaceEligible.
+func interfacePrefixes(iface net.Interface) []netip.Prefix {
+	if !onLinkInterfaceEligible(iface) {
+		return nil
+	}
+	addrs, err := iface.Addrs()
+	if err != nil {
+		return nil
+	}
+	return prefixesFromAddrs(addrs)
+}
+
+// onLinkInterfaceEligible reports whether iface may contribute on-link
+// prefixes. Loopback interfaces are excluded (127.0.0.0/8 on Linux and macOS
+// must never be treated as an on-link LAN segment, or manual pairing and mDNS
+// resolution would accept 127.0.0.1). Down interfaces are excluded too: a down
+// interface retains its configured addresses (Linux keeps the IPv4 address
+// after `ip link set dev X down`), and those may sit in a stale public range,
+// so trusting them would let manual pairing or tunnel-port resolution scan a
+// routable public target.
+func onLinkInterfaceEligible(iface net.Interface) bool {
+	return iface.Flags&net.FlagLoopback == 0 && iface.Flags&net.FlagUp != 0
+}
+
+// prefixesFromAddrs extracts the eligible IPv4 prefixes from a list of
+// interface addresses. Non-IPv4, loopback, and degenerate masks (/0 and other
+// very wide prefixes) are skipped, so a "/0" on-link cannot match every address
+// and defeat the public-address rejection entirely.
+func prefixesFromAddrs(addrs []net.Addr) []netip.Prefix {
+	var prefixes []netip.Prefix
+	for _, a := range addrs {
+		var ipnet *net.IPNet
+		switch v := a.(type) {
+		case *net.IPNet:
+			ipnet = v
+		case *net.IPAddr:
+			ipnet = &net.IPNet{IP: v.IP, Mask: net.CIDRMask(32, 32)}
+		default:
 			continue
 		}
-		addrs, err := iface.Addrs()
-		if err != nil {
+		ip, ok := netip.AddrFromSlice(ipnet.IP)
+		if !ok {
 			continue
 		}
-		for _, a := range addrs {
-			var ipnet *net.IPNet
-			switch v := a.(type) {
-			case *net.IPNet:
-				ipnet = v
-			case *net.IPAddr:
-				ipnet = &net.IPNet{IP: v.IP, Mask: net.CIDRMask(32, 32)}
-			default:
-				continue
-			}
-			ip, ok := netip.AddrFromSlice(ipnet.IP)
-			if !ok {
-				continue
-			}
-			ip = ip.Unmap()
-			if !ip.Is4() {
-				continue
-			}
-			if ip.IsLoopback() {
-				// Defense in depth: a loopback address is never an on-link
-				// LAN segment even if it arrives on a non-loopback interface.
-				continue
-			}
-			ones, bits := ipnet.Mask.Size()
-			if bits != 32 || ones < 8 {
-				// Ignore degenerate masks (notably /0 and other very wide
-				// prefixes) so the on-link check cannot admit arbitrary
-				// public addresses.
-				continue
-			}
-			prefixes = append(prefixes, netip.PrefixFrom(ip, ones).Masked())
+		ip = ip.Unmap()
+		if !ip.Is4() {
+			continue
 		}
+		if ip.IsLoopback() {
+			// Defense in depth: a loopback address is never an on-link
+			// LAN segment even if it arrives on a non-loopback interface.
+			continue
+		}
+		ones, bits := ipnet.Mask.Size()
+		if bits != 32 || ones < 8 {
+			// Ignore degenerate masks (notably /0 and other very wide
+			// prefixes) so the on-link check cannot admit arbitrary
+			// public addresses.
+			continue
+		}
+		prefixes = append(prefixes, netip.PrefixFrom(ip, ones).Masked())
 	}
 	return prefixes
 }

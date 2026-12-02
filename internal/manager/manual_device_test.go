@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -494,6 +495,54 @@ func TestIsManualDeviceAddrRejectsLoopback(t *testing.T) {
 	}
 	if IsManualDeviceAddr("127.0.0.2") {
 		t.Fatal("IsManualDeviceAddr(127.0.0.2) = true, want false")
+	}
+}
+
+// TestOnLinkInterfaceEligible verifies that a down interface's retained address
+// is never trusted as on-link. On Linux a link keeps its IPv4 address after
+// `ip link set dev X down`, so a stale public CIDR on a down interface would
+// otherwise be accepted and reachable by the TCP scan. This is the regression
+// test for the down-interface review finding.
+func TestOnLinkInterfaceEligible(t *testing.T) {
+	cases := []struct {
+		name  string
+		iface net.Interface
+		want  bool
+	}{
+		{"up ethernet", net.Interface{Flags: net.FlagUp | net.FlagBroadcast}, true},
+		{"down ethernet retaining an address", net.Interface{Flags: net.FlagBroadcast}, false},
+		{"up loopback", net.Interface{Flags: net.FlagUp | net.FlagLoopback}, false},
+		{"down loopback", net.Interface{Flags: net.FlagLoopback}, false},
+	}
+	for _, c := range cases {
+		if got := onLinkInterfaceEligible(c.iface); got != c.want {
+			t.Errorf("%s: onLinkInterfaceEligible = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestPrefixesFromAddrsFilters verifies the per-address filtering: loopback,
+// degenerate/wide masks, IPv6, and non-LAN addresses are dropped while a normal
+// IPv4 network is kept.
+func TestPrefixesFromAddrsFilters(t *testing.T) {
+	mk := func(cidr string) net.Addr {
+		ip, ipnet, err := net.ParseCIDR(cidr)
+		if err != nil {
+			t.Fatalf("ParseCIDR(%q): %v", cidr, err)
+		}
+		ipnet.IP = ip
+		return ipnet
+	}
+	got := prefixesFromAddrs([]net.Addr{
+		mk("192.168.1.10/24"),               // kept
+		mk("127.0.0.1/8"),                   // loopback, dropped
+		mk("0.0.0.0/0"),                     // degenerate, dropped
+		mk("10.0.0.5/4"),                    // too wide (ones < 8), dropped
+		&net.IPAddr{IP: net.ParseIP("::1")}, // IPv6, dropped
+	})
+	want := []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
+	if len(got) != len(want) || (len(got) == 1 && got[0] != want[0]) {
+		t.Fatalf("prefixesFromAddrs = %v, want %v", got, want)
 	}
 }
 
