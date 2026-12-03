@@ -775,10 +775,15 @@ func (dm *DeviceManager) ForgetDevice(id, udid string) error {
 }
 
 func (dm *DeviceManager) CheckAfcServiceStatus(dev *model.Device) error {
-	cmd := exec.Command("plumesign", "check", "afc", "--udid", dev.UDID).WithTimeout(10 * time.Second)
-	if dev.Connection == model.DeviceConnectionRemote {
-		cmd = exec.Command("plumesign", "check", "afc", "--ip", dev.IP, "--port", fmt.Sprintf("%d", dev.Port), "--udid", dev.UDID).WithTimeout(10 * time.Second)
+	return checkAfcServiceStatus(context.Background(), dev.UDID, dev.IP, dev.Port, dev.Connection == model.DeviceConnectionRemote)
+}
+
+func checkAfcServiceStatus(ctx context.Context, udid, ip string, port uint16, remote bool) error {
+	args := []string{"check", "afc", "--udid", udid}
+	if remote {
+		args = []string{"check", "afc", "--ip", ip, "--port", fmt.Sprintf("%d", port), "--udid", udid}
 	}
+	cmd := exec.CommandContext(ctx, "plumesign", args...).WithTimeout(10 * time.Second)
 
 	data, err := cmd.CombinedOutput()
 	if err != nil {

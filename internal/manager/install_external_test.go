@@ -324,3 +324,64 @@ func TestOutputWriterKeepsRecentOutput(t *testing.T) {
 		t.Fatalf("output after reset = %q, want %q", got, "new")
 	}
 }
+
+func TestStartExternalChecksSigningEndpoint(t *testing.T) {
+	const udid = "TEST-EXTERNAL-ENDPOINT"
+	for _, fail := range []bool{false, true} {
+		t.Run(fmt.Sprintf("afc failure=%t", fail), func(t *testing.T) {
+			record := fakeAppleIDEngine(t)
+			setupAppleIDInstall(t, udid)
+			ext := testExternalSigning()
+			ext.HomeDir = t.TempDir()
+			ext.TempDir = t.TempDir()
+			ext.PairingFile = filepath.Join(ext.TempDir, "pairing.plist")
+			pairing := []byte(`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>test</key><string>record</string></dict></plist>`)
+			if err := os.WriteFile(ext.PairingFile, pairing, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if fail {
+				t.Setenv("ATVLOADLY_TEST_AFC_FAIL", "1")
+			}
+			opts := InstallOptions{
+				UDID:        udid,
+				IP:          "192.0.2.10",
+				Port:        49152,
+				IpaPath:     "app.ipa",
+				SigningMode: model.SigningModeExternalCertificate,
+				External:    ext,
+			}
+			mgr := NewInstallManager()
+			defer mgr.Close()
+			err := mgr.Start(context.Background(), opts)
+			data, readErr := os.ReadFile(record + ".afc")
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			checkArgs := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
+			wantCheck := []string{"check", "afc", "--ip", opts.IP, "--port", "49152", "--udid", udid}
+			if !reflect.DeepEqual(checkArgs, wantCheck) {
+				t.Fatalf("AFC arguments = %q, want %q", checkArgs, wantCheck)
+			}
+			if fail {
+				if signing.ClassOf(err) != signing.ClassTransport || signing.CodeOf(err) != signing.CodeDeviceUnreachable {
+					t.Fatalf("unexpected external AFC error: %v", err)
+				}
+				if _, err := os.Stat(record); !os.IsNotExist(err) {
+					t.Fatalf("signing ran after failed AFC check: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("external install failed: %v", err)
+			}
+			data, readErr = os.ReadFile(record)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			got := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
+			if want := buildExternalInstallArgs(opts); !reflect.DeepEqual(got, want) {
+				t.Fatalf("signing arguments = %q, want %q", got, want)
+			}
+		})
+	}
+}
