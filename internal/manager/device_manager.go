@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -35,25 +37,218 @@ const pairingCheckInterval = 60 * time.Second
 // fine, so it is accepted alongside RFC 1918 LAN space.
 var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
 
-// isLanAddr reports whether addr is a private IPv4 address that the
-// plumesign tooling can connect to. Global IPv6 addresses (e.g. an
-// ISP-delegated prefix announced via AAAA) and public addresses are
-// rejected: LAN devices are reached over private IPv4 or over an overlay
-// network such as Tailscale (CGNAT 100.64.0.0/10).
+// localPrefixTTL bounds how long the host's directly connected IPv4 prefixes
+// are cached before they are re-read from the network interfaces. The read path
+// is lock-free regardless of this value, so the TTL only controls how quickly a
+// runtime network change (a new macvlan/subnet, a DHCP lease change, an
+// interface going down) is picked up; it does not affect per-event cost.
+const localPrefixTTL = 5 * time.Minute
+
+// localPrefixSnapshot is an immutable view of the host's on-link IPv4 prefixes
+// together with the time they were read. A snapshot is never mutated after it
+// is published, so readers load it lock-free while a single refresher swaps in a
+// new pointer.
+type localPrefixSnapshot struct {
+	prefixes []netip.Prefix
+	loadedAt time.Time
+}
+
+// localPrefixes caches the host's on-link IPv4 prefixes. Readers load the
+// published snapshot lock-free via an atomic pointer.
+var (
+	localPrefixSnapshotPtr atomic.Pointer[localPrefixSnapshot]
+	// localPrefixRefreshMu serializes cache refreshes so that, on a TTL expiry
+	// with many concurrent readers, only one goroutine rescans the interfaces.
+	// It is never taken on the read-only fast path.
+	localPrefixRefreshMu sync.Mutex
+	// localPrefixesFunc is a seam so tests can supply fixed prefixes instead
+	// of depending on the machine the tests run on. Tests swap it before
+	// triggering a refresh and must not race a concurrent refresh.
+	localPrefixesFunc = hostLocalPrefixes
+)
+
+// hostLocalPrefixes returns the IPv4 prefixes configured on the host's network
+// interfaces that are eligible as on-link LAN segments. See interfacePrefixes
+// for the per-interface rules.
+func hostLocalPrefixes() []netip.Prefix {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+	var prefixes []netip.Prefix
+	for _, iface := range ifaces {
+		prefixes = append(prefixes, interfacePrefixes(iface)...)
+	}
+	return prefixes
+}
+
+// interfacePrefixes returns the eligible IPv4 prefixes for one interface.
+// Only eligible interfaces contribute; see onLinkInterfaceEligible.
+func interfacePrefixes(iface net.Interface) []netip.Prefix {
+	if !onLinkInterfaceEligible(iface) {
+		return nil
+	}
+	addrs, err := iface.Addrs()
+	if err != nil {
+		return nil
+	}
+	return prefixesFromAddrs(addrs)
+}
+
+// onLinkInterfaceEligible reports whether iface may contribute on-link
+// prefixes. Loopback interfaces are excluded (127.0.0.0/8 on Linux and macOS
+// must never be treated as an on-link LAN segment, or manual pairing and mDNS
+// resolution would accept 127.0.0.1). Down interfaces are excluded too: a down
+// interface retains its configured addresses (Linux keeps the IPv4 address
+// after `ip link set dev X down`), and those may sit in a stale public range,
+// so trusting them would let manual pairing or tunnel-port resolution scan a
+// routable public target.
+func onLinkInterfaceEligible(iface net.Interface) bool {
+	return iface.Flags&net.FlagLoopback == 0 && iface.Flags&net.FlagUp != 0
+}
+
+// prefixesFromAddrs extracts the eligible IPv4 prefixes from a list of
+// interface addresses. Non-IPv4, loopback, and degenerate masks (/0 and other
+// very wide prefixes) are skipped, so a "/0" on-link cannot match every address
+// and defeat the public-address rejection entirely.
+func prefixesFromAddrs(addrs []net.Addr) []netip.Prefix {
+	var prefixes []netip.Prefix
+	for _, a := range addrs {
+		var ipnet *net.IPNet
+		switch v := a.(type) {
+		case *net.IPNet:
+			ipnet = v
+		case *net.IPAddr:
+			ipnet = &net.IPNet{IP: v.IP, Mask: net.CIDRMask(32, 32)}
+		default:
+			continue
+		}
+		ip, ok := netip.AddrFromSlice(ipnet.IP)
+		if !ok {
+			continue
+		}
+		ip = ip.Unmap()
+		if !ip.Is4() {
+			continue
+		}
+		if ip.IsLoopback() {
+			// Defense in depth: a loopback address is never an on-link
+			// LAN segment even if it arrives on a non-loopback interface.
+			continue
+		}
+		ones, bits := ipnet.Mask.Size()
+		if bits != 32 || ones < 8 {
+			// Ignore degenerate masks (notably /0 and other very wide
+			// prefixes) so the on-link check cannot admit arbitrary
+			// public addresses.
+			continue
+		}
+		prefixes = append(prefixes, netip.PrefixFrom(ip, ones).Masked())
+	}
+	return prefixes
+}
+
+// localPrefixes returns the cached on-link prefixes. On the common path it
+// loads the published snapshot with a single atomic load (no lock, no
+// allocation). When the snapshot is missing or older than localPrefixTTL it
+// takes localPrefixRefreshMu and double-checks before rescanning, so concurrent
+// readers trigger at most one refresh per TTL window.
+func localPrefixes() []netip.Prefix {
+	if snap := localPrefixSnapshotPtr.Load(); snap != nil && time.Since(snap.loadedAt) < localPrefixTTL {
+		return snap.prefixes
+	}
+	return refreshLocalPrefixes()
+}
+
+// refreshLocalPrefixes rebuilds the snapshot from the interface list. It holds
+// localPrefixRefreshMu so only one goroutine scans at a time and re-checks the
+// snapshot after acquiring the lock, returning the freshly published value if
+// another goroutine already refreshed it.
+func refreshLocalPrefixes() []netip.Prefix {
+	localPrefixRefreshMu.Lock()
+	defer localPrefixRefreshMu.Unlock()
+	if snap := localPrefixSnapshotPtr.Load(); snap != nil && time.Since(snap.loadedAt) < localPrefixTTL {
+		return snap.prefixes
+	}
+	snap := &localPrefixSnapshot{
+		prefixes: localPrefixesFunc(),
+		loadedAt: time.Now(),
+	}
+	localPrefixSnapshotPtr.Store(snap)
+	return snap.prefixes
+}
+
+// resetLocalPrefixCache clears the published snapshot. It is used by tests that
+// swap localPrefixesFunc so the next read rebuilds from the injected prefixes.
+func resetLocalPrefixCache() {
+	localPrefixRefreshMu.Lock()
+	localPrefixSnapshotPtr.Store(nil)
+	localPrefixRefreshMu.Unlock()
+}
+
+// isOnLinkAddr reports whether addr falls within one of the host's directly
+// connected IPv4 prefixes (the cached set; see localPrefixes).
+func isOnLinkAddr(addr netip.Addr) bool {
+	return prefixContainsAddr(localPrefixes(), addr)
+}
+
+// prefixContainsAddr reports whether addr falls within any eligible prefix in
+// prefixes. Degenerate masks and non-IPv4 prefixes are ignored so a misconfigured
+// interface cannot turn the on-link check into "accept every address".
+func prefixContainsAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
+	for _, p := range prefixes {
+		if p.Bits() < 8 || !p.Addr().Is4() {
+			continue
+		}
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// isLanAddr reports whether addr is an address the plumesign tooling can
+// connect to as a LAN device, using the cached on-link prefix set. This is the
+// mDNS discovery hot path; see isLanAddrWithPrefixes for the accepted set.
 func isLanAddr(addr netip.Addr) bool {
-	if !addr.IsValid() || !addr.Is4() {
+	return isLanAddrWithPrefixes(addr, localPrefixes())
+}
+
+// isLanAddrWithPrefixes reports whether addr is an address the plumesign
+// tooling can connect to as a LAN device. It accepts private IPv4 (RFC 1918),
+// the CGNAT range mesh VPN overlays such as Tailscale assign, and any address on
+// one of the caller-supplied on-link prefixes (a macvlan or custom LAN that
+// falls outside RFC 1918, e.g. 172.15.0.0/16). Loopback addresses are always
+// rejected: "127.0.0.0/8" is itself within a directly connected prefix on every
+// host (the loopback interface), and accepting it would let a manual-pairing
+// entry or a resolved mDNS service trigger subprocess/TCP probes against the
+// local host. Global IPv6 addresses (e.g. an ISP-delegated prefix announced via
+// AAAA) and routable public addresses are rejected.
+func isLanAddrWithPrefixes(addr netip.Addr, prefixes []netip.Prefix) bool {
+	if !addr.IsValid() || !addr.Is4() || addr.IsLoopback() {
 		return false
 	}
-	return addr.IsPrivate() || cgnatPrefix.Contains(addr)
+	return addr.IsPrivate() || cgnatPrefix.Contains(addr) || prefixContainsAddr(prefixes, addr)
 }
 
 // IsManualDeviceAddr reports whether ip is an address a manually added device
-// may use: a private LAN IPv4 or the CGNAT range mesh VPNs assign. Manual
-// entry triggers a full-range TCP scan, so rejecting public addresses keeps
-// the portal from being turned into a scanner for arbitrary hosts.
+// may use: a private LAN IPv4, the CGNAT range mesh VPNs assign, or an address
+// on a prefix the host is directly connected to. Manual entry triggers a
+// full-range TCP scan, so rejecting routable public addresses keeps the portal
+// from being turned into a scanner for arbitrary hosts.
+//
+// Unlike the mDNS hot path, this rescans the interfaces on every call instead of
+// trusting the cached prefix set. A cached prefix can outlive its interface (the
+// cache is only refreshed on a TTL), and accepting a stale prefix here would
+// authorize the full-range scan against a range the host is no longer attached
+// to. The callers are user-initiated (manual pairing, tunnel-port lookup), so the
+// scan cost is negligible next to the scan/connection it gates.
 func IsManualDeviceAddr(ip string) bool {
 	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
-	return err == nil && isLanAddr(addr)
+	if err != nil {
+		return false
+	}
+	return isLanAddrWithPrefixes(addr, localPrefixesFunc())
 }
 
 // pairingCheck identifies one in-flight check so an older check cannot

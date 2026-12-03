@@ -533,17 +533,18 @@ func (dm *DeviceManager) scanServiceTypeContinuous(ctx context.Context, browsers
 	}
 }
 
-// resolveService resolves a browsed service to a usable device address: a
-// private IPv4 LAN address. ProtoInet pins the lookup to IPv4, since global
-// IPv6 addresses announced by the device cannot be connected to. A resolved
-// address outside the private LAN ranges fails too; the resolved service is
-// still returned so callers can log the service identity.
+// resolveService resolves a browsed service to a usable device address: a LAN
+// IPv4 address (private, CGNAT, or on a directly connected prefix). ProtoInet
+// pins the lookup to IPv4, since global IPv6 addresses announced by the device
+// cannot be connected to. A resolved address outside these ranges fails too;
+// the resolved service is still returned so callers can log the service
+// identity.
 func resolveService(server *avahi.Server, iface, protocol int32, name, serviceType, domain string) (avahi.Service, error) {
 	resolved, err := server.ResolveService(iface, protocol, name, serviceType, domain, avahi.ProtoInet, 0)
 	if err == nil {
 		ip, parseErr := netip.ParseAddr(resolved.Address)
 		if parseErr != nil || !isLanAddr(ip) {
-			return resolved, fmt.Errorf("resolved address %s is not a private LAN address", resolved.Address)
+			return resolved, fmt.Errorf("resolved address %s is not a LAN address", resolved.Address)
 		}
 	}
 	return resolved, err

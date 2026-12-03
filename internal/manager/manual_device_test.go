@@ -3,6 +3,8 @@ package manager
 import (
 	"context"
 	"errors"
+	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -393,7 +395,31 @@ func TestPrepareManualDeviceConcurrentSingleProbe(t *testing.T) {
 	}
 }
 
+// withLocalPrefixes replaces the host's on-link prefix lookup and resets the
+// cache for the duration of the test, so address classification does not
+// depend on the machine the tests run on.
+func withLocalPrefixes(t *testing.T, prefixes ...string) {
+	t.Helper()
+	parsed := make([]netip.Prefix, 0, len(prefixes))
+	for _, p := range prefixes {
+		parsed = append(parsed, netip.MustParsePrefix(p))
+	}
+	orig := localPrefixesFunc
+	localPrefixesFunc = func() []netip.Prefix { return parsed }
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+}
+
 func TestIsManualDeviceAddr(t *testing.T) {
+	// Inject a fixed on-link subnet (172.15.0.0/24, the macvlan from issue
+	// #289) so the on-link classification is deterministic regardless of where
+	// the tests run. TestIsManualDeviceAddrRejectsLoopback covers the unmocked
+	// production lookup.
+	withLocalPrefixes(t, "172.15.0.0/24")
+
 	cases := []struct {
 		ip string
 		ok bool
@@ -404,7 +430,11 @@ func TestIsManualDeviceAddr(t *testing.T) {
 		{"100.64.0.1", true},      // CGNAT (Tailscale)
 		{"100.65.100.37", true},   // CGNAT (Tailscale)
 		{"100.127.255.254", true}, // CGNAT upper bound
+		{"172.15.0.19", true},     // on-link, outside RFC 1918 (issue #289)
+		{"172.15.0.249", true},    // host's own on-link address
+		{"172.16.5.5", true},      // RFC 1918 even if not on-link
 		{"8.8.8.8", false},        // public
+		{"172.15.1.183", false},   // outside the /24 on-link prefix, non-RFC1918
 		{"100.128.0.1", false},    // just outside CGNAT
 		{"127.0.0.1", false},      // loopback
 		{"::1", false},            // IPv6
@@ -415,6 +445,193 @@ func TestIsManualDeviceAddr(t *testing.T) {
 		if got := IsManualDeviceAddr(c.ip); got != c.ok {
 			t.Errorf("IsManualDeviceAddr(%q) = %v, want %v", c.ip, got, c.ok)
 		}
+	}
+}
+
+func TestIsLanAddrOnLinkDegenerateMask(t *testing.T) {
+	// A /0 on-link prefix must not admit arbitrary public addresses.
+	withLocalPrefixes(t, "0.0.0.0/0")
+	if IsManualDeviceAddr("8.8.8.8") {
+		t.Fatal("public address accepted because of a /0 on-link prefix")
+	}
+}
+
+func TestLocalPrefixesIgnoreDegenerateMasks(t *testing.T) {
+	// hostLocalPrefixes must drop /0 and other very wide masks so that only
+	// genuinely scoped, non-routable ranges are trusted.
+	prefixes := hostLocalPrefixes()
+	for _, p := range prefixes {
+		if p.Bits() < 8 {
+			t.Fatalf("hostLocalPrefixes returned degenerate prefix %s", p)
+		}
+	}
+}
+
+// TestLocalPrefixesCachesEmptyResult guards against rescanning interfaces on
+// every avahi event when the host has no eligible on-link prefixes: a nil
+// result must be cached (and reused until the TTL expires) just like a
+// non-empty one.
+func TestLocalPrefixesCachesEmptyResult(t *testing.T) {
+	orig := localPrefixesFunc
+	var calls int32
+	localPrefixesFunc = func() []netip.Prefix {
+		atomic.AddInt32(&calls, 1)
+		return nil
+	}
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+
+	for i := 0; i < 100; i++ {
+		if got := localPrefixes(); got != nil {
+			t.Fatalf("localPrefixes() = %v, want nil", got)
+		}
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("localPrefixesFunc called %d times for an empty result, want 1", got)
+	}
+}
+
+// TestHostLocalPrefixesSkipLoopback verifies the unmocked production lookup
+// never exposes the loopback interface's 127.0.0.0/8 prefix, which would
+// otherwise be treated as an on-link LAN segment.
+func TestHostLocalPrefixesSkipLoopback(t *testing.T) {
+	loopback := netip.MustParseAddr("127.0.0.1")
+	for _, p := range hostLocalPrefixes() {
+		if p.Addr().IsLoopback() || p.Contains(loopback) {
+			t.Fatalf("hostLocalPrefixes returned loopback prefix %s", p)
+		}
+	}
+}
+
+// TestIsManualDeviceAddrRejectsLoopback is the unmocked regression test for the
+// review finding: the production prefix lookup includes 127.0.0.0/8 from the
+// loopback interface, so 127.0.0.1 must still be rejected. It deliberately does
+// not use withLocalPrefixes.
+func TestIsManualDeviceAddrRejectsLoopback(t *testing.T) {
+	if IsManualDeviceAddr("127.0.0.1") {
+		t.Fatal("IsManualDeviceAddr(127.0.0.1) = true, want false")
+	}
+	if IsManualDeviceAddr("127.0.0.2") {
+		t.Fatal("IsManualDeviceAddr(127.0.0.2) = true, want false")
+	}
+}
+
+// TestIsManualDeviceAddrIgnoresStaleCache is the regression test for the
+// stale-cache review finding. A prefix that was cached while its interface was
+// up must not keep authorizing the full-range scan (via IsManualDeviceAddr) once
+// the interface is gone; the scan-authorization path rescans interfaces instead
+// of trusting the snapshot. The mDNS hot path may still use the cached set.
+func TestIsManualDeviceAddrIgnoresStaleCache(t *testing.T) {
+	// Simulate a prefix that was cached while the interface was up.
+	parsed := []netip.Prefix{netip.MustParsePrefix("203.0.113.0/24")}
+	orig := localPrefixesFunc
+	localPrefixesFunc = func() []netip.Prefix { return parsed }
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+
+	// Prime the cache with the (now stale) prefix.
+	if !isOnLinkAddr(netip.MustParseAddr("203.0.113.50")) {
+		t.Fatal("precondition: stale prefix should be cached and match")
+	}
+
+	// The interface is now gone, so a fresh scan returns nothing...
+	localPrefixesFunc = func() []netip.Prefix { return nil }
+
+	// ...but the cache still holds the old prefix for the mDNS hot path.
+	if !isOnLinkAddr(netip.MustParseAddr("203.0.113.50")) {
+		t.Fatal("cache unexpectedly refreshed; test cannot observe staleness")
+	}
+
+	// The scan-authorization path must NOT trust the stale cache.
+	if IsManualDeviceAddr("203.0.113.50") {
+		t.Fatal("IsManualDeviceAddr accepted an address from a stale cached prefix")
+	}
+}
+
+// TestOnLinkInterfaceEligible verifies that a down interface's retained address
+// is never trusted as on-link. On Linux a link keeps its IPv4 address after
+// `ip link set dev X down`, so a stale public CIDR on a down interface would
+// otherwise be accepted and reachable by the TCP scan. This is the regression
+// test for the down-interface review finding.
+func TestOnLinkInterfaceEligible(t *testing.T) {
+	cases := []struct {
+		name  string
+		iface net.Interface
+		want  bool
+	}{
+		{"up ethernet", net.Interface{Flags: net.FlagUp | net.FlagBroadcast}, true},
+		{"down ethernet retaining an address", net.Interface{Flags: net.FlagBroadcast}, false},
+		{"up loopback", net.Interface{Flags: net.FlagUp | net.FlagLoopback}, false},
+		{"down loopback", net.Interface{Flags: net.FlagLoopback}, false},
+	}
+	for _, c := range cases {
+		if got := onLinkInterfaceEligible(c.iface); got != c.want {
+			t.Errorf("%s: onLinkInterfaceEligible = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestPrefixesFromAddrsFilters verifies the per-address filtering: loopback,
+// degenerate/wide masks, IPv6, and non-LAN addresses are dropped while a normal
+// IPv4 network is kept.
+func TestPrefixesFromAddrsFilters(t *testing.T) {
+	mk := func(cidr string) net.Addr {
+		ip, ipnet, err := net.ParseCIDR(cidr)
+		if err != nil {
+			t.Fatalf("ParseCIDR(%q): %v", cidr, err)
+		}
+		ipnet.IP = ip
+		return ipnet
+	}
+	got := prefixesFromAddrs([]net.Addr{
+		mk("192.168.1.10/24"),               // kept
+		mk("127.0.0.1/8"),                   // loopback, dropped
+		mk("0.0.0.0/0"),                     // degenerate, dropped
+		mk("10.0.0.5/4"),                    // too wide (ones < 8), dropped
+		&net.IPAddr{IP: net.ParseIP("::1")}, // IPv6, dropped
+	})
+	want := []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
+	if len(got) != len(want) || (len(got) == 1 && got[0] != want[0]) {
+		t.Fatalf("prefixesFromAddrs = %v, want %v", got, want)
+	}
+}
+
+// TestLocalPrefixesConcurrentRefreshOnce verifies that a burst of concurrent
+// readers on a cold cache triggers a single interface scan (the double-checked
+// refresh under localPrefixRefreshMu), not one scan per reader.
+func TestLocalPrefixesConcurrentRefreshOnce(t *testing.T) {
+	orig := localPrefixesFunc
+	var calls int32
+	localPrefixesFunc = func() []netip.Prefix {
+		atomic.AddInt32(&calls, 1)
+		time.Sleep(5 * time.Millisecond) // widen the race window
+		return []netip.Prefix{netip.MustParsePrefix("192.168.1.0/24")}
+	}
+	resetLocalPrefixCache()
+	t.Cleanup(func() {
+		localPrefixesFunc = orig
+		resetLocalPrefixCache()
+	})
+
+	var wg sync.WaitGroup
+	for i := 0; i < 64; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if got := localPrefixes(); len(got) != 1 {
+				t.Errorf("localPrefixes() = %v, want one prefix", got)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Fatalf("localPrefixesFunc called %d times under concurrency, want 1", got)
 	}
 }
 
