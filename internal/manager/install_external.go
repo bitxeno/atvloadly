@@ -99,7 +99,7 @@ func (t *InstallManager) startExternal(ctx context.Context, opts InstallOptions)
 	}
 	opts.External = &ext
 
-	if err := CheckAfcServiceStatus(opts.UDID); err != nil {
+	if err := checkInstallAfcServiceStatus(ctx, opts); err != nil {
 		return signing.Wrap(signing.ClassTransport, signing.CodeDeviceUnreachable, err, "afc service not available")
 	}
 
