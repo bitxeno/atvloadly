@@ -24,6 +24,7 @@ import (
 var instance = new()
 
 type Task struct {
+	scheduleMu      sync.Mutex
 	c               *cron.Cron
 	InstallingApps  sync.Map
 	InstallAppQueue chan TaskItem
@@ -100,11 +101,13 @@ func new() *Task {
 }
 
 func (t *Task) RunSchedule() error {
-	if t.c != nil {
-		// Updating cron settings must not restart the install worker.
-		// That worker can still be in its initial 30-second usbmuxd wait.
-		<-t.c.Stop().Done()
-		t.c = nil
+	t.scheduleMu.Lock()
+	defer t.scheduleMu.Unlock()
+
+	select {
+	case <-t.chExitQueue:
+		return fmt.Errorf("task has been stopped")
+	default:
 	}
 
 	if _, err := cron.ParseStandard(app.Settings.Task.CrodTime); err != nil {
@@ -114,36 +117,46 @@ func (t *Task) RunSchedule() error {
 
 	// Recover keeps a panicking job (a refresh or an update check) from
 	// taking the whole service down.
-	t.c = cron.New(cron.WithChain(cron.Recover(cron.DefaultLogger)))
+	next := cron.New(cron.WithChain(cron.Recover(cron.DefaultLogger)))
 	if app.Settings.Task.Enabled {
-		if _, err := t.c.AddFunc(app.Settings.Task.CrodTime, t.Run); err != nil {
-			t.c = nil
+		if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.Run); err != nil {
 			return err
 		}
 	}
 	if hours := app.Settings.Update.CheckInterval; hours > 0 {
-		if _, err := t.c.AddFunc(updateCheckSpec(hours), t.CheckUpdates); err != nil {
-			t.c = nil
+		if _, err := next.AddFunc(updateCheckSpec(hours), t.CheckUpdates); err != nil {
 			return err
 		}
-		if _, err := t.c.AddFunc(updateCheckSpec(hours), CheckRelease); err != nil {
-			t.c = nil
+		if _, err := next.AddFunc(updateCheckSpec(hours), CheckRelease); err != nil {
 			return err
 		}
 	}
 	// The install page stages uploads and source downloads that only it
 	// releases; an abandoned page leaves them behind.
-	if _, err := t.c.AddFunc("@hourly", removeStaleTempFiles); err != nil {
-		t.c = nil
+	if _, err := next.AddFunc("@hourly", removeStaleTempFiles); err != nil {
 		return err
 	}
 
-	t.Start()
+	// Keep the current schedule running until its replacement is valid.
+	if t.c != nil {
+		<-t.c.Stop().Done()
+	}
+	t.c = next
+	t.startLocked()
 
 	return nil
 }
 
 func (t *Task) Start() {
+	t.scheduleMu.Lock()
+	defer t.scheduleMu.Unlock()
+	t.startLocked()
+}
+
+func (t *Task) startLocked() {
+	if t.c == nil {
+		return
+	}
 	if app.Settings.Task.Enabled {
 		log.Infof("App refresh scheduled task has started, time: %s", app.Settings.Task.CrodTime)
 	} else {
@@ -168,6 +181,9 @@ func (t *Task) Start() {
 
 // Stop shuts down the Task. RunSchedule only replaces the cron schedule.
 func (t *Task) Stop() {
+	t.scheduleMu.Lock()
+	defer t.scheduleMu.Unlock()
+
 	// Closing is non-blocking even when runQueue is still waiting for
 	// usbmuxd, and the once guard makes repeated Stop calls safe.
 	t.queueStopOnce.Do(func() { close(t.chExitQueue) })
