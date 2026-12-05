@@ -392,44 +392,49 @@ func newAvahiBrowsers(server *avahi.Server) *avahiBrowsers {
 	return &avahiBrowsers{server: server}
 }
 
-// track registers a cleanup func. It returns false when the set is already
-// closed, which means the underlying object has been freed by Close and must
-// not be freed again.
-func (b *avahiBrowsers) track(cleanup func()) bool {
+// create serializes browser creation with operation teardown. A closed
+// operation must never allocate another browser on the shared server.
+func (b *avahiBrowsers) create(factory func() func()) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-
 	if b.closed {
+		return false
+	}
+	cleanup := factory()
+	if cleanup == nil {
 		return false
 	}
 	b.cleanups = append(b.cleanups, cleanup)
 	return true
 }
 
-// newServiceTypeBrowser creates a browser for all advertised service types
-// (equivalent to `avahi-browse -a`).
 func (b *avahiBrowsers) newServiceTypeBrowser(iface, protocol int32, domain string) *avahi.ServiceTypeBrowser {
-	tb, err := b.server.ServiceTypeBrowserNew(iface, protocol, domain, 0)
-	if err != nil {
-		log.Err(err).Msg("ServiceTypeBrowserNew failed")
-		return nil
-	}
-
-	if !b.track(func() { b.server.ServiceTypeBrowserFree(tb) }) {
+	var tb *avahi.ServiceTypeBrowser
+	if !b.create(func() func() {
+		var err error
+		tb, err = b.server.ServiceTypeBrowserNew(iface, protocol, domain, 0)
+		if err != nil {
+			log.Err(err).Msg("ServiceTypeBrowserNew failed")
+			return nil
+		}
+		return func() { b.server.ServiceTypeBrowserFree(tb) }
+	}) {
 		return nil
 	}
 	return tb
 }
 
-// newServiceBrowser creates a browser for one service type.
 func (b *avahiBrowsers) newServiceBrowser(iface, protocol int32, serviceType string, domain string) *avahi.ServiceBrowser {
-	sb, err := b.server.ServiceBrowserNew(iface, protocol, serviceType, domain, 0)
-	if err != nil {
-		log.Err(err).Msgf("ServiceBrowserNew failed for %s", serviceType)
-		return nil
-	}
-
-	if !b.track(func() { b.server.ServiceBrowserFree(sb) }) {
+	var sb *avahi.ServiceBrowser
+	if !b.create(func() func() {
+		var err error
+		sb, err = b.server.ServiceBrowserNew(iface, protocol, serviceType, domain, 0)
+		if err != nil {
+			log.Err(err).Msgf("ServiceBrowserNew failed for %s", serviceType)
+			return nil
+		}
+		return func() { b.server.ServiceBrowserFree(sb) }
+	}) {
 		return nil
 	}
 	return sb
