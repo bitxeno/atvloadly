@@ -30,6 +30,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
+	"github.com/robfig/cron/v3"
 )
 
 func route(fi *fiber.App) {
@@ -280,6 +281,10 @@ func route(fi *fiber.App) {
 			// Apply the new debug mode to the running process immediately.
 			app.ApplyLogLevel()
 		case "task":
+			if _, err := cron.ParseStandard(settings.Task.CrodTime); err != nil {
+				errMsg := fmt.Sprintf("invalid time format: %s", err.Error())
+				return c.Status(http.StatusOK).JSON(apiError(errMsg))
+			}
 			app.Settings.Task = settings.Task
 			if err := task.ReloadTask(); err != nil {
 				errMsg := fmt.Sprintf("invalid time format: %s", err.Error())
