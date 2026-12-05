@@ -79,11 +79,6 @@ func saveUpdateSettings(c *fiber.Ctx) error {
 	default:
 		return c.Status(http.StatusOK).JSON(apiError("invalid check interval"))
 	}
-	app.Settings.Update.CheckInterval = interval
-	// An absent release_notify keeps the current choice.
-	if req.ReleaseNotify != nil {
-		app.Settings.Update.ReleaseNotify = *req.ReleaseNotify
-	}
 
 	tokenProvided := req.ClearGitHubToken
 	tokenValue := ""
@@ -106,6 +101,12 @@ func saveUpdateSettings(c *fiber.Ctx) error {
 		}
 	}
 	// An absent github_token keeps the stored token.
+
+	app.Settings.Update.CheckInterval = interval
+	// An absent release_notify keeps the current choice.
+	if req.ReleaseNotify != nil {
+		app.Settings.Update.ReleaseNotify = *req.ReleaseNotify
+	}
 
 	if err := task.ReloadTask(); err != nil {
 		return c.Status(http.StatusOK).JSON(apiError(err.Error()))
