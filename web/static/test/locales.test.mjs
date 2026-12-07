@@ -106,6 +106,7 @@ test("Serbian Cyrillic and Latin translations remain equivalent", () => {
 test("README pages link all supported languages and both logo themes", () => {
   const readmes = [
     ["README.md", "English"],
+    ["docs/readme/README_fr.md", "Français"],
     ["docs/readme/README_sv.md", "Svenska"],
     ["docs/readme/README_cn.md", "中文"],
     ["docs/readme/README_sr.md", "Српски (ћирилица)"],
