@@ -1,0 +1,951 @@
+{
+    "language": "fr",
+    "tray": {
+        "open_browser": "Ouvrir dans le navigateur",
+        "open_log": "Ouvrir le fichier de log",
+        "open_at_login": "Ouvrir à la connexion",
+        "settings": "Réglages",
+        "settings_title": "Réglages",
+        "settings_description": "Les modifications prennent effet après un redémarrage de l'appli.",
+        "settings_port_label": "Port du serveur",
+        "settings_lan_label": "Autoriser l'accès au réseau local",
+        "settings_lan_help": "Accepte également les connexions provenant de ce réseau local (IPv4).",
+        "settings_save": "Enregistrer",
+        "settings_cancel": "Annuler",
+        "settings_saved": "Réglages enregistrés. Redémarrez l'appli pour les appliquer.",
+        "settings_invalid_port": "Saisissez un port TCP valide entre 1 et 65535.",
+        "settings_save_error": "Impossible d'enregistrer les réglages.",
+        "quit": "Quitter",
+        "update_available": "Mise à jour disponible : {{.version}}",
+        "update_notification": "Vous utilisez {{.current}}. Cliquez pour voir la version."
+    },
+    "common": {
+        "loading": "Chargement…",
+        "button": {
+            "close": "Fermer"
+        }
+    },
+    "notify": {
+        "title": "[{{.name}}] Échec de l'exécution de la tâche de renouvellement.",
+        "content": "Compte : {{.account}}\nErreur : {{.error}}",
+        "batch_title": "Échec de l'exécution de la tâche de renouvellement atvloadly",
+        "batch_content": "{{.name}} : {{.error}}\n\n",
+        "update_title": "atvloadly : mises à jour des apps",
+        "update_available": "{{.name}} : {{.version}} est disponible\n",
+        "update_attention": "{{.name}} : la mise à jour demande votre attention : {{.error}}\n",
+        "update_installed_title": "atvloadly : apps mises à jour",
+        "update_installed": "{{.name}} mise à jour vers {{.version}}\n",
+        "release_title": "atvloadly {{.version}} est disponible",
+        "release_content": "Vous utilisez {{.current}}.\n{{.url}}"
+    },
+    "nav": {
+        "settings": "Réglages",
+        "tools": "Outils",
+        "laboratory": "Laboratoire",
+        "language": "Français",
+        "theme": "Thème",
+        "theme_system": "Système",
+        "theme_light": "Clair",
+        "theme_dark": "Sombre",
+        "preferences": "Préférences",
+        "account": "Comptes",
+        "devices": "Appareils",
+        "expand_sidebar": "Déplier la barre latérale",
+        "collapse_sidebar": "Replier la barre latérale",
+        "donate": "Faire un don",
+        "about": "À propos"
+    },
+    "about": {
+        "version": "Version",
+        "build_date": "Date de compilation"
+    },
+    "donate": {
+        "title": "Faire un don",
+        "desc": "Si ce projet vous est utile, pensez à soutenir son développement. Votre soutien maintient le projet en vie !",
+        "github_sponsor": "Soutenir via GitHub Sponsors",
+        "kofi": "Soutenir sur Ko-fi",
+        "afdian": "Soutenir sur Afadian",
+        "close": "Fermer"
+    },
+    "result": {
+        "success": "Succès",
+        "fail": "Échec"
+    },
+    "home": {
+        "release_banner": {
+            "message": "atvloadly {{version}} est disponible. Vous utilisez {{current}}.",
+            "view": "Voir la version",
+            "dismiss": "Ignorer"
+        },
+        "heading": {
+            "paired_devices": "Appareils appairés",
+            "service_status": "État des services",
+            "installed_app": "Apps installées"
+        },
+        "dialog": {
+            "delete_confirm": {
+                "title": "Voulez-vous vraiment supprimer {{name}} ?",
+                "button": {
+                    "cancel": "Annuler",
+                    "confirm": "Confirmer"
+                }
+            }
+        },
+        "toast": {
+            "refresh_app_started": "Renouvellement de {{name}} démarré",
+            "installing_app": "Installation de {{name}}…",
+            "reinstall_app_started": "Réinstallation de {{name}} démarrée",
+            "update_started": "Mise à jour de {{name}} vers {{version}} démarrée",
+            "updates_available": "Mises à jour disponibles : {{count}}",
+            "check_errors": "Sources qui n'ont pas pu être vérifiées : {{count}}",
+            "check_done": "Toutes les apps suivies sont à jour"
+        },
+        "source": {
+            "track": "Suivre les mises à jour",
+            "manage": "Gérer la source",
+            "auto": "Auto",
+            "available": "{{version}} disponible",
+            "check_updates": "Rechercher des mises à jour",
+            "update_failed": "L'installation de {{version}} a échoué et n'est pas retentée automatiquement. Utilisez « Mettre à jour » pour réessayer."
+        },
+        "sidebar": {
+            "add_device": {
+                "title": "Ajouter un appareil",
+                "subtitle": "Connecter une Apple TV ou un iPhone"
+            },
+            "device_status": {
+                "pairable": "Appairable",
+                "paired": "Appairé",
+                "unpaired": "Non appairé",
+                "added": "Ajouté",
+                "ip_badge": "IP",
+                "forget": "Supprimer",
+                "forget_confirm": "Confirmer",
+                "forget_done": "Appareil supprimé",
+                "more": "Plus"
+            },
+            "tips": {
+                "no_paired_devices": "Aucun appareil connecté",
+                "how_pair_device": "Sur l'Apple TV, allez dans « Réglages → Télécommandes et appareils → Apps télécommande et appareils » pour activer le mode appairage"
+            }
+        },
+        "table": {
+            "header": {
+                "app": "App",
+                "device": "Appareil",
+                "account": "Compte",
+                "expired_date": "Date d'expiration",
+                "operate": "Opération"
+            },
+            "expired_time_format": {
+                "expired_tips": "Expiré",
+                "days_one": "{{num}} JOUR",
+                "days": "{{num}} JOURS",
+                "hours_one": "{{num}} HEURE",
+                "hours": "{{num}} HEURES",
+                "less_than_hour": "Imminent"
+            },
+            "refresh_date_format": {
+                "installing_tips": "Installation…",
+                "seconds_one": "il y a {{num}} seconde",
+                "seconds": "il y a {{num}} secondes",
+                "miniutes_one": "il y a {{num}} minute",
+                "miniutes": "il y a {{num}} minutes",
+                "hours_one": "il y a {{num}} heure",
+                "hours": "il y a {{num}} heures",
+                "days_one": "il y a {{num}} jour",
+                "days": "il y a {{num}} jours"
+            },
+            "button": {
+                "refresh": "Renouveler",
+                "delete": "Supprimer",
+                "reinstall": "Réinstaller",
+                "update": "Mettre à jour",
+                "more": "Plus",
+                "confirm_delete": "Confirmer la suppression"
+            },
+            "tips": {
+                "view_log": "Cliquez pour voir le log d'installation",
+                "account_invalid": "Il y a un problème avec le compte. Consultez les logs et corrigez-le.",
+                "certificate_limit": "L'Apple ID n'a plus d'emplacement de certificat disponible : rien n'a été installé ni révoqué. Choisissez le certificat à révoquer pour réessayer.",
+                "no_data": "Aucune donnée",
+                "footer": "Par défaut, lorsqu'il reste moins d'un jour avant l'expiration d'une app, le renouvellement se fait automatiquement entre 3h et 6h. Les apps liées à une source GitHub ou AltStore sont vérifiées en arrière-plan ; les mises à jour automatiques sont installées dans la même plage horaire.",
+                "footer_external": "Les apps signées avec un certificat externe ne sont jamais renouvelées automatiquement : elles cessent de fonctionner à l'expiration du certificat ou du profil de provisioning. Réinstaller avec le même certificat et le même profil ne prolonge pas cette date : remplacez le profil (ou importez une nouvelle identité si le certificat expire en premier), puis réinstallez l'app.",
+                "reinstall_external": "Réinstaller avec le même certificat et le même profil de provisioning ne prolonge pas la validité. Après remplacement du profil (ou avec une nouvelle identité), réinstallez l'app pour la prolonger.",
+                "signing_identity_error": "L'identité de signature (certificat, clé privée ou profil de provisioning) est invalide ou incompatible. Vérifiez le log et l'identité dans Comptes.",
+                "signing_error": "La signature a échoué ou l'app signée n'a pas passé la vérification. Consultez le log pour plus de détails.",
+                "transport_error": "L'appareil est injoignable ou a refusé l'installation. Consultez le log pour plus de détails.",
+                "refresh_failed": "Échec du renouvellement. Consultez le log pour plus de détails."
+            },
+            "signing": {
+                "external_badge": "Certificat externe",
+                "identity_missing": "Identité supprimée",
+                "valid_until": "Valide jusqu'au {{date}}"
+            }
+        }
+    },
+    "pair": {
+        "toast": {
+            "pin_incorrect": "Code PIN incorrect",
+            "pair_error": "Erreur d'appairage. Consultez la console pour plus d'informations.",
+            "no_device_found": "Appareil introuvable. Assurez-vous que le service usbmuxd est en cours d'exécution."
+        },
+        "manual": {
+            "discovering": "Découverte du port d'appairage…",
+            "stage_mdns": "Recherche du service d'appairage…",
+            "stage_scanning": "Analyse des ports… {{percent}} %",
+            "stage_probing": "Vérification du service d'appairage…",
+            "stage_found": "Port d'appairage trouvé",
+            "stage_failed": "Port d'appairage introuvable",
+            "found": "Port d'appairage : {{port}}",
+            "failed": "Impossible de trouver le port d'appairage. Assurez-vous que l'Apple TV est en mode appairage.",
+            "retry": "Relancer la découverte"
+        },
+        "step": {
+            "start": {
+                "title": "Démarrage",
+                "device": "Appareil",
+                "button": "Démarrer l'appairage"
+            },
+            "pin": {
+                "title": "Saisir le code PIN",
+                "loading": "Connexion…",
+                "placeholder": "Saisissez le PIN affiché sur l'Apple TV",
+                "button": "Confirmer"
+            },
+            "completed": {
+                "title": "Appairage terminé",
+                "msg": "Appairage réussi",
+                "button": "Retour"
+            }
+        }
+    },
+    "install": {
+        "cert_revoke": {
+            "title": "L'Apple ID a atteint sa limite de certificats",
+            "warning": "Un seul certificat au maximum peut être révoqué pour que cette installation signe avec un nouveau. Les apps signées avec le certificat que vous révoquez cesseront de fonctionner sur leurs appareils. Rien n'est révoqué sans votre choix ici.",
+            "no_certificates": "Aucun certificat révocable n'a été trouvé pour ce compte. Annulez et révoquez-en un manuellement depuis la page Comptes.",
+            "button": {
+                "revoke": "Révoquer le certificat sélectionné"
+            },
+            "resuming": "Nouvelle tentative d'installation avec la révocation de certificat autorisée…"
+        },
+        "tips": {
+            "warning": "Cet appareil va émuler un MacBook. Lors de la connexion avec le compte d'installation, assurez-vous d'avoir un iPhone ou un appareil autorisé à proximité pour recevoir les codes de vérification 2FA.",
+            "external": "Le mode certificat externe signe avec votre certificat et votre profil de provisioning importés, sans aucun Apple ID. L'app reste valide jusqu'à l'expiration du certificat ou du profil, sauf si Apple révoque le certificat plus tôt ; atvloadly ne vérifie pas la révocation."
+        },
+        "dialog": {
+            "input_pin": {
+                "title": "Saisissez le code de vérification 2FA",
+                "input": {
+                    "placeholder": ""
+                },
+                "button": {
+                    "submit": "Confirmer"
+                }
+            }
+        },
+        "toast": {
+            "install_success": "Installation réussie",
+            "install_failed": "Échec de l'installation. Consultez les logs pour plus d'informations.",
+            "connection_closed": "Connexion d'installation fermée. Veuillez réessayer.",
+            "app_group_unavailable": "Le groupe de stockage partagé de l'app n'a pas pu être enregistré avec ce compte Apple. Vérifiez que le compte peut créer des App Groups et qu'il prend en charge les fonctionnalités requises par l'app. Consultez le log technique pour plus de détails.",
+            "login_success": "Connexion réussie"
+        },
+        "form": {
+            "mode": {
+                "file": "Fichier IPA",
+                "link": "URL IPA",
+                "source": "Source"
+            },
+            "source": {
+                "label": "Source :",
+                "url_placeholder": {
+                    "github": "owner/repo ou https://github.com/owner/repo",
+                    "altstore": "https://example.com/apps.json"
+                },
+                "fetch": "Récupérer",
+                "prerelease": "Inclure les pré-versions",
+                "prerelease_badge": "Pré-version",
+                "recommended": "Recommandé",
+                "choose_tips": "Cette version contient plusieurs fichiers IPA. Choisissez celui compilé pour votre appareil (tvOS pour l'Apple TV, iOS pour l'iPhone et l'iPad). Des variantes comme Sideload et Sideloadly peuvent être des apps différentes : gardez la même pour les mises à jour.",
+                "choose_app_tips": "Cette source recense plusieurs apps. Choisissez celle à installer.",
+                "advanced": "Avancé",
+                "filter": {
+                    "label": "Filtre sur le nom de fichier",
+                    "tips": "Expression régulière qui retrouve le même IPA dans les versions futures. Elle est déduite du fichier sélectionné.",
+                    "custom": "Personnalisé",
+                    "reset": "Réinitialiser",
+                    "mismatch": "Le filtre ne correspond pas au fichier sélectionné."
+                },
+                "bundle_id": {
+                    "label": "Identifiant de bundle",
+                    "tips": "Les apps AltStore sont suivies via leur identifiant de bundle."
+                },
+                "auto_update": "Installer les mises à jour automatiquement",
+                "auto_update_tips": "Les nouvelles versions sont installées pendant la plage horaire du renouvellement automatique, même si l'app n'a pas encore besoin d'être renouvelée. Elles sont signées avec le même compte ou la même identité de signature.",
+                "select_build": "Récupérez la source et sélectionnez un IPA à installer.",
+                "choose_saved_app_tips": "Vos sources enregistrées recensent plusieurs apps. Choisissez celle à installer.",
+                "saved": {
+                    "label": "Sources enregistrées",
+                    "all": "Toutes les sources enregistrées"
+                },
+                "search_placeholder": "Rechercher des apps…",
+                "more_results": "{{num}} de plus — affinez votre recherche",
+                "no_match": "Aucune app ne correspond à votre recherche",
+                "save_source": "Enregistrer la source",
+                "toast": {
+                    "source_saved": "{{name}} ajoutée aux sources enregistrées"
+                }
+            },
+            "choose_ipa": {
+                "label": "Choisir l'IPA :"
+            },
+            "ipa_url": {
+                "label": "URL de l'IPA :",
+                "external_unavailable": "La signature par certificat externe nécessite un fichier IPA importé ou une source"
+            },
+            "signer": {
+                "label": "Apple ID ou certificat :",
+                "placeholder": "Sélectionner un Apple ID ou un certificat",
+                "manage": "Gérer les comptes et certificats",
+                "alt": "Choisissez un Apple ID ou un certificat de signature importé pour signer l'app.",
+                "empty": "Aucun compte Apple ni identité de signature pour le moment.",
+                "go_to_accounts": "Aller aux Comptes"
+            },
+            "account": {
+                "label": "Compte Apple :",
+                "select": {
+                    "placeholder": "Sélectionner un compte"
+                },
+                "last_used": "Dernière utilisation",
+                "alt": "Pour la sécurité du compte, n'utilisez pas votre compte principal pour l'installation."
+            },
+            "custom_name": {
+                "label": "Nom de l'app :",
+                "placeholder": "Laissez vide pour conserver le nom d'origine de l'app",
+                "tips": "Renomme l'app sur l'écran d'accueil. L'identifiant de bundle est inchangé : l'app reste remplacée lors des renouvellements."
+            },
+            "custom_icon": {
+                "tips": "Remplace l'icône de l'app sur l'écran d'accueil. Cliquez pour choisir une image (PNG, JPEG ou GIF) ; elle est stockée avec l'app et réutilisée à chaque renouvellement et mise à jour.",
+                "choose": "Choisir une icône",
+                "empty": "Aucune icône",
+                "remove": "Retirer l'icône",
+                "preview_alt": "Icône personnalisée de l'app"
+            },
+            "password": {
+                "label": "Mot de passe Apple :"
+            },
+            "button": {
+                "back": "Retour",
+                "submit": "Installer"
+            },
+            "extensions": {
+                "remove_extensions": "Retirer les extensions (plug-ins)",
+                "tips": "Utile quand il n'y a plus assez d'App IDs disponibles pour l'enregistrement",
+                "tips_external": "Retire toutes les extensions de l'app (widgets, plug-ins). Par défaut les extensions sont conservées et signées avec le profil de provisioning. Les extensions retirées sont listées dans le contrôle de compatibilité."
+            },
+            "signing_mode": {
+                "label": "Signature :"
+            },
+            "identity": {
+                "label": "Identité de signature :",
+                "placeholder": "Sélectionner une identité de signature",
+                "expires": "expire le {{date}}",
+                "manage": "Gérer les identités de signature",
+                "alt": "L'app est signée avec ce certificat et ce profil de provisioning ; aucun Apple ID n'est utilisé.",
+                "empty": "Aucune identité de signature pour le moment. Importez un certificat P12 et un profil de provisioning dans Comptes."
+            },
+            "custom_identifier": {
+                "label": "Identifiant de bundle personnalisé :",
+                "placeholder": "Laissez vide pour conserver l'identifiant de bundle de l'IPA",
+                "tips": "Installe l'app sous un second identifiant de bundle, ce qui enregistre un autre App ID : l'app s'installe alors à côté de l'originale. Laissez vide pour conserver les identifiants de l'IPA.",
+                "tips_external": "Installe l'app sous un second identifiant de bundle, à côté de l'originale. Les identifiants des extensions de l'app suivent. Laissez vide pour conserver les identifiants de l'IPA.",
+                "invalid": "L'identifiant de bundle personnalisé est invalide : utilisez uniquement des lettres, chiffres, tirets et points."
+            },
+            "allow_missing_entitlements": {
+                "label": "Autoriser les entitlements manquants",
+                "tips": "Signe même si le profil de provisioning n'accorde pas certains entitlements demandés par l'app. Les fonctionnalités qui en dépendent peuvent ne pas fonctionner."
+            }
+        },
+        "login_modal": {
+            "title": "Connexion au compte Apple",
+            "error": {
+                "help": "Comment résoudre les problèmes de connexion ?"
+            },
+            "button": {
+                "close": "Fermer",
+                "login": "Se connecter",
+                "add_account": "Ajouter un compte"
+            }
+        },
+        "screenshot": {
+            "title": "Capture d'écran de l'appareil",
+            "action": "Capture d'écran",
+            "empty": "Aucune capture pour le moment",
+            "status": {
+                "capturing": "Capture en cours…",
+                "success": "Capture d'écran réussie",
+                "failed": "Échec de la capture d'écran"
+            },
+            "toast": {
+                "device_not_ready": "Les informations de l'appareil ne sont pas prêtes, réessayez plus tard",
+                "mount_failed": "Impossible de préparer l'appareil pour la capture",
+                "failed": "Échec de la capture d'écran",
+                "opened_new_tab": "Le navigateur a bloqué le téléchargement automatique ; la capture a été ouverte dans un nouvel onglet pour un enregistrement manuel",
+                "download_failed": "Échec du téléchargement de la capture ; le navigateur a bloqué le téléchargement"
+            },
+            "button": {
+                "close": "Fermer",
+                "refresh": "Actualiser",
+                "download": "Télécharger"
+            }
+        }
+    },
+    "settings": {
+        "toast": {
+            "save_success": "Enregistrement réussi",
+            "notify_success": "Notification envoyée avec succès"
+        },
+        "notification": {
+            "title": "Notifications",
+            "toggle": {
+                "label": "Activer"
+            },
+            "type": {
+                "label": "Type de notification"
+            },
+            "weixin": {
+                "title": "Wecom",
+                "corp_id": "CorpID",
+                "corp_secret": "CorpSecret",
+                "agent_id": "AgentID",
+                "touser": "ToUser"
+            },
+            "email": {
+                "smtp_host": "Serveur SMTP",
+                "smtp_port": "Port SMTP",
+                "username": "Nom d'utilisateur",
+                "password": "Mot de passe",
+                "from": "E-mail expéditeur",
+                "to": "E-mail destinataire"
+            },
+            "webhook": {
+                "url": "URL",
+                "url_placeholder": "Prend en charge les variables de modèle {{title}} et {{message}}",
+                "method": "Méthode HTTP",
+                "content_type": "Content-Type",
+                "header": "En-têtes HTTP",
+                "header_placeholder": "Séparez plusieurs en-têtes par des points-virgules, ex. : Authorization: Bearer token; X-Custom: value",
+                "body": "Corps de la requête",
+                "body_placeholder": "Prend en charge les variables de modèle {{title}} et {{message}}\nExemple : {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+            },
+            "button": {
+                "submit": "Enregistrer",
+                "send_test": "Envoyer une notification de test"
+            }
+        },
+        "refresh": {
+            "title": "Renouvellement automatique des apps",
+            "toggle": {
+                "label": "Activer"
+            },
+            "iphone_toggle": {
+                "label": "Renouvellement automatique de l'iPhone",
+                "tips": "Le renouvellement de l'iPhone n'est pas limité à la plage horaire configurée ; il est tenté dès que l'iPhone est connecté au Wi-Fi."
+            },
+            "mode": {
+                "label": "Mode de renouvellement",
+                "day_before_expired": "Un jour avant l'expiration",
+                "custom": "Personnalisé"
+            },
+            "advance_days": {
+                "label": "Jours d'avance",
+                "1_day": "1 jour",
+                "2_days": "2 jours",
+                "3_days": "3 jours"
+            },
+            "run_time": {
+                "label": "Plage horaire d'exécution",
+                "format_tips": "Format crontab Linux, restreint par le mode de renouvellement"
+            },
+            "button": {
+                "submit": "Enregistrer"
+            }
+        },
+        "update": {
+            "title": "Mises à jour des apps",
+            "interval": {
+                "label": "Vérifier les mises à jour",
+                "off": "Désactivé",
+                "every_hour": "Chaque heure",
+                "every_hours": "Toutes les {{num}} heures"
+            },
+            "release_notify": {
+                "label": "Nouvelles versions d'atvloadly",
+                "tips": "Notifie quand une nouvelle version d'atvloadly sort. Utilise le canal de notification ci-dessus et, sur l'appli desktop, une notification système."
+            },
+            "github_token": {
+                "label": "Jeton GitHub",
+                "placeholder": "ghp_… (facultatif)",
+                "tips": "Jeton d'accès personnel facultatif pour les requêtes vers l'API GitHub. Il augmente la limite de débit et permet d'utiliser des dépôts GitHub privés. Pour un jeton fine-grained, accordez Contents : Read-only sur les dépôts souhaités.",
+                "configured_placeholder": "Configuré — saisissez une nouvelle valeur pour le remplacer",
+                "clear": "Retirer"
+            },
+            "tips": "Les apps installées depuis un dépôt GitHub ou une source AltStore sont vérifiées en arrière-plan, et vous êtes notifié des nouvelles versions si les notifications sont activées. Les mises à jour automatiques sont installées pendant la plage horaire du renouvellement automatique, même si l'app n'a pas encore besoin d'être renouvelée. GitHub autorise 60 requêtes anonymes par heure.",
+            "task_disabled": "Le renouvellement automatique des apps est désactivé : les nouvelles versions sont toujours détectées, mais les mises à jour automatiques ne sont pas installées.",
+            "button": {
+                "submit": "Enregistrer"
+            }
+        },
+        "sources": {
+            "title": "Sources AltStore",
+            "list": {
+                "label": "Sources enregistrées",
+                "empty": "Aucune source enregistrée pour le moment."
+            },
+            "add": {
+                "label": "Ajouter une source"
+            },
+            "tips": "Les sources enregistrées peuvent être parcourues et recherchées depuis le mode Source de la page d'installation.",
+            "delete_confirm": "Supprimer {{name}} des sources enregistrées ? Les apps qui la suivent ne sont pas affectées.",
+            "button": {
+                "add": "Ajouter",
+                "delete": "Retirer",
+                "cancel": "Annuler",
+                "confirm": "Confirmer"
+            },
+            "toast": {
+                "added": "{{name}} enregistrée",
+                "deleted": "{{name}} retirée"
+            }
+        },
+        "network": {
+            "title": "Réglages réseau",
+            "proxy_toggle": {
+                "label": "Activer le proxy"
+            },
+            "http_proxy": {
+                "label": "Proxy HTTP",
+                "placeholder": "ex. http://proxy.example.com:8080"
+            },
+            "https_proxy": {
+                "label": "Proxy HTTPS",
+                "placeholder": "ex. http://proxy.example.com:8080"
+            },
+            "button": {
+                "submit": "Enregistrer"
+            }
+        },
+        "advanced": {
+            "title": "Avancé",
+            "update_coreadi": "Mettre à jour CoreADI",
+            "update_coreadi_confirm": "Voulez-vous vraiment mettre à jour les bibliothèques CoreADI ?",
+            "anisette_server": "Serveur Anisette",
+            "anisette_server_default_tag": "Par défaut",
+            "anisette_server_tips": "Laissez vide pour utiliser le serveur par défaut. Si les requêtes échouent encore après le changement de serveur, essayez de réinitialiser ou de supprimer les données Anisette du compte.",
+            "debug_mode": {
+                "label": "Mode debug",
+                "tips": "Une fois activé, les commandes d'installation s'exécutent avec la variable d'environnement RUST_LOG=debug et le niveau de log est réglé sur debug."
+            },
+            "save": "Enregistrer",
+            "reset_anisette": "Données Anisette",
+            "reset_anisette_empty": "Aucun compte n'a de données Anisette stockées.",
+            "reset_anisette_confirm": "Voulez-vous vraiment réinitialiser les données Anisette de {{email}} ? Une nouvelle identité d'appareil sera générée à la prochaine utilisation : le compte devra se reconnecter.",
+            "remove_anisette_confirm": "Ce compte n'est plus connecté. Voulez-vous vraiment supprimer ses données Anisette restantes ?",
+            "reset": "Réinitialiser",
+            "delete": "Supprimer",
+            "cancel": "Annuler",
+            "confirm": "Confirmer",
+            "toast": {
+                "downloading": "Téléchargement…",
+                "success": "Mise à jour terminée",
+                "failed": "Échec de la mise à jour",
+                "reset_success": "Données Anisette de {{email}} réinitialisées",
+                "reset_failed": "Échec de la réinitialisation",
+                "remove_success": "Données Anisette de {{email}} supprimées",
+                "remove_failed": "Échec de la suppression",
+                "server_success": "Serveur Anisette enregistré",
+                "server_failed": "Échec de l'enregistrement du serveur Anisette"
+            }
+        }
+    },
+    "account": {
+        "status_labels": {"valid": "Valide", "invalid": "Invalide"},
+        "select_account": "Sélectionner un compte",
+        "select_placeholder": "Veuillez sélectionner un compte",
+        "table": {
+            "header": {
+                "email": "E-mail",
+                "account": "Compte",
+                "status": "Statut",
+                "machine_name": "Nom de la machine"
+            },
+            "button": {
+                "certificate": "Certificats",
+                "devices": "Appareils",
+                "logout": "Déconnexion"
+            },
+            "empty": "Aucun compte trouvé"
+        },
+        "dialog": {
+            "logout_confirm": {
+                "title": "Voulez-vous vraiment déconnecter {{name}} ?"
+            }
+        },
+        "toast": {
+            "delete_success": "Compte supprimé avec succès",
+            "delete_failed": "Échec de la suppression du compte",
+            "logout_success": "Compte déconnecté avec succès",
+            "logout_failed": "Échec de la déconnexion du compte"
+        },
+        "heading": {
+            "apple_accounts": "Comptes Apple"
+        }
+    },
+    "source_dialog": {
+        "title_track": "Suivre les mises à jour de {{name}}",
+        "title": "Mises à jour de {{name}}",
+        "installed_version": "Version installée",
+        "installed_build": "Build installé",
+        "checked_at": "Dernière vérification",
+        "never": "Jamais",
+        "already_installed": "La version installée est déjà {{version}}",
+        "untrack_confirm": "Arrêter de suivre les mises à jour de {{name}} ?",
+        "button": {
+            "untrack": "Ne plus suivre",
+            "save": "Enregistrer",
+            "install": "Installer",
+            "cancel": "Annuler",
+            "confirm": "Confirmer"
+        },
+        "toast": {
+            "saved": "Source enregistrée",
+            "untracked": "{{name}} n'est plus suivie"
+        }
+    },
+    "certificate": {
+        "modal": {
+            "title": "Gestion des certificats — {{email}}",
+            "import_title": "Importer un certificat",
+            "export_title": "Exporter le certificat"
+        },
+        "button": {
+            "import": "Importer"
+        },
+        "import": {
+            "file_selected": "Fichier sélectionné : {{name}}"
+        },
+        "import_form": {
+            "password_label": "Mot de passe du certificat",
+            "password_placeholder": "Saisissez le mot de passe P12 (facultatif)"
+        },
+        "export_form": {
+            "password_label": "Mot de passe P12",
+            "password_placeholder": "Saisissez le mot de passe P12"
+        },
+        "table": {
+            "header": {
+                "serial": "Numéro de série",
+                "name": "Nom",
+                "machine_name": "Nom de la machine",
+                "expiration": "Date d'expiration"
+            },
+            "button": {
+                "revoke": "Révoquer",
+                "export": "Exporter",
+                "import": "Importer"
+            }
+        },
+        "dialog": {
+            "revoke_confirm": {
+                "title": "Voulez-vous vraiment révoquer le certificat {{serial}} ?"
+            }
+        },
+        "toast": {
+            "revoke_success": "Certificat révoqué avec succès",
+            "revoke_failed": "Échec de la révocation du certificat",
+            "export_success": "Exportation réussie",
+            "export_failed": "Échec de l'exportation",
+            "export_password_required": "Veuillez saisir le mot de passe du certificat",
+            "import_success": "Importation réussie",
+            "import_failed": "Échec de l'importation"
+        },
+        "no_certificates": "Aucun certificat trouvé"
+    },
+    "device": {
+        "modal": {
+            "title": "Appareils — {{email}}"
+        },
+        "table": {
+            "header": {
+                "name": "Nom",
+                "udid": "UDID",
+                "platform": "Plateforme"
+            },
+            "empty": "Aucun appareil trouvé"
+        },
+        "toast": {
+            "delete_success": "Appareil supprimé avec succès",
+            "delete_failed": "Échec de la suppression de l'appareil"
+        }
+    },
+    "tools": {
+        "ssdp": {
+            "title": "Scanner SSDP",
+            "pairable_label": "Type de service des appareils appairables : _remotepairing-manual-pairing._tcp"
+        }
+    },
+    "addDevice": {
+        "title": "Ajouter un appareil",
+        "tabs": {
+            "appletv": "Apple TV",
+            "iphone": "iPhone"
+        },
+        "appletv": {
+            "device_label": "Appareil Apple TV",
+            "ip_placeholder": "ex. 192.168.1.120",
+            "ip_tips": "L'Apple TV doit être en mode appairage pour être découverte et connectée ; prend en charge une adresse IP LAN ou une adresse IP Tailscale",
+            "pairing_step1": "Sur l'Apple TV, ouvrez Réglages → Télécommandes et appareils → Apps télécommande et appareils pour activer le mode appairage.",
+            "pairing_step2": "Actualisez la liste des appareils et choisissez l'Apple TV, puis cliquez sur Démarrer l'appairage.",
+            "no_device": "L'adresse IP ne correspond à aucune Apple TV découverte. Actualisez la liste et choisissez un appareil.",
+            "submit": "Démarrer l'appairage"
+        },
+        "iphone": {
+            "warning1": "Assurez-vous que le mode Développeur est activé sur l'iPhone et que la version du système est iOS 17.4 ou supérieure.",
+            "warning2": "Utilisez <a href=\"https://github.com/jkcoxson/idevice_pair\" target=\"_blank\" class=\"link\">idevice_pair</a> pour exporter le fichier d'appairage en mode RPPairing et activer le débogage sans fil.",
+            "warning3": "Le renouvellement automatique sur iPhone n'est pas garanti ; l'iPhone doit être déverrouillé pour que le renouvellement à distance fonctionne correctement.",
+            "warning4": "Une connexion via une adresse IP Tailscale nécessite que l'iPhone soit connecté au Wi-Fi.",
+            "device_label": "Appareil iPhone",
+            "device_placeholder": "ex. 192.168.1.205, ou choisissez un appareil",
+            "device_tips": "L'iPhone doit être déverrouillé pour être découvert et connecté ; prend en charge une adresse IP LAN ou une adresse IP Tailscale",
+            "upload_label": "Importer un fichier d'appairage",
+            "no_device": "Service tunnel de l'iPhone introuvable. Assurez-vous que l'iPhone est déverrouillé et connecté au Wi-Fi (les données mobiles ne fonctionnent pas), et joignable sur le même réseau ou via Tailscale.",
+            "submit": "Démarrer la connexion"
+        },
+        "toast": {
+            "device_required": "Veuillez saisir ou sélectionner une adresse IP d'appareil",
+            "file_required": "Veuillez d'abord importer un fichier d'appairage"
+        }
+    },
+    "laboratory": {
+        "title": "Connecter l'iPhone",
+        "tips": {
+            "step1": "Assurez-vous que le mode Développeur est activé sur votre iPhone et que la version du système est iOS 17.4 ou supérieure.",
+            "step2": "Téléchargez <a href=\"https://github.com/jkcoxson/idevice_pair\" target=\"_blank\" class=\"link\">idevice_pair</a>, connectez votre iPhone et exportez le fichier d'appairage en mode <b>RPPairing</b>.",
+            "step3": "Utilisez idevice_pair pour activer le débogage sans fil.",
+            "step4": "Assurez-vous que votre iPhone est visible dans les <a href=\"/#/tools\" class=\"link\">Outils</a>.",
+            "step5": "Le renouvellement automatique sur iPhone n'est pas garanti ; l'iPhone doit être déverrouillé pour que le renouvellement à distance fonctionne correctement.",
+            "step6": "Le renouvellement ne fonctionne que sur le réseau local : il ne peut pas s'effectuer correctement via un VPN ou Tailscale."
+        },
+        "form": {
+            "device_label": "Sélectionner l'appareil correspondant",
+            "device_placeholder": "Veuillez sélectionner un appareil",
+            "device_unlock": "L'iPhone doit être déverrouillé pour être découvert",
+            "refresh": "Actualiser",
+            "refresh_devices": "Actualiser la liste des appareils",
+            "upload_label": "Importer un fichier d'appairage",
+            "submit": "Valider"
+        },
+        "toast": {
+            "import_success": "Importation réussie",
+            "import_failed": "Échec de l'importation : {{msg}}",
+            "load_devices_failed": "Échec du chargement de la liste des appareils : {{msg}}"
+        },
+        "dialog": {
+            "override": {
+                "title": "Confirmer l'écrasement",
+                "content": "Un fichier d'appairage du même nom existe déjà. Voulez-vous l'écraser ?",
+                "cancel": "Annuler",
+                "confirm": "Écraser"
+            }
+        }
+    },
+    "identity": {
+        "title": "Identités de signature (certificat externe)",
+        "subtitle": "Certificats P12 et profils de provisioning utilisés pour signer des apps sans Apple ID.",
+        "notice": "Signer avec un certificat importé ne nécessite aucun Apple ID dans atvloadly. Les apps peuvent être installées jusqu'à l'expiration du certificat ou du profil de provisioning ; Apple peut néanmoins révoquer le certificat plus tôt, et atvloadly ne vérifie pas la révocation.",
+        "button": {
+            "import": "Importer un P12",
+            "replace_profile": "Remplacer le profil",
+            "copy": "Copier",
+            "copy_fingerprint": "Copier l'empreinte SHA-1",
+            "done": "Terminé"
+        },
+        "table": {
+            "header": {
+                "identity": "Identité",
+                "certificate": "Certificat",
+                "profile": "Profil de provisioning",
+                "validity": "Validité",
+                "status": "Statut"
+            },
+            "empty": "Aucune identité de signature importée"
+        },
+        "fields": {
+            "team": "Équipe",
+            "expires": "Expire le {{date}}",
+            "certificate_validity": "Certificat : {{from}} → {{to}}",
+            "profile_validity": "Profil : {{from}} → {{to}}",
+            "devices_one": "{{count}} appareil",
+            "devices": "{{count}} appareils",
+            "all_devices": "Tous les appareils (entreprise)"
+        },
+        "status": {
+            "in_use": "Utilisée par une installation en cours",
+            "used_by_one": "Utilisée par {{count}} app",
+            "used_by": "Utilisée par {{count}} apps",
+            "unused": "Aucune app ne l'utilise"
+        },
+        "import_modal": {
+            "title": "Importer une identité de signature",
+            "name_label": "Nom (facultatif)",
+            "name_placeholder": "Par défaut : nom du certificat",
+            "p12_label": "Certificat (.p12)",
+            "password_label": "Mot de passe P12",
+            "password_placeholder": "Laissez vide si le P12 n'a pas de mot de passe",
+            "password_tips": "Le mot de passe sert uniquement à déchiffrer le P12 pendant l'importation et n'est jamais stocké.",
+            "profile_label": "Profil de provisioning (.mobileprovision)",
+            "submit": "Importer",
+            "files_required": "Choisissez un fichier P12 et un profil de provisioning.",
+            "issues_title": "L'identité a été importée avec les observations suivantes :"
+        },
+        "replace_modal": {
+            "title": "Remplacer le profil de {{name}}",
+            "current": "Profil actuel : {{name}}",
+            "tips": "Le nouveau profil de provisioning doit contenir le certificat de cette identité. Les apps installées conservent leur signature actuelle jusqu'à leur réinstallation.",
+            "submit": "Remplacer"
+        },
+        "dialog": {
+            "delete_confirm": {
+                "title": "Supprimer l'identité de signature {{name}} ?"
+            },
+            "referenced": {
+                "title": "Identité utilisée par des apps installées",
+                "content_one": "{{count}} app installée utilise {{name}}. Après la suppression, elle ne pourra plus être réinstallée avec cette identité. Supprimer quand même ?",
+                "content": "{{count}} apps installées utilisent {{name}}. Après la suppression, elles ne pourront plus être réinstallées avec cette identité. Supprimer quand même ?",
+                "confirm": "Supprimer quand même"
+            }
+        },
+        "toast": {
+            "import_success": "Identité de signature importée",
+            "replace_success": "Profil de provisioning remplacé",
+            "delete_success": "Identité de signature supprimée",
+            "copied": "Empreinte copiée",
+            "copy_failed": "Impossible de copier l'empreinte"
+        }
+    },
+    "signing": {
+        "mode": {
+            "apple_id": "Apple ID",
+            "external_certificate": "Certificat externe"
+        },
+        "severity": {
+            "error": "Bloquant",
+            "warning": "Avertissements",
+            "info": "Informations"
+        },
+        "issues": {
+            "show_more": "Afficher {{count}} de plus…",
+            "show_less": "Afficher moins"
+        },
+        "classes": {
+            "identity": "Identité de signature",
+            "signing": "Signature",
+            "transport": "Connexion à l'appareil"
+        },
+        "profile_kinds": {
+            "development": "Développement",
+            "ad_hoc": "Ad Hoc",
+            "enterprise": "Entreprise",
+            "app_store": "App Store"
+        },
+        "plan": {
+            "title": "Contrôle de compatibilité",
+            "run_check": "Revérifier",
+            "view_details": "Voir les détails",
+            "uploading": "Envoi de l'IPA pour le contrôle de compatibilité…",
+            "downloading": "Téléchargement de l'IPA depuis la source pour le contrôle de compatibilité…",
+            "checking": "Vérification de l'IPA, de l'identité et de l'appareil…",
+            "check_failed": "Échec du contrôle de compatibilité",
+            "pending": "Choisissez un fichier IPA ou une version d'une source, ainsi qu'une identité de signature, pour vérifier leur compatibilité avec cet appareil.",
+            "rerun_needed": "Exécutez le contrôle de compatibilité pour installer cet IPA.",
+            "blocking": "Installation bloquée : corrigez les erreurs ci-dessous",
+            "ready": "Prêt à signer",
+            "bundle_id": "Identifiant de bundle",
+            "application_identifier": "Identifiant d'application signé",
+            "unchanged": "inchangé",
+            "removed_extensions": "Extensions retirées",
+            "none": "Aucune",
+            "device": "Appareil et plateforme",
+            "device_ok": "Couvert par le profil",
+            "device_warning": "Couvert, avec avertissements",
+            "device_problem": "Non couvert par le profil"
+        },
+        "report": {
+            "title": "Rapport de signature",
+            "plan": "Plan de signature utilisé",
+            "verified": "App signée vérifiée"
+        },
+        "codes": {
+            "upload_too_large": "Le fichier est trop volumineux.",
+            "p12_invalid": "Le fichier n'est pas un fichier PKCS#12 (.p12) lisible.",
+            "p12_wrong_password": "Mot de passe P12 incorrect.",
+            "p12_password_unsupported": "Le mot de passe P12 contient des caractères interdits dans les fichiers PKCS#12, comme des emoji. Réexportez le P12 avec un autre mot de passe.",
+            "p12_no_private_key": "Le fichier P12 ne contient pas de clé privée.",
+            "p12_no_certificate": "Le fichier P12 ne contient pas de certificat correspondant à sa clé privée.",
+            "p12_key_mismatch": "La clé privée ne correspond pas au certificat.",
+            "p12_ambiguous": "Le fichier P12 contient plusieurs identités. Exportez un seul certificat avec sa clé privée.",
+            "p12_unsupported": "Le fichier P12 utilise un format, un chiffrement ou un type de clé non pris en charge.",
+            "certificate_not_code_signing": "Le certificat n'est pas valide pour la signature de code.",
+            "certificate_expired": "Le certificat a expiré.",
+            "certificate_not_yet_valid": "Le certificat n'est pas encore valide.",
+            "certificate_no_team": "Le certificat n'a pas d'identifiant d'équipe de développement Apple.",
+            "revocation_not_checked": "Révocation non vérifiée",
+            "profile_invalid": "Le profil de provisioning est invalide ou illisible.",
+            "profile_signature_invalid": "Le profil de provisioning n'est pas signé par Apple ou sa signature est invalide.",
+            "profile_expired": "Le profil de provisioning a expiré.",
+            "profile_not_installable": "Les profils de provisioning App Store ne peuvent pas installer d'apps sur des appareils.",
+            "profile_certificate_mismatch": "Le profil de provisioning ne contient pas ce certificat.",
+            "profile_team_mismatch": "Le profil de provisioning appartient à une autre équipe que le certificat.",
+            "identity_expiring_soon": "Expire bientôt",
+            "identity_duplicate": "Une identité avec le même certificat et le même profil de provisioning existe déjà.",
+            "identity_not_found": "L'identité de signature n'existe plus.",
+            "identity_in_use": "L'identité de signature est utilisée par une installation en cours. Réessayez une fois celle-ci terminée.",
+            "identity_referenced": "Des apps installées utilisent encore cette identité de signature.",
+            "key_unavailable": "La clé de signature de cette installation est indisponible : la clé privée ne peut pas être déverrouillée.",
+            "key_mismatch": "La clé privée a été scellée avec une autre clé de signature. Restaurez le fichier de clé d'origine ou importez de nouveau l'identité.",
+            "sealed_key_corrupt": "La clé privée stockée est endommagée. Importez de nouveau l'identité.",
+            "workspace_failed": "L'espace de travail temporaire de signature n'a pas pu être préparé.",
+            "device_platform_unknown": "La plateforme de l'appareil est inconnue.",
+            "device_unreachable": "L'appareil est injoignable.",
+            "profile_platform_mismatch": "Le profil de provisioning ne prend pas en charge la plateforme de cet appareil.",
+            "ipa_platform_mismatch": "L'app n'est pas compilée pour la plateforme de cet appareil.",
+            "ipa_platform_unknown": "La plateforme pour laquelle l'app est compilée n'a pas pu être déterminée.",
+            "device_not_provisioned": "Cet appareil n'est pas inclus dans le profil de provisioning.",
+            "ipa_invalid": "Le fichier IPA est invalide ou illisible.",
+            "ipa_path_rejected": "Le fichier IPA n'est ni un IPA importé ni un IPA installé. Importez-le de nouveau.",
+            "custom_icon_invalid": "L'icône personnalisée de l'app n'est pas une image lisible. Importez de nouveau une image PNG, JPEG ou GIF.",
+            "nested_bundles_not_signed": "Une app imbriquée dans une autre app ne peut pas être signée avec le profil de provisioning.",
+            "bundle_identifier_rewritten": "L'identifiant de bundle sera remplacé par l'identifiant personnalisé ; les identifiants des extensions de l'app suivent.",
+            "extension_removed": "Une extension sera retirée de l'app.",
+            "application_identifier_mismatch": "L'identifiant d'application ne correspondrait pas au profil de provisioning.",
+            "wildcard_requires_binary_entitlements": "L'exécutable n'embarque aucun entitlement : le profil générique ne peut pas lui donner l'identifiant d'application attendu.",
+            "entitlements_missing": "Le profil de provisioning n'accorde pas certains entitlements demandés par l'app.",
+            "entitlement_value_changed": "Certains entitlements seraient signés avec d'autres valeurs que celles demandées par l'app.",
+            "application_identifier_from_profile": "Ce bundle est signé avec l'identifiant d'application du profil de provisioning, pas le sien. App Groups, partage de trousseau, notifications push et iCloud peuvent ne pas fonctionner.",
+            "custom_identifier_invalid": "L'identifiant de bundle personnalisé est invalide : utilisez uniquement des lettres, chiffres, tirets et points.",
+            "incompatible": "L'IPA, le profil de provisioning et l'appareil ne sont pas compatibles.",
+            "engine_failed": "Le moteur de signature a échoué.",
+            "signed_output_missing": "Le moteur de signature n'a pas produit l'IPA signé.",
+            "signed_bundles_mismatch": "L'IPA signé ne contient pas les apps et extensions attendues.",
+            "signed_bundle_identifier_mismatch": "Un bundle signé a un identifiant de bundle inattendu.",
+            "signed_profile_mismatch": "Un bundle signé n'embarque pas le profil de provisioning de l'identité.",
+            "signed_certificate_mismatch": "Un bundle signé n'est pas signé avec le certificat de l'identité.",
+            "signed_entitlements_invalid": "Un bundle signé a des entitlements inattendus.",
+            "transport_failed": "L'appareil est injoignable ou a refusé l'installation.",
+            "pairing_record_invalid": "L'enregistrement d'appairage de l'appareil est manquant ou illisible. Appairez de nouveau l'appareil.",
+            "certificate_invalid": "Le certificat stocké est illisible. Importez de nouveau l'identité."
+        }
+    }
+}
