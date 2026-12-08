@@ -585,7 +585,8 @@
             "button": {
                 "certificate": "Сертификаты",
                 "devices": "Устройства",
-                "logout": "Выйти"
+                "logout": "Выйти",
+                "app_ids": "App ID"
             },
             "empty": "Аккаунты не найдены"
         },
@@ -623,6 +624,27 @@
         "toast": {
             "saved": "Источник сохранён",
             "untracked": "Отслеживание {{name}} прекращено"
+        }
+    },
+    "app_id": {
+        "modal": {
+            "title": "App ID - {{email}}"
+        },
+        "available": "Доступно App ID: {{available}} из {{max}}",
+        "heading": {
+            "apps": "App ID по приложениям",
+            "app_ids": "Зарегистрированные App ID"
+        },
+        "table": {
+            "header": {
+                "count": "App ID",
+                "app_id": "App ID",
+                "used_by": "Используется",
+                "expiration": "Срок действия"
+            },
+            "no_apps": "Нет приложений, установленных с этой учётной записью",
+            "empty": "App ID не найдены",
+            "unknown_owner": "Другое приложение или инструмент"
         }
     },
     "certificate": {

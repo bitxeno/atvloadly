@@ -179,6 +179,18 @@ func route(fi *fiber.App) {
 		return c.Status(http.StatusOK).JSON(apiSuccess(devices))
 	})
 
+	api.Get("/accounts/appids", func(c *fiber.Ctx) error {
+		email := c.Query("email")
+		if email == "" {
+			return c.Status(http.StatusOK).JSON(apiError("email is required"))
+		}
+		appIDs, err := service.GetAccountAppIDs(email)
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(appIDs))
+	})
+
 	api.Post("/accounts/devices/delete", func(c *fiber.Ctx) error {
 		var req struct {
 			Email    string `json:"email"`

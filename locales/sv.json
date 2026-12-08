@@ -587,7 +587,8 @@
       "button": {
         "certificate": "Certifikat",
         "devices": "Enheter",
-        "logout": "Logga ut"
+        "logout": "Logga ut",
+        "app_ids": "App-ID:n"
       },
       "empty": "Inga konton hittades"
     },
@@ -625,6 +626,27 @@
     "toast": {
       "saved": "Källan har sparats",
       "untracked": "Följer inte längre {{name}}"
+    }
+  },
+  "app_id": {
+    "modal": {
+      "title": "App-ID:n - {{email}}"
+    },
+    "available": "{{available}} av {{max}} App-ID:n tillgängliga",
+    "heading": {
+      "apps": "App-ID:n per app",
+      "app_ids": "Registrerade App-ID:n"
+    },
+    "table": {
+      "header": {
+        "count": "App-ID:n",
+        "app_id": "App-ID",
+        "used_by": "Används av",
+        "expiration": "Utgångsdatum"
+      },
+      "no_apps": "Ingen app installerad med detta konto",
+      "empty": "Inga App-ID:n hittades",
+      "unknown_owner": "En annan app eller ett annat verktyg"
     }
   },
   "certificate": {

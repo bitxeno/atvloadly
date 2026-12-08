@@ -587,7 +587,8 @@
             "button": {
                 "certificate": "Certificati",
                 "devices": "Dispositivi",
-                "logout": "Esci"
+                "logout": "Esci",
+                "app_ids": "App ID"
             },
             "empty": "Nessun account trovato"
         },
@@ -625,6 +626,27 @@
         "toast": {
             "saved": "Sorgente salvata",
             "untracked": "Monitoraggio di {{name}} interrotto"
+        }
+    },
+    "app_id": {
+        "modal": {
+            "title": "App ID - {{email}}"
+        },
+        "available": "{{available}} App ID disponibili su {{max}}",
+        "heading": {
+            "apps": "App ID per app",
+            "app_ids": "App ID registrati"
+        },
+        "table": {
+            "header": {
+                "count": "App ID",
+                "app_id": "App ID",
+                "used_by": "Usato da",
+                "expiration": "Data di scadenza"
+            },
+            "no_apps": "Nessuna app installata con questo account",
+            "empty": "Nessun App ID trovato",
+            "unknown_owner": "Un'altra app o un altro strumento"
         }
     },
     "certificate": {

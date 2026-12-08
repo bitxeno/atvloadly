@@ -49,6 +49,14 @@ export default {
       params,
     });
   },
+  getAccountAppIDs: (params) => {
+    return request({
+      url: "/api/accounts/appids",
+      method: "get",
+      timeout: 30000,
+      params,
+    });
+  },
   deleteAccountDevice: (data) => {
     return request({
       url: "/api/accounts/devices/delete",

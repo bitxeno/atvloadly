@@ -587,7 +587,8 @@
       "button": {
         "certificate": "Сертификати",
         "devices": "Уређаји",
-        "logout": "Одјави се"
+        "logout": "Одјави се",
+        "app_ids": "App ID-ови"
       },
       "empty": "Нема пронађених налога"
     },
@@ -625,6 +626,27 @@
     "toast": {
       "saved": "Извор је сачуван",
       "untracked": "Прекинуто је праћење апликације {{name}}"
+    }
+  },
+  "app_id": {
+    "modal": {
+      "title": "App ID-ови - {{email}}"
+    },
+    "available": "Доступно App ID-ова: {{available}} од {{max}}",
+    "heading": {
+      "apps": "App ID-ови по апликацији",
+      "app_ids": "Регистровани App ID-ови"
+    },
+    "table": {
+      "header": {
+        "count": "App ID-ови",
+        "app_id": "App ID",
+        "used_by": "Користи",
+        "expiration": "Датум истека"
+      },
+      "no_apps": "Нема апликација инсталираних са овим налогом",
+      "empty": "Нису пронађени App ID-ови",
+      "unknown_owner": "Друга апликација или алат"
     }
   },
   "certificate": {

@@ -2,6 +2,7 @@ package manager
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -109,6 +110,63 @@ func (am *AccountManager) GetAccountDevices(email string) ([]model.AccountDevice
 	}
 
 	return devices, nil
+}
+
+// GetAccountAppIDs lists the App IDs of the account and its App ID budget.
+func (am *AccountManager) GetAccountAppIDs(email string) (*model.AccountAppIDs, error) {
+	output, err := exec.NewCommand("plumesign", "account", "app-ids", "-u", email, "--json").
+		WithDir(app.Config.Server.DataDir).
+		WithEnv(GetRunEnvs()).
+		Output()
+	if err != nil {
+		log.Err(err).Msgf("Error getting app IDs for %s", email)
+		return nil, err
+	}
+	return parseAccountAppIDs(output)
+}
+
+func parseAccountAppIDs(output []byte) (*model.AccountAppIDs, error) {
+	var appIDs struct {
+		TeamID            string `json:"team_id"`
+		MaxQuantity       *int   `json:"max_quantity"`
+		AvailableQuantity *int   `json:"available_quantity"`
+		AppIDs            []struct {
+			ID             string  `json:"id"`
+			Identifier     string  `json:"identifier"`
+			Name           *string `json:"name"`
+			Platform       *string `json:"platform"`
+			Wildcard       bool    `json:"wildcard"`
+			ExpirationDate *string `json:"expiration_date"`
+		} `json:"app_ids"`
+	}
+	if err := json.Unmarshal(output, &appIDs); err != nil {
+		return nil, fmt.Errorf("parse app IDs: %w", err)
+	}
+
+	result := &model.AccountAppIDs{
+		TeamID:            appIDs.TeamID,
+		MaxQuantity:       appIDs.MaxQuantity,
+		AvailableQuantity: appIDs.AvailableQuantity,
+		AppIDs:            make([]model.AccountAppID, 0, len(appIDs.AppIDs)),
+	}
+	for _, v := range appIDs.AppIDs {
+		result.AppIDs = append(result.AppIDs, model.AccountAppID{
+			ID:             v.ID,
+			Identifier:     v.Identifier,
+			Name:           valueOf(v.Name),
+			Platform:       valueOf(v.Platform),
+			Wildcard:       v.Wildcard,
+			ExpirationDate: valueOf(v.ExpirationDate),
+		})
+	}
+	return result, nil
+}
+
+func valueOf(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func (am *AccountManager) DeleteAccountDevice(email, deviceID string) error {
