@@ -167,6 +167,35 @@ func (c *Cmd) CombinedOutput() ([]byte, error) {
 	return output, err
 }
 
+// Output runs the command and returns its standard output. Standard error is
+// kept apart, so logs written there cannot corrupt machine-readable output;
+// on failure it supplies the error message.
+func (c *Cmd) Output() ([]byte, error) {
+	ctx := c.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(ctx, c.Timeout)
+	defer cancel()
+
+	log.Debugf(">> %s", c.logLine())
+	cmd := exec.CommandContext(ctx, c.Name, c.Args...)
+	c.setupCmd(cmd)
+	hideWindow(cmd)
+
+	var stderr strings.Builder
+	cmd.Stdout = nil
+	cmd.Stderr = &stderr
+	output, err := cmd.Output()
+	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return output, fmt.Errorf("%w: %w", ErrCommandTimeout, err)
+		}
+		return output, c.parseError(err, []byte(stderr.String()))
+	}
+	return output, nil
+}
+
 func (c *Cmd) setupCmd(cmd *exec.Cmd) {
 	if c.Dir != "" {
 		cmd.Dir = c.Dir

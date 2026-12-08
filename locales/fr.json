@@ -584,7 +584,8 @@
             "button": {
                 "certificate": "Certificats",
                 "devices": "Appareils",
-                "logout": "Déconnexion"
+                "logout": "Déconnexion",
+                "app_ids": "App IDs"
             },
             "empty": "Aucun compte trouvé"
         },
@@ -622,6 +623,27 @@
         "toast": {
             "saved": "Source enregistrée",
             "untracked": "{{name}} n'est plus suivie"
+        }
+    },
+    "app_id": {
+        "modal": {
+            "title": "App IDs - {{email}}"
+        },
+        "available": "{{available}} App IDs disponibles sur {{max}}",
+        "heading": {
+            "apps": "App IDs par app",
+            "app_ids": "App IDs enregistrés"
+        },
+        "table": {
+            "header": {
+                "count": "App IDs",
+                "app_id": "App ID",
+                "used_by": "Utilisé par",
+                "expiration": "Date d'expiration"
+            },
+            "no_apps": "Aucune app installée avec ce compte",
+            "empty": "Aucun App ID trouvé",
+            "unknown_owner": "Une autre app ou un autre outil"
         }
     },
     "certificate": {

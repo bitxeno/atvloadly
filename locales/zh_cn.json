@@ -587,7 +587,8 @@
             "button": {
                 "certificate": "证书管理",
                 "devices": "设备管理",
-                "logout": "登出"
+                "logout": "登出",
+                "app_ids": "App ID"
             },
             "empty": "未找到帐号"
         },
@@ -625,6 +626,27 @@
         "toast": {
             "saved": "来源已保存",
             "untracked": "已停止跟踪 {{name}}"
+        }
+    },
+    "app_id": {
+        "modal": {
+            "title": "App ID - {{email}}"
+        },
+        "available": "可用 App ID：{{available}} / {{max}}",
+        "heading": {
+            "apps": "各应用的 App ID",
+            "app_ids": "已注册的 App ID"
+        },
+        "table": {
+            "header": {
+                "count": "App ID 数量",
+                "app_id": "App ID",
+                "used_by": "使用者",
+                "expiration": "过期时间"
+            },
+            "no_apps": "没有使用此账号安装的应用",
+            "empty": "未找到 App ID",
+            "unknown_owner": "其他应用或工具"
         }
     },
     "certificate": {

@@ -587,7 +587,8 @@
       "button": {
         "certificate": "Sertifikati",
         "devices": "Uređaji",
-        "logout": "Odjavi se"
+        "logout": "Odjavi se",
+        "app_ids": "App ID-ovi"
       },
       "empty": "Nema pronađenih naloga"
     },
@@ -625,6 +626,27 @@
     "toast": {
       "saved": "Izvor je sačuvan",
       "untracked": "Prekinuto je praćenje aplikacije {{name}}"
+    }
+  },
+  "app_id": {
+    "modal": {
+      "title": "App ID-ovi - {{email}}"
+    },
+    "available": "Dostupno App ID-ova: {{available}} od {{max}}",
+    "heading": {
+      "apps": "App ID-ovi po aplikaciji",
+      "app_ids": "Registrovani App ID-ovi"
+    },
+    "table": {
+      "header": {
+        "count": "App ID-ovi",
+        "app_id": "App ID",
+        "used_by": "Koristi",
+        "expiration": "Datum isteka"
+      },
+      "no_apps": "Nema aplikacija instaliranih sa ovim nalogom",
+      "empty": "Nisu pronađeni App ID-ovi",
+      "unknown_owner": "Druga aplikacija ili alat"
     }
   },
   "certificate": {

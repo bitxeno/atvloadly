@@ -178,6 +178,10 @@ func DeleteAccountDevice(email, deviceID string) error {
 	return accountManager.DeleteAccountDevice(email, deviceID)
 }
 
+func GetAccountAppIDs(email string) (*model.AccountAppIDs, error) {
+	return accountManager.GetAccountAppIDs(email)
+}
+
 func GetCertificates(email string) ([]model.Certificate, error) {
 	return certificateManager.GetCertificates(email)
 }

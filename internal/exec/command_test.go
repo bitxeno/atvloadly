@@ -93,3 +93,25 @@ func TestCommand_CombinedOutput(t *testing.T) {
 		t.Errorf("Expected error to contain 'something went wrong', got '%v'", err)
 	}
 }
+
+// Output returns standard output alone: logs on standard error must not mix
+// into machine-readable output, and supply the error message on failure.
+func TestCommand_Output(t *testing.T) {
+	output, err := NewCommand("sh", "-c", `echo '{"ok":true}'; echo "INFO noise" >&2`).Output()
+	if err != nil {
+		t.Fatalf("Output() error = %v", err)
+	}
+	if got := strings.TrimSpace(string(output)); got != `{"ok":true}` {
+		t.Fatalf("Output() = %q, want only standard output", got)
+	}
+
+	_, err = NewCommand("sh", "-c", `echo "Error: account not found" >&2; exit 1`).Output()
+	if err == nil || err.Error() != "error: account not found" {
+		t.Fatalf("Output() error = %v, want the error line of standard error", err)
+	}
+
+	_, err = NewCommand("sleep", "2").WithTimeout(100 * time.Millisecond).Output()
+	if !errors.Is(err, ErrCommandTimeout) {
+		t.Fatalf("Output() error = %v, want ErrCommandTimeout", err)
+	}
+}
