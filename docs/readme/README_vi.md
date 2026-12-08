@@ -18,7 +18,7 @@
 
 <div align="center">
 
-[English](../../README.md) | [Français](README_fr.md) | [Svenska](README_sv.md) | [中文](README_cn.md) | [Српски (ћирилица)](README_sr.md) | [Srpski (latinica)](README_sr_Latn.md) | [Русский](README_ru.md) | Tiếng Việt
+[English](../../README.md) | [Français](README_fr.md) | [Italiano](README_it.md) | [Svenska](README_sv.md) | [中文](README_cn.md) | [Српски (ћирилица)](README_sr.md) | [Srpski (latinica)](README_sr_Latn.md) | [Русский](README_ru.md) | Tiếng Việt
 
 </div>
 
