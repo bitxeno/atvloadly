@@ -2,6 +2,7 @@ import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import en from "@locales/en.json";
 import fr from "@locales/fr.json";
+import it from "@locales/it.json";
 import zh_cn from "@locales/zh_cn.json";
 import sv from "@locales/sv.json";
 import sr from "@locales/sr.json";
@@ -28,6 +29,10 @@ i18next.use(LanguageDetector).init({
     fr: {
       name: "Français",
       translation: fr,
+    },
+    it: {
+      name: "Italiano",
+      translation: it,
     },
     "zh-CN": {
       name: "中文",
