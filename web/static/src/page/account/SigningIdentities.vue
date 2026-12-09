@@ -678,7 +678,7 @@ export default {
 .app-container .modal-box.atv-identity-modal {
   width: min(560px, calc(100vw - 24px));
   max-width: 560px;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--atv-navbar-h) - 48px);
   overflow: auto;
 }
 
@@ -689,7 +689,7 @@ export default {
 
   .app-container .modal-box.atv-identity-modal {
     padding: 16px;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - var(--atv-navbar-h) - 24px);
   }
 
   /* Identity fields hold several lines and long identifiers: put the label

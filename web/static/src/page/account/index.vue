@@ -336,17 +336,15 @@
                 <td class="atv-field" :data-label="$t('app_id.table.header.used_by')">{{ appIDOwners(appID) }}</td>
                 <td class="atv-field" :data-label="$t('app_id.table.header.expiration')">{{ formatDate(appID.expiration_date) }}</td>
                 <td class="atv-action-cell">
-                  <div class="atv-app-id-action-row">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-ghost atv-account-action atv-account-action--danger"
-                      :disabled="deletingAppID !== ''"
-                      @click="confirmDeleteAppID(appID)"
-                    >
-                      <span v-if="deletingAppID === appID.id" class="loading loading-spinner loading-xs"></span>
-                      <template v-else>{{ $t("app_id.delete.button") }}</template>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost atv-account-action atv-account-action--danger"
+                    :disabled="deletingAppID !== ''"
+                    @click="confirmDeleteAppID(appID)"
+                  >
+                    <span v-if="deletingAppID === appID.id" class="loading loading-spinner loading-xs"></span>
+                    <template v-else>{{ $t("app_id.delete.button") }}</template>
+                  </button>
                 </td>
               </tr>
               <tr v-if="appIDs.app_ids.length === 0" class="atv-state-row">

@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Height of the sticky top navbar. Dialogs start below it so a tall dialog
+   can never be covered by the header: the page content (and its dialogs) sits
+   in a lower stacking context than the navbar, so a fixed-position dialog
+   inside .main-container is painted under the header regardless of its own
+   z-index. Keeping the dialog area below the navbar avoids that entirely. */
+:root {
+  --atv-navbar-h: 64px;
+}
+
 /* atvloadly premium UI preview: shared light and dark tokens */
 html[data-theme="winter"],
 html[data-theme="light"] {
@@ -704,18 +713,25 @@ html[data-theme="dark"] {
   width: min(100%, 460px);
   padding: 28px;
   border-radius: 24px;
+  /* A tall dialog scrolls inside this cap instead of growing past the navbar
+     area, so its top edge stays below the sticky header. */
+  max-height: calc(100dvh - var(--atv-navbar-h) - 48px);
 }
 
 /* certificate-dialog-layout-v1 */
 .app-container .modal {
   z-index: 200;
+  /* Dialogs live inside .main-container, which is a lower stacking context
+     than the navbar. Start the dialog area below the navbar so a tall dialog
+     can never be painted under the header. */
+  padding-top: var(--atv-navbar-h);
 }
 
 .app-container #cert_modal .modal-box,
 .app-container #device_modal .modal-box {
   width: min(1100px, calc(100vw - 48px));
   max-width: 1100px;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--atv-navbar-h) - 48px);
   overflow: auto;
 }
 
@@ -725,28 +741,12 @@ html[data-theme="dark"] {
 .app-container #app_id_modal .modal-box {
   width: min(960px, calc(100vw - 48px));
   max-width: 960px;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--atv-navbar-h) - 48px);
   overflow: auto;
 }
 
 .app-container #app_id_modal .table td:first-child {
   overflow-wrap: anywhere;
-}
-
-/* The row action sits at the end of the table row on a wide dialog and ends
-   the card on a narrow one. */
-.app-container .atv-app-id-action-row {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (max-width: 767px) {
-  .app-container .atv-app-id-action-row .btn {
-    min-height: 42px;
-    padding-inline: 12px;
-  }
 }
 
 .app-container #cert_modal .table,

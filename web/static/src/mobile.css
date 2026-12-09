@@ -486,7 +486,7 @@
   .app-container #app_id_modal .modal-box {
     width: calc(100vw - 24px);
     max-width: none;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - var(--atv-navbar-h) - 24px);
     padding: 16px;
     overflow-x: hidden;
     overflow-y: auto;
@@ -555,6 +555,15 @@
     border: 0;
     background: transparent;
     overflow-wrap: anywhere;
+  }
+
+  /* On desktop the table is one rounded card, so its last row's outer cells
+     carry an 18px corner radius. On a phone each row is its own rounded card
+     and the first cell draws the row's header divider, so those desktop corner
+     radii would bend that divider. Reset them for the card layout. */
+  .app-container .atv-account-page .atv-responsive-table tbody tr:last-child td:first-child,
+  .app-container .atv-account-page .atv-responsive-table tbody tr:last-child td:last-child {
+    border-radius: 0;
   }
 
   .app-container .atv-account-page .atv-responsive-table tbody tr:not(.atv-state-row) > td:first-child {
