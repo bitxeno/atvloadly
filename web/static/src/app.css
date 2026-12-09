@@ -9,6 +9,10 @@
    z-index. Keeping the dialog area below the navbar avoids that entirely. */
 :root {
   --atv-navbar-h: 64px;
+  /* Radius of the bordered box surfaces (card, table, section, modal). The
+     table's corner cells must repeat it: they paint the background that the
+     table's own radius would otherwise have to clip. */
+  --atv-radius-box: 22px;
 }
 
 /* atvloadly premium UI preview: shared light and dark tokens */
@@ -149,31 +153,11 @@ html[data-theme="dark"] {
 .app-container .main-container .table {
   width: 100%;
   border: 1px solid var(--atv-border);
-  border-radius: 18px;
+  border-radius: var(--atv-radius-box);
   border-collapse: separate;
   border-spacing: 0;
   background: var(--atv-surface);
   box-shadow: var(--atv-shadow);
-}
-
-.app-container .main-container .table thead {
-  background: var(--atv-surface-alt);
-}
-
-.app-container .main-container .table thead th:first-child {
-  border-top-left-radius: 18px;
-}
-
-.app-container .main-container .table thead th:last-child {
-  border-top-right-radius: 18px;
-}
-
-.app-container .main-container .table tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 18px;
-}
-
-.app-container .main-container .table tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 18px;
 }
 
 .app-container .main-container .table th {
@@ -185,20 +169,24 @@ html[data-theme="dark"] {
   padding: 15px 16px;
 }
 
-.app-container .main-container .table tbody tr {
-  background: var(--atv-surface);
-  transition: background-color 150ms ease;
-}
-
-.app-container .main-container .table tbody tr:hover {
-  background: var(--atv-surface-hover);
-}
-
 .app-container .main-container .table tbody td {
   color: var(--atv-ink);
   border-bottom: 1px solid var(--atv-border);
   padding: 15px 16px;
   vertical-align: middle;
+  transition: background-color 150ms ease;
+}
+
+/* daisyUI paints .table tr.hover:hover on the <tr>, whose background is not
+   clipped by the table's radius: keep the row transparent and move the
+   highlight onto the cells, which are clipped. */
+.app-container .main-container .table tbody tr.hover:hover,
+.app-container .main-container .table tbody tr.hover:nth-child(even):hover {
+  background-color: transparent;
+}
+
+.app-container .main-container .table tbody tr:hover td {
+  background: var(--atv-surface-hover);
 }
 
 .app-container .main-container .table tbody tr:last-child td {
@@ -438,7 +426,7 @@ html[data-theme="dark"] {
 .app-container .modal-box {
   background: var(--atv-surface);
   border: 1px solid var(--atv-border);
-  border-radius: 22px;
+  border-radius: var(--atv-radius-box);
   box-shadow: var(--atv-shadow);
 }
 
@@ -454,10 +442,6 @@ html[data-theme="dark"] {
 .app-container .main-container .table {
   border-collapse: separate;
   border-spacing: 0;
-}
-
-.app-container .main-container .table thead {
-  background: var(--atv-surface-alt);
 }
 
 .app-container .main-container .table th {
@@ -480,8 +464,38 @@ html[data-theme="dark"] {
   border-bottom: 0;
 }
 
-.app-container .main-container .table tbody tr:hover {
+.app-container .main-container .table tbody tr:hover td {
   background: var(--atv-surface-hover);
+}
+
+/* The rounded border is painted on <table>, but thead/tbody/tr carry the
+   solid backgrounds and are rectangular boxes. Table internals paint their
+   background along a table-specific path that border-radius does not clip
+   (only td/th get clipped), so their square corners cover the table's
+   rounded border and the four arcs look cut off. Paint the background on
+   th/td instead, which do clip, and round the corner cells to match. */
+.app-container .main-container .table th {
+  background: var(--atv-surface-alt);
+}
+
+.app-container .main-container .table td {
+  background: var(--atv-surface);
+}
+
+.app-container .main-container .table thead th:first-child {
+  border-top-left-radius: var(--atv-radius-box);
+}
+
+.app-container .main-container .table thead th:last-child {
+  border-top-right-radius: var(--atv-radius-box);
+}
+
+.app-container .main-container .table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: var(--atv-radius-box);
+}
+
+.app-container .main-container .table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: var(--atv-radius-box);
 }
 
 .app-container .btn {

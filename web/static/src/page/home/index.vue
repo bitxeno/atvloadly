@@ -62,7 +62,7 @@
                 <th>{{ $t("home.table.header.operate") }}</th>
               </tr>
             </thead>
-            <tbody class="bg-base-100">
+            <tbody>
               <!-- row 1 -->
               <tr class="hover" v-for="(item, index) in sortedList" v-bind:key="item.ID">
                 <td>

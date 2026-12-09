@@ -26,7 +26,7 @@
             <th>{{ $t("home.table.header.operate") }}</th>
           </tr>
         </thead>
-        <tbody class="bg-base-100">
+        <tbody>
           <tr v-if="loading" class="atv-state-row">
             <td colspan="6" class="text-center">
               <span class="loading loading-spinner loading-md"></span>

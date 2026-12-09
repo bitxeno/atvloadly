@@ -129,6 +129,10 @@
     min-width: 0;
     padding: 5px 4px;
     border: 0;
+    /* Desktop paints the row background on the cells so the table's rounded
+       corners clip it. Here each row is its own rounded card, so the card
+       paints the background and the cells must stay clear. */
+    background: transparent;
     overflow-wrap: anywhere;
   }
 

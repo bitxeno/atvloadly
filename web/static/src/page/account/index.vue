@@ -16,7 +16,7 @@
             <th>{{ $t("home.table.header.operate") }}</th>
           </tr>
         </thead>
-        <tbody class="bg-base-100">
+        <tbody>
           <tr v-if="loading" class="atv-state-row">
             <td colspan="3" class="text-center">
               <span class="loading loading-spinner loading-md"></span>
@@ -99,7 +99,7 @@
               <th>{{ $t("home.table.header.operate") }}</th>
             </tr>
           </thead>
-          <tbody class="bg-base-100">
+          <tbody>
             <tr v-if="certLoading" class="atv-state-row">
               <td colspan="4" class="text-center">
                 <span class="loading loading-spinner loading-md"></span>
@@ -206,7 +206,7 @@
               <th>{{ $t("home.table.header.operate") }}</th>
             </tr>
           </thead>
-          <tbody class="bg-base-100">
+          <tbody>
             <tr v-if="deviceLoading" class="atv-state-row">
               <td colspan="4" class="text-center">
                 <span class="loading loading-spinner loading-md"></span>
@@ -303,7 +303,7 @@
                 <th>{{ $t("app_id.table.header.count") }}</th>
               </tr>
             </thead>
-            <tbody class="bg-base-100">
+            <tbody>
               <tr v-for="app in appIDs.apps" :key="app.installed_app_id">
                 <td>
                   <div class="font-bold">{{ app.name }}</div>
@@ -327,7 +327,7 @@
                 <th>{{ $t("home.table.header.operate") }}</th>
               </tr>
             </thead>
-            <tbody class="bg-base-100">
+            <tbody>
               <tr v-for="appID in appIDs.app_ids" :key="appID.id">
                 <td class="break-all">
                   <div class="font-bold">{{ appID.name || appID.identifier }}</div>
