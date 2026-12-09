@@ -644,6 +644,16 @@
             "no_apps": "Aucune app installée avec ce compte",
             "empty": "Aucun App ID trouvé",
             "unknown_owner": "Une autre app ou un autre outil"
+        },
+        "delete": {
+            "title": "Supprimer l'App ID",
+            "confirm": "Supprimer cet App ID ? Cette action est irréversible. Une app qui en a encore besoin en enregistrera un nouveau lors de sa prochaine installation.",
+            "cancel": "Annuler",
+            "button": "Supprimer"
+        },
+        "toast": {
+            "delete_success": "App ID supprimé",
+            "delete_failed": "Échec de la suppression de l'App ID"
         }
     },
     "certificate": {

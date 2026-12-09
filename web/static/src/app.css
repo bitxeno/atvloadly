@@ -719,6 +719,36 @@ html[data-theme="dark"] {
   overflow: auto;
 }
 
+/* The App ID dialog lists long bundle identifiers, so it takes the same wide
+   layout as the certificate and device dialogs, a bit narrower since its rows
+   are short. */
+.app-container #app_id_modal .modal-box {
+  width: min(960px, calc(100vw - 48px));
+  max-width: 960px;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+}
+
+.app-container #app_id_modal .table td:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* The row action sits at the end of the table row on a wide dialog and ends
+   the card on a narrow one. */
+.app-container .atv-app-id-action-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .app-container .atv-app-id-action-row .btn {
+    min-height: 42px;
+    padding-inline: 12px;
+  }
+}
+
 .app-container #cert_modal .table,
 .app-container #device_modal .table {
   min-width: 690px;

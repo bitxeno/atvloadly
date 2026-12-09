@@ -182,6 +182,10 @@ func GetAccountAppIDs(email string) (*model.AccountAppIDs, error) {
 	return accountManager.GetAccountAppIDs(email)
 }
 
+func DeleteAppID(email, appIDID string) error {
+	return accountManager.DeleteAppID(email, appIDID)
+}
+
 func GetCertificates(email string) ([]model.Certificate, error) {
 	return certificateManager.GetCertificates(email)
 }

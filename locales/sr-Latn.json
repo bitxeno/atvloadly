@@ -647,6 +647,16 @@
       "no_apps": "Nema aplikacija instaliranih sa ovim nalogom",
       "empty": "Nisu pronađeni App ID-ovi",
       "unknown_owner": "Druga aplikacija ili alat"
+    },
+    "delete": {
+      "title": "Obriši App ID",
+      "confirm": "Obrisati ovaj App ID? Ova radnja se ne može opozvati. Aplikacija kojoj je još potreban registrovaće novi pri sledećoj instalaciji.",
+      "cancel": "Otkaži",
+      "button": "Obriši"
+    },
+    "toast": {
+      "delete_success": "App ID je obrisan",
+      "delete_failed": "Brisanje App ID-a nije uspelo"
     }
   },
   "certificate": {

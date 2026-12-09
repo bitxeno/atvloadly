@@ -647,6 +647,16 @@
             "no_apps": "没有使用此账号安装的应用",
             "empty": "未找到 App ID",
             "unknown_owner": "其他应用或工具"
+        },
+        "delete": {
+            "title": "删除 App ID",
+            "confirm": "确定删除此 App ID？此操作无法撤销。仍需要它的应用会在下次安装时重新注册。",
+            "cancel": "取消",
+            "button": "删除"
+        },
+        "toast": {
+            "delete_success": "App ID 已删除",
+            "delete_failed": "删除 App ID 失败"
         }
     },
     "certificate": {

@@ -647,6 +647,16 @@
       "no_apps": "Ingen app installerad med detta konto",
       "empty": "Inga App-ID:n hittades",
       "unknown_owner": "En annan app eller ett annat verktyg"
+    },
+    "delete": {
+      "title": "Ta bort App-ID",
+      "confirm": "Ta bort detta App-ID? Detta kan inte ångras. En app som fortfarande behöver det registrerar ett nytt vid nästa installation.",
+      "cancel": "Avbryt",
+      "button": "Ta bort"
+    },
+    "toast": {
+      "delete_success": "App-ID borttaget",
+      "delete_failed": "Det gick inte att ta bort App-ID"
     }
   },
   "certificate": {

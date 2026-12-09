@@ -169,6 +169,25 @@ func valueOf(s *string) string {
 	return *s
 }
 
+// DeleteAppID removes one App ID from the team of the account. An App ID left
+// behind by a removed app keeps occupying the App ID budget of the account, so
+// deleting it is the only way to free it. The call signs in to Apple, so the
+// caller waits for it.
+func (am *AccountManager) DeleteAppID(email, appIDID string) error {
+	if email == "" || appIDID == "" {
+		return fmt.Errorf("an account and an App ID are required")
+	}
+	_, err := exec.NewCommand("plumesign", "account", "delete-app-id", "-u", email, "--app-id-id", appIDID).
+		WithDir(app.Config.Server.DataDir).
+		WithEnv(GetRunEnvs()).
+		CombinedOutput()
+	if err != nil {
+		log.Err(err).Msgf("Error deleting app ID %s for %s", appIDID, email)
+		return err
+	}
+	return nil
+}
+
 func (am *AccountManager) DeleteAccountDevice(email, deviceID string) error {
 	_, err := exec.NewCommand("plumesign", "account", "delete-device", "-u", email, "--device-id", deviceID).
 		WithDir(app.Config.Server.DataDir).

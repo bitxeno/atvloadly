@@ -482,7 +482,8 @@
   }
 
   .app-container #cert_modal .modal-box,
-  .app-container #device_modal .modal-box {
+  .app-container #device_modal .modal-box,
+  .app-container #app_id_modal .modal-box {
     width: calc(100vw - 24px);
     max-width: none;
     max-height: calc(100dvh - 24px);
@@ -499,7 +500,8 @@
 
   .app-container .main-container .table.atv-responsive-table,
   .app-container #cert_modal .table.atv-responsive-table,
-  .app-container #device_modal .table.atv-responsive-table {
+  .app-container #device_modal .table.atv-responsive-table,
+  .app-container #app_id_modal .table.atv-responsive-table {
     display: block;
     min-width: 0;
     width: 100%;
@@ -511,7 +513,9 @@
   }
 
   .app-container #cert_modal .table.atv-responsive-table th:first-child,
-  .app-container #cert_modal .table.atv-responsive-table td:first-child {
+  .app-container #cert_modal .table.atv-responsive-table td:first-child,
+  .app-container #app_id_modal .table.atv-responsive-table th:first-child,
+  .app-container #app_id_modal .table.atv-responsive-table td:first-child {
     min-width: 0;
   }
 

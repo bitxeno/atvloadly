@@ -647,6 +647,16 @@
             "no_apps": "No app installed with this account",
             "empty": "No App IDs found",
             "unknown_owner": "Another app or tool"
+        },
+        "delete": {
+            "title": "Delete App ID",
+            "confirm": "Delete this App ID? This cannot be undone. An app that still needs it registers a new one on its next install.",
+            "cancel": "Cancel",
+            "button": "Delete"
+        },
+        "toast": {
+            "delete_success": "App ID deleted",
+            "delete_failed": "Failed to delete App ID"
         }
     },
     "certificate": {

@@ -318,12 +318,13 @@
           </table>
 
           <h4 class="font-bold mb-2">{{ $t("app_id.heading.app_ids") }}</h4>
-          <table class="table w-full atv-responsive-table">
+          <table class="table w-full atv-responsive-table atv-app-id-table">
             <thead>
               <tr>
                 <th>{{ $t("app_id.table.header.app_id") }}</th>
                 <th>{{ $t("app_id.table.header.used_by") }}</th>
                 <th>{{ $t("app_id.table.header.expiration") }}</th>
+                <th>{{ $t("home.table.header.operate") }}</th>
               </tr>
             </thead>
             <tbody class="bg-base-100">
@@ -334,9 +335,22 @@
                 </td>
                 <td class="atv-field" :data-label="$t('app_id.table.header.used_by')">{{ appIDOwners(appID) }}</td>
                 <td class="atv-field" :data-label="$t('app_id.table.header.expiration')">{{ formatDate(appID.expiration_date) }}</td>
+                <td class="atv-action-cell">
+                  <div class="atv-app-id-action-row">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost atv-account-action atv-account-action--danger"
+                      :disabled="deletingAppID !== ''"
+                      @click="confirmDeleteAppID(appID)"
+                    >
+                      <span v-if="deletingAppID === appID.id" class="loading loading-spinner loading-xs"></span>
+                      <template v-else>{{ $t("app_id.delete.button") }}</template>
+                    </button>
+                  </div>
+                </td>
               </tr>
               <tr v-if="appIDs.app_ids.length === 0" class="atv-state-row">
-                <td colspan="3" class="text-center">{{ $t("app_id.table.empty") }}</td>
+                <td colspan="4" class="text-center">{{ $t("app_id.table.empty") }}</td>
               </tr>
             </tbody>
           </table>
@@ -350,7 +364,29 @@
       </div>
     </dialog>
 
-    <!-- Import Modal -->
+    <!-- App ID Delete Confirmation -->
+    <dialog
+      id="app_id_delete_modal"
+      class="modal"
+      :class="{ 'modal-open': pendingDeleteAppID !== null }"
+    >
+      <div class="modal-box">
+        <h3 class="font-bold text-lg">{{ $t("app_id.delete.title") }}</h3>
+        <p class="py-4">{{ $t("app_id.delete.confirm") }}</p>
+        <p class="pb-4">
+          <code class="break-all">{{ pendingDeleteAppID?.identifier }}</code>
+        </p>
+        <div class="modal-action">
+          <button class="btn" :disabled="deletingAppID !== ''" @click="pendingDeleteAppID = null">
+            {{ $t("app_id.delete.cancel") }}
+          </button>
+          <button class="btn btn-error" :disabled="deletingAppID !== ''" @click="deleteAppID">
+            {{ $t("app_id.delete.button") }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog
       id="import_modal"
       class="modal"
@@ -458,6 +494,11 @@ export default {
       showAppIDModal: false,
       appIDs: null,
       appIDLoading: false,
+      // The App ID the confirmation dialog asks about, null when it is closed.
+      pendingDeleteAppID: null,
+      // The id of the App ID being deleted: its row shows a spinner and the
+      // buttons are disabled until the engine answers.
+      deletingAppID: "",
       showExportModal: false,
       exportPassword: "",
       exportingCert: null,
@@ -577,14 +618,45 @@ export default {
       this.currentAccountEmail = email;
       this.appIDs = null;
       this.showAppIDModal = true;
+      this.fetchAppIDs(email);
+    },
+    fetchAppIDs(email) {
       this.appIDLoading = true;
-      api
+      return api
         .getAccountAppIDs({ email: email })
         .then((res) => {
           this.appIDs = res.data || null;
         })
         .finally(() => {
           this.appIDLoading = false;
+        });
+    },
+    // confirmDeleteAppID opens the confirmation of a deletion. Deleting an App
+    // ID cannot be undone, and an app that still needs it registers a new one
+    // on its next install.
+    confirmDeleteAppID(appID) {
+      this.pendingDeleteAppID = appID;
+    },
+    // deleteAppID removes the App ID the confirmation dialog shows and reads
+    // the account again, so the budget and the list reflect it.
+    deleteAppID() {
+      const appID = this.pendingDeleteAppID;
+      if (!appID || this.deletingAppID !== "") {
+        return;
+      }
+      this.deletingAppID = appID.id;
+      api
+        .deleteAppID({ email: this.currentAccountEmail, app_id_id: appID.id })
+        .then(() => {
+          toast.success(this.$t("app_id.toast.delete_success"));
+          this.pendingDeleteAppID = null;
+          this.fetchAppIDs(this.currentAccountEmail);
+        })
+        .catch((err) => {
+          toast.error(err?.message || this.$t("app_id.toast.delete_failed"));
+        })
+        .finally(() => {
+          this.deletingAppID = "";
         });
     },
     appIDOwners(appID) {
