@@ -182,10 +182,10 @@
                   </div>
                   <template v-else>
                     <div class="tooltip" :data-tip="$t('home.table.tips.account_invalid')" v-if="item.refreshed_error == 1">
-                      <div class="text-red-500"> {{ item.account }}</div>
+                      <div class="text-red-500">{{ accountName(item) }}</div>
                     </div>
-                    <div v-else>
-                      {{ item.account }}
+                    <div v-else :title="accountNicknames[item.account] ? item.account : null">
+                      {{ accountName(item) }}
                     </div>
                   </template>
                 </td>
@@ -355,6 +355,8 @@ export default {
       sortOrder: "asc",
       failedIcons: {},
       identities: null,
+      // Nicknames of the signed-in Apple accounts, by email.
+      accountNicknames: {},
       checkingUpdates: false,
       // IDs of apps whose update request is pending. The installing list
       // polled from the server does not include them yet.
@@ -419,6 +421,14 @@ export default {
 
       _this.checkInstallingApp();
       _this.fetchAppList();
+
+      api.getAccounts().then((res) => {
+        const nicknames = {};
+        for (const account of Object.values(res.data || {})) {
+          if (account.nickname) nicknames[account.email] = account.nickname;
+        }
+        _this.accountNicknames = nicknames;
+      });
 
       api.getSigningIdentities().then((res) => {
         _this.identities = res.data || [];
@@ -584,6 +594,10 @@ export default {
     },
     isExternalApp(item) {
       return item.signing_mode === "external_certificate";
+    },
+    // accountName names the Apple ID of an app by its nickname, or its email.
+    accountName(item) {
+      return this.accountNicknames[item.account] || item.account;
     },
     identityName(item) {
       if (!this.identities) {
@@ -808,7 +822,7 @@ export default {
         }
         return "";
       } else if (key === "account") {
-        return item.account || "";
+        return this.accountName(item) || "";
       } else if (key === "expired_date") {
         // Compute expiration timestamp for sorting.
         // Prefer explicit expiration_date; otherwise use refreshed_date/installed_date + 7 days.

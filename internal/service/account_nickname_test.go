@@ -1,0 +1,90 @@
+package service
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// writeAccountsFile writes the signing engine's account list for the test.
+func writeAccountsFile(t *testing.T, content string) {
+	t.Helper()
+	base := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", base)
+	t.Setenv("APPDATA", base)
+	dir := filepath.Join(base, "PlumeImpactor")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "accounts.json"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGetAppleAccountsAddsNicknames(t *testing.T) {
+	setupTestDB(t)
+	writeAccountsFile(t, `{"accounts":{
+		"tv@example.com":{"email":"tv@example.com","team_id":"T1"},
+		"phone@example.com":{"email":"phone@example.com","team_id":"T2"}}}`)
+
+	if err := SetAccountNickname(" tv@example.com ", "  Apple TV  "); err != nil {
+		t.Fatalf("SetAccountNickname: %v", err)
+	}
+
+	accounts, err := GetAppleAccounts()
+	if err != nil {
+		t.Fatalf("GetAppleAccounts: %v", err)
+	}
+	if got := accounts.Accounts["tv@example.com"].Nickname; got != "Apple TV" {
+		t.Errorf("nickname of tv@example.com = %q, want %q", got, "Apple TV")
+	}
+	if got := accounts.Accounts["phone@example.com"].Nickname; got != "" {
+		t.Errorf("nickname of phone@example.com = %q, want none", got)
+	}
+}
+
+func TestSetAccountNicknameReplacesAndClears(t *testing.T) {
+	setupTestDB(t)
+	writeAccountsFile(t, `{"accounts":{"tv@example.com":{"email":"tv@example.com"}}}`)
+
+	nickname := func() string {
+		t.Helper()
+		accounts, err := GetAppleAccounts()
+		if err != nil {
+			t.Fatalf("GetAppleAccounts: %v", err)
+		}
+		return accounts.Accounts["tv@example.com"].Nickname
+	}
+
+	if err := SetAccountNickname("tv@example.com", "Living room"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetAccountNickname("tv@example.com", "Bedroom"); err != nil {
+		t.Fatal(err)
+	}
+	if got := nickname(); got != "Bedroom" {
+		t.Errorf("nickname after rename = %q, want Bedroom", got)
+	}
+
+	if err := SetAccountNickname("tv@example.com", "   "); err != nil {
+		t.Fatal(err)
+	}
+	if got := nickname(); got != "" {
+		t.Errorf("nickname after clearing = %q, want none", got)
+	}
+}
+
+func TestSetAccountNicknameRejectsInvalidInput(t *testing.T) {
+	setupTestDB(t)
+
+	if err := SetAccountNickname(" ", "Apple TV"); err == nil {
+		t.Error("a blank email was accepted")
+	}
+	if err := SetAccountNickname("tv@example.com", strings.Repeat("é", MaxAccountNicknameLength+1)); err == nil {
+		t.Error("a nickname over the length limit was accepted")
+	}
+	if err := SetAccountNickname("tv@example.com", strings.Repeat("é", MaxAccountNicknameLength)); err != nil {
+		t.Errorf("a nickname at the length limit was rejected: %v", err)
+	}
+}

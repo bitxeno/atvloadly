@@ -34,6 +34,13 @@ export default {
       params,
     });
   },
+  setAccountNickname: (data) => {
+    return request({
+      url: "/api/accounts/nickname",
+      method: "post",
+      data,
+    });
+  },
   logoutAccount: (data) => {
     return request({
       url: "/api/accounts/logout",

@@ -145,7 +145,7 @@ func route(fi *fiber.App) {
 	})
 
 	api.Get("/accounts", func(c *fiber.Ctx) error {
-		accounts, err := manager.GetAppleAccounts()
+		accounts, err := service.GetAppleAccounts()
 		if err != nil {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		}
@@ -161,7 +161,21 @@ func route(fi *fiber.App) {
 			return c.Status(http.StatusOK).JSON(apiError("Invalid argument"))
 		}
 
-		if err := manager.LogoutAppleAccount(req.Email); err != nil {
+		if err := service.LogoutAppleAccount(req.Email); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	api.Post("/accounts/nickname", func(c *fiber.Ctx) error {
+		var req struct {
+			Email    string `json:"email"`
+			Nickname string `json:"nickname"`
+		}
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("Invalid argument"))
+		}
+		if err := service.SetAccountNickname(req.Email, req.Nickname); err != nil {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		}
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))

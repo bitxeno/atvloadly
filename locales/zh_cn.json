@@ -588,7 +588,8 @@
                 "certificate": "证书管理",
                 "devices": "设备管理",
                 "logout": "登出",
-                "app_ids": "App ID"
+                "app_ids": "App ID",
+                "nickname": "昵称"
             },
             "empty": "未找到帐号"
         },
@@ -603,6 +604,16 @@
             "logout_success": "帐号登出成功",
             "logout_failed": "登出帐号失败"
         },
+      "nickname": {
+          "title": "帐号昵称",
+          "placeholder": "例如：Apple TV、iPhone 1",
+          "hint": "在列出此帐号的位置与邮箱一同显示。留空即可删除。",
+          "save": "保存",
+          "toast": {
+              "saved": "昵称已保存",
+              "failed": "保存昵称失败"
+          }
+      },
       "heading": {
           "apple_accounts": "Apple 帐号"
       }

@@ -24,10 +24,18 @@
           </tr>
           <template v-else>
             <tr v-for="(account, email) in accounts" :key="email">
-              <td class="atv-account-identity break-all">{{ email }}</td>
+              <td class="atv-account-identity break-all">
+                <template v-if="account.nickname">
+                  <div class="font-semibold">{{ account.nickname }}</div>
+                  <div class="text-sm opacity-70">{{ email }}</div>
+                </template>
+                <template v-else>{{ email }}</template>
+              </td>
               <td class="atv-field" :data-label="$t('account.table.header.status')"><span class="atv-status" :class="statusClass(account.status)">{{ statusLabel(account.status) }}</span></td>
               <td class="atv-action-cell">
                 <div class="atv-account-action-row">
+                <button type="button" class="btn btn-sm btn-ghost atv-account-action"
+                  @click="openNicknameModal(email, account.nickname)">{{ $t("account.table.button.nickname") }}</button>
                 <button type="button" class="btn btn-sm btn-ghost atv-account-action" @click="openCertModal(email)">{{
                   $t("account.table.button.certificate")
                 }}</button>
@@ -41,7 +49,7 @@
                       <div class="py-2">
                         {{
                           $t("account.dialog.logout_confirm.title", {
-                            name: email,
+                            name: accountLabel(email, account.nickname),
                           })
                         }}
                       </div>
@@ -426,6 +434,39 @@
       </div>
     </dialog>
 
+    <dialog
+      id="nickname_modal"
+      class="modal"
+      :class="{ 'modal-open': showNicknameModal }"
+    >
+      <div class="modal-box">
+        <h3 class="font-bold text-lg mb-1">{{ $t("account.nickname.title") }}</h3>
+        <p class="text-sm opacity-70 break-all mb-4">{{ nicknameEmail }}</p>
+        <div class="form-control w-full">
+          <input
+            type="text"
+            v-model="nicknameInput"
+            :maxlength="maxNicknameLength"
+            :placeholder="$t('account.nickname.placeholder')"
+            class="input input-bordered w-full"
+            @keyup.enter="saveNickname"
+          />
+          <label class="label">
+            <span class="label-text-alt opacity-70">{{ $t("account.nickname.hint") }}</span>
+          </label>
+        </div>
+        <div class="modal-action">
+          <button class="btn" :disabled="savingNickname" @click="showNicknameModal = false">
+            {{ $t("home.dialog.delete_confirm.button.cancel") }}
+          </button>
+          <button class="btn btn-primary" :disabled="savingNickname" @click="saveNickname">
+            <span class="loading loading-spinner loading-xs" v-show="savingNickname"></span>
+            {{ $t("account.nickname.save") }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Export Modal -->
     <dialog
       id="export_modal"
@@ -474,6 +515,7 @@ import dayjs from "dayjs";
 import { toast } from "vue3-toastify";
 import Login from "@/components/Login.vue";
 import SigningIdentities from "@/page/account/SigningIdentities.vue";
+import { accountLabel, MAX_ACCOUNT_NICKNAME_LENGTH } from "@/utils/utils";
 
 export default {
   name: "Account",
@@ -482,6 +524,11 @@ export default {
     return {
       accounts: {},
       loading: false,
+      showNicknameModal: false,
+      nicknameEmail: "",
+      nicknameInput: "",
+      savingNickname: false,
+      maxNicknameLength: MAX_ACCOUNT_NICKNAME_LENGTH,
       showCertModal: false,
       currentAccountEmail: "",
       certificates: [],
@@ -509,6 +556,30 @@ export default {
     this.fetchData();
   },
   methods: {
+    accountLabel,
+    openNicknameModal(email, nickname) {
+      this.nicknameEmail = email;
+      this.nicknameInput = nickname || "";
+      this.showNicknameModal = true;
+    },
+    saveNickname() {
+      if (this.savingNickname) return;
+      this.savingNickname = true;
+      api
+        .setAccountNickname({ email: this.nicknameEmail, nickname: this.nicknameInput })
+        .then((res) => {
+          if (res.data) {
+            toast.success(this.$t("account.nickname.toast.saved"));
+            this.showNicknameModal = false;
+            this.fetchData();
+          } else {
+            toast.error(this.$t("account.nickname.toast.failed"));
+          }
+        })
+        .finally(() => {
+          this.savingNickname = false;
+        });
+    },
     statusLabel(status) {
       const value = String(status ?? "").trim();
       const key = value.toLowerCase();

@@ -588,7 +588,8 @@
                 "certificate": "Certificati",
                 "devices": "Dispositivi",
                 "logout": "Esci",
-                "app_ids": "App ID"
+                "app_ids": "App ID",
+                "nickname": "Soprannome"
             },
             "empty": "Nessun account trovato"
         },
@@ -602,6 +603,16 @@
             "delete_failed": "Eliminazione dell'account non riuscita",
             "logout_success": "Disconnessione dell'account riuscita",
             "logout_failed": "Disconnessione dell'account non riuscita"
+        },
+        "nickname": {
+            "title": "Soprannome dell'account",
+            "placeholder": "es. Apple TV, iPhone 1",
+            "hint": "Viene mostrato insieme all'email ovunque compaia questo account. Lascia vuoto per rimuoverlo.",
+            "save": "Salva",
+            "toast": {
+                "saved": "Soprannome salvato",
+                "failed": "Impossibile salvare il soprannome"
+            }
         },
         "heading": {
             "apple_accounts": "Account Apple"

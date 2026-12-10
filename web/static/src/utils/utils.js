@@ -14,6 +14,15 @@ export function maskEmail(email) {
   return maskedLocal + domain;
 }
 
+// Longest account nickname the server accepts (service.MaxAccountNicknameLength).
+export const MAX_ACCOUNT_NICKNAME_LENGTH = 64;
+
+// accountLabel names an Apple ID account in a single line: its nickname
+// followed by its email, or the email alone when it has no nickname.
+export function accountLabel(email, nickname) {
+  return nickname ? `${nickname} (${email})` : email;
+}
+
 export function getStringSimilarity(s1, s2) {
   if (!s1 || !s2) return 0;
   s1 = s1.toLowerCase();

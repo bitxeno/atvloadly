@@ -588,7 +588,8 @@
         "certificate": "Certifikat",
         "devices": "Enheter",
         "logout": "Logga ut",
-        "app_ids": "App-ID:n"
+        "app_ids": "App-ID:n",
+        "nickname": "Smeknamn"
       },
       "empty": "Inga konton hittades"
     },
@@ -602,6 +603,16 @@
       "delete_failed": "Kunde inte ta bort kontot",
       "logout_success": "Kontot har loggats ut",
       "logout_failed": "Kunde inte logga ut från kontot"
+    },
+    "nickname": {
+      "title": "Kontots smeknamn",
+      "placeholder": "t.ex. Apple TV, iPhone 1",
+      "hint": "Visas tillsammans med e-postadressen överallt där kontot visas. Lämna tomt för att ta bort det.",
+      "save": "Spara",
+      "toast": {
+        "saved": "Smeknamnet har sparats",
+        "failed": "Det gick inte att spara smeknamnet"
+      }
     },
     "heading": {
       "apple_accounts": "Apple-konton"

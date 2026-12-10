@@ -588,7 +588,8 @@
                 "certificate": "Certificates",
                 "devices": "Devices",
                 "logout": "Logout",
-                "app_ids": "App IDs"
+                "app_ids": "App IDs",
+                "nickname": "Nickname"
             },
             "empty": "No accounts found"
         },
@@ -603,6 +604,16 @@
             "logout_success": "Account logged out successfully",
             "logout_failed": "Failed to logout account"
         },
+      "nickname": {
+          "title": "Account nickname",
+          "placeholder": "e.g. Apple TV, iPhone 1",
+          "hint": "Shown with the email wherever this account is listed. Leave it empty to remove it.",
+          "save": "Save",
+          "toast": {
+              "saved": "Nickname saved",
+              "failed": "Failed to save nickname"
+          }
+      },
       "heading": {
           "apple_accounts": "Apple Accounts"
       }
