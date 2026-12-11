@@ -10,26 +10,33 @@ import (
 	"github.com/bitxeno/atvloadly/internal/db"
 	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
+	"github.com/bitxeno/atvloadly/internal/utils"
 )
 
 // MaxAccountNicknameLength is the longest nickname accepted, in characters.
 const MaxAccountNicknameLength = 64
 
+// accountProfileID returns the profile key of the account: a UUIDv5 of its
+// lowercase email.
+func accountProfileID(email string) string {
+	return utils.UUID(strings.ToLower(strings.TrimSpace(email)))
+}
+
 // GetAppleAccounts returns the signed-in Apple accounts, each with the
-// nickname the user gave it.
+// nickname from its profile.
 func GetAppleAccounts() (*model.Accounts, error) {
 	accounts, err := manager.GetAppleAccounts()
 	if err != nil {
 		return nil, err
 	}
 
-	var nicknames []model.AccountNickname
-	if result := db.Store().Find(&nicknames); result.Error != nil {
+	var profiles []model.AccountProfile
+	if result := db.Store().Find(&profiles); result.Error != nil {
 		return nil, result.Error
 	}
-	byEmail := make(map[string]string, len(nicknames))
-	for _, n := range nicknames {
-		byEmail[n.Email] = n.Nickname
+	nicknames := make(map[string]string, len(profiles))
+	for _, p := range profiles {
+		nicknames[p.ID] = p.Nickname
 	}
 
 	for key, account := range accounts.Accounts {
@@ -37,40 +44,42 @@ func GetAppleAccounts() (*model.Accounts, error) {
 		if email == "" {
 			email = key
 		}
-		account.Nickname = byEmail[email]
+		account.Nickname = nicknames[accountProfileID(email)]
 		accounts.Accounts[key] = account
 	}
 	return accounts, nil
 }
 
-// LogoutAppleAccount signs the account out and removes its nickname: signing
+// LogoutAppleAccount signs the account out and removes its profile: signing
 // in again starts without one.
 func LogoutAppleAccount(email string) error {
 	if err := manager.LogoutAppleAccount(email); err != nil {
 		return err
 	}
-	return DeleteAccountNickname(email)
+	return DeleteAccountProfile(email)
 }
 
 // SetAccountNickname gives the account a nickname; a blank nickname removes it.
 func SetAccountNickname(email, nickname string) error {
-	email = strings.TrimSpace(email)
 	nickname = strings.TrimSpace(nickname)
-	if email == "" {
+	if strings.TrimSpace(email) == "" {
 		return fmt.Errorf("email is required")
 	}
 	if nickname == "" {
-		return DeleteAccountNickname(email)
+		return DeleteAccountProfile(email)
 	}
 	if utf8.RuneCountInString(nickname) > MaxAccountNicknameLength {
 		return fmt.Errorf("nickname is longer than %d characters", MaxAccountNicknameLength)
 	}
 
-	record := model.AccountNickname{Email: email, Nickname: nickname}
-	return db.Store().Clauses(clause.OnConflict{UpdateAll: true}).Create(&record).Error
+	profile := model.AccountProfile{ID: accountProfileID(email), Nickname: nickname}
+	return db.Store().Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"nickname"}),
+	}).Create(&profile).Error
 }
 
-// DeleteAccountNickname removes the nickname of the account, if any.
-func DeleteAccountNickname(email string) error {
-	return db.Store().Where("email = ?", email).Delete(&model.AccountNickname{}).Error
+// DeleteAccountProfile removes the profile of the account, if any.
+func DeleteAccountProfile(email string) error {
+	return db.Store().Where("id = ?", accountProfileID(email)).Delete(&model.AccountProfile{}).Error
 }

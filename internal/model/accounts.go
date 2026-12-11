@@ -4,7 +4,7 @@ type AppleAccount struct {
 	Email  string `json:"email"`
 	TeamID string `json:"team_id"`
 	Status string `json:"status,omitempty"`
-	// Nickname is the label the user gave the account (see AccountNickname).
+	// Nickname is the label the user gave the account (see AccountProfile).
 	Nickname string `json:"nickname,omitempty"`
 }
 

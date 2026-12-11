@@ -132,7 +132,7 @@ func InitDb(conf *Configuration) error {
 	if conf.Db.Path == "" {
 		conf.Db.Path = cfg.AppDataDir()
 	}
-	if err := db.Open(conf.Db).AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}, &model.SavedSource{}, &model.AccountNickname{}); err != nil {
+	if err := db.Open(conf.Db).AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}, &model.SavedSource{}, &model.AccountProfile{}); err != nil {
 		return err
 	}
 

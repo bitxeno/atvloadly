@@ -5,6 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/bitxeno/atvloadly/internal/db"
+	"github.com/bitxeno/atvloadly/internal/model"
 )
 
 // writeAccountsFile writes the signing engine's account list for the test.
@@ -86,5 +91,41 @@ func TestSetAccountNicknameRejectsInvalidInput(t *testing.T) {
 	}
 	if err := SetAccountNickname("tv@example.com", strings.Repeat("é", MaxAccountNicknameLength)); err != nil {
 		t.Errorf("a nickname at the length limit was rejected: %v", err)
+	}
+}
+
+func TestAccountProfileKeyedByEmailUUID(t *testing.T) {
+	setupTestDB(t)
+	writeAccountsFile(t, `{"accounts":{"tv@example.com":{"email":"tv@example.com"}}}`)
+
+	if err := SetAccountNickname("TV@Example.com", "Apple TV"); err != nil {
+		t.Fatal(err)
+	}
+
+	var profiles []model.AccountProfile
+	if err := db.Store().Find(&profiles).Error; err != nil {
+		t.Fatal(err)
+	}
+	want := uuid.NewSHA1(uuid.NameSpaceDNS, []byte("tv@example.com")).String()
+	if len(profiles) != 1 || profiles[0].ID != want {
+		t.Fatalf("profiles = %+v, want one keyed by %s", profiles, want)
+	}
+
+	accounts, err := GetAppleAccounts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := accounts.Accounts["tv@example.com"].Nickname; got != "Apple TV" {
+		t.Errorf("nickname = %q, want Apple TV", got)
+	}
+
+	if err := DeleteAccountProfile("tv@EXAMPLE.com"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Store().Find(&profiles).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(profiles) != 0 {
+		t.Errorf("profiles after delete = %+v, want none", profiles)
 	}
 }
