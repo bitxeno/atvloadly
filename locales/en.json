@@ -651,6 +651,7 @@
         "delete": {
             "title": "Delete App ID",
             "confirm": "Delete this App ID? This cannot be undone. An app that still needs it registers a new one on its next install.",
+            "note": "Note: deleting an App ID only helps on a paid Apple Developer account, where it frees the slot immediately. A free (Personal Team) account keeps the App ID reserved until it expires after 7 days, so deleting does not free a slot.",
             "cancel": "Cancel",
             "button": "Delete"
         },

@@ -651,6 +651,7 @@
         "delete": {
             "title": "Elimina App ID",
             "confirm": "Eliminare questo App ID? L'operazione non può essere annullata. Un'app che ne ha ancora bisogno ne registrerà uno nuovo alla prossima installazione.",
+            "note": "Nota: eliminare un App ID è utile solo con un account Apple Developer a pagamento, dove libera subito lo slot. Con un account gratuito (Personal Team) l'App ID resta riservato fino alla scadenza dopo 7 giorni, quindi l'eliminazione non libera uno slot.",
             "cancel": "Annulla",
             "button": "Elimina"
         },

@@ -651,6 +651,7 @@
     "delete": {
       "title": "Obriši App ID",
       "confirm": "Obrisati ovaj App ID? Ova radnja se ne može opozvati. Aplikacija kojoj je još potreban registrovaće novi pri sledećoj instalaciji.",
+      "note": "Napomena: brisanje App ID-a pomaže samo na plaćenom Apple Developer nalogu, gde odmah oslobađa mesto. Na besplatnom nalogu (Personal Team) App ID ostaje rezervisan do isteka posle 7 dana, pa brisanje ne oslobađa mesto.",
       "cancel": "Otkaži",
       "button": "Obriši"
     },

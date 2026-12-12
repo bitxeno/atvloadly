@@ -374,6 +374,7 @@
         <p class="pb-4">
           <code class="break-all">{{ pendingDeleteAppID?.identifier }}</code>
         </p>
+        <p class="pb-4 text-sm opacity-70">{{ $t("app_id.delete.note") }}</p>
         <div class="modal-action">
           <button class="btn" :disabled="deletingAppID !== ''" @click="pendingDeleteAppID = null">
             {{ $t("app_id.delete.cancel") }}

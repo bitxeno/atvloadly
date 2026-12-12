@@ -170,9 +170,12 @@ func valueOf(s *string) string {
 }
 
 // DeleteAppID removes one App ID from the team of the account. An App ID left
-// behind by a removed app keeps occupying the App ID budget of the account, so
-// deleting it is the only way to free it. The call signs in to Apple, so the
-// caller waits for it.
+// behind by a removed app keeps occupying the App ID budget of the account.
+// On a paid Apple Developer account deleting it frees the slot immediately, so
+// a new App ID can be registered right away. A free (Personal Team) account
+// keeps the App ID reserved until it expires after 7 days, so there deleting
+// only clears the portal and does not free a slot. The call signs in to Apple,
+// so the caller waits for it.
 func (am *AccountManager) DeleteAppID(email, appIDID string) error {
 	if email == "" || appIDID == "" {
 		return fmt.Errorf("an account and an App ID are required")

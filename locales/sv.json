@@ -651,6 +651,7 @@
     "delete": {
       "title": "Ta bort App-ID",
       "confirm": "Ta bort detta App-ID? Detta kan inte ångras. En app som fortfarande behöver det registrerar ett nytt vid nästa installation.",
+      "note": "Obs: att ta bort ett App-ID hjälper bara på ett betalt Apple Developer-konto, där det frigör platsen direkt. På ett gratiskonto (Personal Team) förblir App-ID:t reserverat tills det upphör efter 7 dagar, så borttagningen frigör ingen plats.",
       "cancel": "Avbryt",
       "button": "Ta bort"
     },
