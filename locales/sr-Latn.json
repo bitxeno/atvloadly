@@ -588,7 +588,8 @@
         "certificate": "Sertifikati",
         "devices": "Uređaji",
         "logout": "Odjavi se",
-        "app_ids": "App ID-ovi"
+        "app_ids": "App ID-ovi",
+        "nickname": "Nadimak"
       },
       "empty": "Nema pronađenih naloga"
     },
@@ -602,6 +603,16 @@
       "delete_failed": "Brisanje naloga nije uspelo",
       "logout_success": "Nalog je uspešno odjavljen",
       "logout_failed": "Odjavljivanje naloga nije uspelo"
+    },
+    "nickname": {
+      "title": "Nadimak naloga",
+      "placeholder": "npr. Apple TV, iPhone 1",
+      "hint": "Prikazuje se uz imejl svuda gde se ovaj nalog pojavljuje. Ostavite prazno da biste ga uklonili.",
+      "save": "Sačuvaj",
+      "toast": {
+        "saved": "Nadimak je sačuvan",
+        "failed": "Čuvanje nadimka nije uspelo"
+      }
     },
     "heading": {
       "apple_accounts": "Apple nalozi"

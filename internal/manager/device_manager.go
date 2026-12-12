@@ -412,6 +412,11 @@ func (dm *DeviceManager) checkRemotePairingAsync(ctx context.Context, identifier
 	checkCtx, cancel := context.WithCancel(ctx)
 	check := &pairingCheck{cancel: cancel}
 	dm.pairingMu.Lock()
+	if checkCtx.Err() != nil {
+		dm.pairingMu.Unlock()
+		cancel()
+		return
+	}
 	if prev, ok := dm.pairingCancel[identifier]; ok {
 		prev.cancel() // a newer event supersedes the previous check
 	}

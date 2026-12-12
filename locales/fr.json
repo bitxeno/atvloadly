@@ -585,7 +585,8 @@
                 "certificate": "Certificats",
                 "devices": "Appareils",
                 "logout": "Déconnexion",
-                "app_ids": "App IDs"
+                "app_ids": "App IDs",
+                "nickname": "Surnom"
             },
             "empty": "Aucun compte trouvé"
         },
@@ -599,6 +600,16 @@
             "delete_failed": "Échec de la suppression du compte",
             "logout_success": "Compte déconnecté avec succès",
             "logout_failed": "Échec de la déconnexion du compte"
+        },
+        "nickname": {
+            "title": "Surnom du compte",
+            "placeholder": "ex. Apple TV, iPhone 1",
+            "hint": "Affiché avec l'e-mail partout où ce compte apparaît. Laissez vide pour le supprimer.",
+            "save": "Enregistrer",
+            "toast": {
+                "saved": "Surnom enregistré",
+                "failed": "Échec de l'enregistrement du surnom"
+            }
         },
         "heading": {
             "apple_accounts": "Comptes Apple"

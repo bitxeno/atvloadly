@@ -53,6 +53,8 @@ function page(upload = async () => [{ name: "app.ipa", path: "/tmp/app.ipa" }], 
     // context does not provide.
     AbortController, setTimeout, clearTimeout,
     parseBundleIdFromPlist: () => ipaBundleId,
+    // Only the template names accounts, which these tests do not render.
+    accountLabel: (email) => email,
     formatInstallFailureMessage: installFailureMessage,
     needsCertificateReset, pickRevocableCertificates,
     location: { protocol: "http:", host: "localhost" },
