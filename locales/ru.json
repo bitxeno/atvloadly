@@ -95,6 +95,8 @@
             "refresh_app_started": "Начато продление подписи {{name}}",
             "installing_app": "Установка {{name}}…",
             "reinstall_app_started": "Начата переустановка {{name}}",
+            "deactivate_started": "Начата деактивация {{name}}",
+            "activate_started": "Начата активация {{name}}",
             "update_started": "Начато обновление {{name}} до версии {{version}}",
             "updates_available": "Доступны обновления: {{count}}",
             "check_errors": "Источники, которые не удалось проверить: {{count}}",
@@ -162,7 +164,10 @@
                 "reinstall": "Переустановить",
                 "update": "Обновить",
                 "more": "Ещё",
-                "confirm_delete": "Подтвердить удаление"
+                "confirm_delete": "Подтвердить удаление",
+                "deactivate": "Деактивировать",
+                "activate": "Активировать",
+                "confirm_deactivate": "Подтвердить деактивацию"
             },
             "tips": {
                 "view_log": "Нажмите, чтобы просмотреть журнал установки",
@@ -179,6 +184,7 @@
             },
             "signing": {
                 "external_badge": "Внешний сертификат",
+                "deactivated_badge": "Деактивировано",
                 "identity_missing": "Удостоверение удалено",
                 "valid_until": "Действительно до {{date}}"
             }

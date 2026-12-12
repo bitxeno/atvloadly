@@ -33,9 +33,16 @@ type InstalledApp struct {
 	// Unlike Icon (the display icon extracted from the IPA), this is a user
 	// choice: it is stored with the record and reused on every reinstallation
 	// or source update so the custom icon persists.
-	CustomIconPath string    `gorm:"column:custom_icon_path" json:"custom_icon_path,omitempty"`
-	Enabled        bool      `json:"enabled,omitempty"`
-	Source         AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
+	CustomIconPath string `gorm:"column:custom_icon_path" json:"custom_icon_path,omitempty"`
+	Enabled        bool   `json:"enabled,omitempty"`
+	// Deactivated records that the app's provisioning profiles were removed
+	// from the device (plumesign app deactivate) to free an Apple ID signing
+	// slot: the app and its data stay on the device but it cannot open until it
+	// is activated again. `plumesign app state` is the source of truth; this
+	// field is the local cache used for the list and to skip automatic
+	// refresh/update, which would otherwise re-sign the app and undo it.
+	Deactivated bool      `gorm:"column:deactivated" json:"deactivated"`
+	Source      AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
 
 	// SigningMode is empty for records created before signing modes existed;
 	// use EffectiveSigningMode to read it.

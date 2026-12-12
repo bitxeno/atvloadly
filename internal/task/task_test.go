@@ -294,6 +294,15 @@ func TestSelectAutoRefreshApps(t *testing.T) {
 			apps:         []model.InstalledApp{app(1, model.SigningModeExternalCertificate, now.Add(-time.Hour), model.RefreshedErrorTransport)},
 			wantExternal: []uint{1},
 		},
+		{
+			name: "deactivated apps are never refreshed automatically",
+			apps: func() []model.InstalledApp {
+				a := app(1, model.SigningModeAppleID, dueSoon, 0)
+				a.Deactivated = true
+				return []model.InstalledApp{a, app(2, model.SigningModeAppleID, dueSoon, 0)}
+			}(),
+			wantRefresh: []uint{2},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -314,6 +323,48 @@ func appIDs(apps []model.InstalledApp) []uint {
 		ids = append(ids, v.ID)
 	}
 	return ids
+}
+
+// Deactivating an installed app queues a single OpDeactivate item and refuses
+// the same app twice while the first is still queued.
+func TestDeactivateAppQueues(t *testing.T) {
+	tk := new()
+	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
+	v.ID = 12
+
+	n := tk.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "")
+	if n != 1 {
+		t.Fatalf("queued %d deactivate items, want 1", n)
+	}
+	if len(tk.InstallAppQueue) != 1 {
+		t.Fatalf("%d channel items, want 1", len(tk.InstallAppQueue))
+	}
+	item := <-tk.InstallAppQueue
+	if item.Operation != OpDeactivate {
+		t.Fatalf("operation = %v, want OpDeactivate", item.Operation)
+	}
+	if !tk.isInstalling(v.ID) {
+		t.Fatal("app should be marked installing while queued")
+	}
+}
+
+// Activating an app carries the optional certificate serial through the queue.
+func TestActivateAppQueuesWithRevokeSerial(t *testing.T) {
+	tk := new()
+	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
+	v.ID = 13
+
+	n := tk.startAppStateApps([]model.InstalledApp{v}, OpActivate, "AB12cd34")
+	if n != 1 {
+		t.Fatalf("queued %d activate items, want 1", n)
+	}
+	item := <-tk.InstallAppQueue
+	if item.Operation != OpActivate {
+		t.Fatalf("operation = %v, want OpActivate", item.Operation)
+	}
+	if item.RevokeCertificateSerial != "AB12cd34" {
+		t.Fatalf("revoke serial = %q, want AB12cd34", item.RevokeCertificateSerial)
+	}
 }
 
 // The same IPA installed with and without a custom bundle identifier installs

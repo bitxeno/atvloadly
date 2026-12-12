@@ -66,7 +66,10 @@
               <!-- row 1 -->
               <tr class="hover" v-for="(item, index) in sortedList" v-bind:key="item.ID">
                 <td>
-                  <div class="flex items-center gap-x-2 atv-app-cell">
+                  <div
+                    class="flex items-center gap-x-2 atv-app-cell"
+                    :class="{ 'atv-app-deactivated': item.deactivated }"
+                  >
                     <div class="indicator">
                       <div
                         class="tooltip tooltip-right indicator-item atv-indicator-tip"
@@ -76,7 +79,7 @@
                         <span class="badge badge-warning">!</span>
                       </div>
                       <span
-                        v-else-if="!item.refreshed_result || sourceWarning(item)"
+                        v-else-if="!item.deactivated && (!item.refreshed_result || sourceWarning(item))"
                         class="indicator-item badge badge-warning"
                         >!</span
                       >
@@ -106,12 +109,16 @@
                               class="loading loading-spinner loading-lg text-slate-100"
                             ></span>
                           </div>
+                          <span
+                            v-if="item.deactivated"
+                            class="atv-app-deactivated-badge"
+                          >{{ $t("home.table.signing.deactivated_badge") }}</span>
                         </div>
                       </div>
                     </div>
 
                     <div class="flex flex-col justify-start prose atv-app-text">
-                      <div>{{ appName(item) }}</div>
+                      <div class="atv-app-name">{{ appName(item) }}</div>
                       <div class="stat-title text-sm">{{ item.version }}</div>
                       <!-- The same IPA installed with and without a custom bundle
                            identifier is two different apps on the device: show the
@@ -225,7 +232,7 @@
                     <div
                       class="dropdown dropdown-hover dropdown-end"
                       :class="{ 'dropdown-top': index === sortedList.length - 1 }"
-                      @mouseleave="resetConfirmDelete"
+                      @mouseleave="resetMenuConfirm"
                     >
                       <div
                         tabindex="0"
@@ -270,6 +277,32 @@
                               <DownloadIcon />
                             </span>
                             {{ $t("home.table.button.reinstall") }}
+                          </a>
+                        </li>
+                        <template v-if="canDeactivate(item)">
+                          <li v-if="confirmDeactivateId !== item.ID">
+                            <a @click="confirmDeactivate(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <PowerOffIcon />
+                              </span>
+                              {{ $t("home.table.button.deactivate") }}
+                            </a>
+                          </li>
+                          <li v-else>
+                            <a @click="deactivateApp(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <PowerOffIcon />
+                              </span>
+                              {{ $t("home.table.button.confirm_deactivate") }}
+                            </a>
+                          </li>
+                        </template>
+                        <li v-if="canActivate(item)">
+                          <a @click="activateApp(item)">
+                            <span class="w-4 h-4 shrink-0">
+                              <PowerIcon />
+                            </span>
+                            {{ $t("home.table.button.activate") }}
                           </a>
                         </li>
                         <li v-if="confirmDeleteId !== item.ID">
@@ -367,9 +400,20 @@ export default {
       pendingRefreshIds: {},
       // App currently explained by the certificate dialog, if any.
       certificateRevokeApp: null,
+      // What the certificate dialog will retry: "refresh" or "activate".
+      certificateRevokeKind: "refresh",
       // ID of the app armed for deletion in the row dropdown menu. Clicking
       // delete once arms it, clicking again confirms.
       confirmDeleteId: null,
+      // ID of the app armed for deactivation in the row dropdown menu. Like
+      // delete, clicking deactivate once arms it, clicking again confirms.
+      confirmDeactivateId: null,
+      // Whether the installed plumesign can deactivate/activate an app. Both
+      // buttons are hidden when it cannot.
+      appCapabilities: { deactivate: false, activate: false },
+      // IDs of apps whose deactivate/activate request is pending. The polled
+      // installing list does not include them yet.
+      pendingStateIds: {},
       // Shared sidebar store: devices/services/forget state live here so the
       // desktop left column and the global phone drawer stay in sync.
       homeShell,
@@ -421,6 +465,13 @@ export default {
 
       _this.checkInstallingApp();
       _this.fetchAppList();
+
+      api.getAppCapabilities().then((res) => {
+        _this.appCapabilities = res.data || { deactivate: false, activate: false };
+      }).catch(() => {
+        // Unknown capability: keep the buttons hidden rather than failing on click.
+        _this.appCapabilities = { deactivate: false, activate: false };
+      });
 
       api.getAccounts().then((res) => {
         const nicknames = {};
@@ -496,6 +547,92 @@ export default {
     resetConfirmDelete() {
       this.confirmDeleteId = null;
     },
+    // resetMenuConfirm disarms every two-click confirmation when the dropdown
+    // closes, so a reopened menu never starts armed.
+    resetMenuConfirm() {
+      this.confirmDeleteId = null;
+      this.confirmDeactivateId = null;
+    },
+    // canDeactivate shows the deactivate item only for an installed Apple ID
+    // app of a supported engine that is not already deactivated.
+    canDeactivate(item) {
+      return (
+        this.appCapabilities.deactivate &&
+        !this.isExternalApp(item) &&
+        !item.deactivated &&
+        !this.isInstalling(item)
+      );
+    },
+    // canActivate shows the activate item only for a deactivated Apple ID app
+    // of a supported engine.
+    canActivate(item) {
+      return (
+        this.appCapabilities.activate &&
+        !this.isExternalApp(item) &&
+        item.deactivated &&
+        !this.isInstalling(item)
+      );
+    },
+    confirmDeactivate(item) {
+      this.confirmDeactivateId = item.ID;
+    },
+    // deactivateApp removes the app's provisioning profiles (second click after
+    // confirmDeactivate). It shares the installing spinner and poll flow with
+    // refresh/reinstall.
+    deactivateApp(item) {
+      let _this = this;
+
+      _this.confirmDeactivateId = null;
+      _this.pendingStateIds[item.ID] = true;
+      _this.installingApps.push(item);
+      api
+        .deactivateApp(item.ID)
+        .then(() => {
+          _this.checkInstallingAppDelay();
+          toast.info(
+            _this.$t("home.toast.deactivate_started", { name: _this.appName(item) })
+          );
+        })
+        .catch(() => {
+          delete _this.pendingStateIds[item.ID];
+          _this.installingApps = _this.installingApps.filter((app) => app.ID !== item.ID);
+          _this.fetchAppList();
+        });
+    },
+    // activateApp re-signs and reinstalls the app's profiles. A previous
+    // activation may have stopped at the certificate limit: ask which
+    // certificate may be revoked before retrying, like refresh does.
+    activateApp(item) {
+      if (this.isInstalling(item)) return;
+      if (!this.isExternalApp(item) && Number(item.refreshed_error) === 5) {
+        this.openCertificateRevocation(item, "activate");
+        return;
+      }
+      this.startActivate(item, "");
+    },
+    startActivate(item, revokeCertificateSerial) {
+      let _this = this;
+
+      _this.pendingStateIds[item.ID] = true;
+      _this.installingApps.push(item);
+
+      const data = revokeCertificateSerial
+        ? { revoke_certificate_serial: revokeCertificateSerial }
+        : undefined;
+      api
+        .activateApp(item.ID, data)
+        .then(() => {
+          _this.checkInstallingAppDelay();
+          toast.info(
+            _this.$t("home.toast.activate_started", { name: _this.appName(item) })
+          );
+        })
+        .catch(() => {
+          delete _this.pendingStateIds[item.ID];
+          _this.installingApps = _this.installingApps.filter((app) => app.ID !== item.ID);
+          _this.fetchAppList();
+        });
+    },
     deleteApp(item, closePopper) {
       let _this = this;
 
@@ -552,31 +689,45 @@ export default {
         });
     },
     // openCertificateRevocation asks which certificate may be revoked for
-    // item. The dialog only collects the choice; startRefresh retries after
-    // the user confirms it.
-    openCertificateRevocation(item) {
+    // item. The dialog only collects the choice; kind records whether the
+    // retry is a refresh or an activation so the confirmed serial is sent to
+    // the right request.
+    openCertificateRevocation(item, kind) {
       if (!item || !item.account || this.certificateRevokeApp) return;
       this.certificateRevokeApp = item;
+      this.certificateRevokeKind = kind === "activate" ? "activate" : "refresh";
       this.$refs.certificateRevokeDialog.show(item.account);
     },
     confirmCertificateRevoke(serial) {
       const item = this.certificateRevokeApp;
+      const kind = this.certificateRevokeKind;
       this.certificateRevokeApp = null;
+      this.certificateRevokeKind = "refresh";
       if (!item || !serial) return;
-      this.startRefresh(item, serial);
+      if (kind === "activate") {
+        this.startActivate(item, serial);
+      } else {
+        this.startRefresh(item, serial);
+      }
       this.offerPendingCertificateReset();
     },
     closeCertificateRevoke() {
       this.certificateRevokeApp = null;
+      this.certificateRevokeKind = "refresh";
       this.offerPendingCertificateReset();
     },
     // offerPendingCertificateReset opens the certificate dialog for a refresh
-    // that finished at the account limit. It runs after the app list is
-    // reloaded, once the queued task has recorded its result.
+    // or activation that finished at the account limit. It runs after the app
+    // list is reloaded, once the queued task has recorded its result.
     offerPendingCertificateReset() {
       if (this.certificateRevokeApp) return;
-      const item = takePendingCertificateReset(this.list, this.pendingRefreshIds);
-      if (item) this.openCertificateRevocation(item);
+      let item = takePendingCertificateReset(this.list, this.pendingRefreshIds);
+      if (item) {
+        this.openCertificateRevocation(item, "refresh");
+        return;
+      }
+      item = takePendingCertificateReset(this.list, this.pendingStateIds);
+      if (item) this.openCertificateRevocation(item, "activate");
     },
     reinstallApp(item) {
       let _this = this;
@@ -889,6 +1040,8 @@ import GithubIcon from "@/assets/icons/github.svg";
 import LinkIcon from "@/assets/icons/link.svg";
 import RefreshIcon from "@/assets/icons/refresh.svg";
 import DownloadIcon from "@/assets/icons/download.svg";
+import PowerIcon from "@/assets/icons/power.svg";
+import PowerOffIcon from "@/assets/icons/power-off.svg";
 </script>
 
 
@@ -911,6 +1064,35 @@ import DownloadIcon from "@/assets/icons/download.svg";
     hsl(var(--b2)) 14px
   );
   @apply border-base-300 bg-base-100 rounded-b-box flex min-h-[6rem]  flex-wrap items-center justify-center gap-2 overflow-x-hidden border bg-cover bg-top p-4;
+}
+
+/* A deactivated app keeps its icon and data on the device but cannot open
+   because its provisioning profile was removed. Grey out the icon and the name
+   and overlay a small "Deactivated" badge on the icon. */
+.atv-app-deactivated .atv-app-icon-img,
+.atv-app-deactivated .atv-app-initial {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.atv-app-deactivated .atv-app-name {
+  opacity: 0.5;
+}
+
+.atv-app-deactivated-badge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 1px 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+  pointer-events: none;
 }
 
 /* Danger menu item: keep the original danger red in normal, hover and

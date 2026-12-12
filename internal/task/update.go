@@ -38,6 +38,11 @@ func CheckRelease() {
 
 // canInstallUpdate reports whether an update of v can be installed now.
 func canInstallUpdate(v model.InstalledApp) bool {
+	// A deactivated app holds no provisioning profile; installing an update
+	// would re-sign it and undo the deactivation. Leave it to the user.
+	if v.Deactivated {
+		return false
+	}
 	if v.IsAccountInvalid() {
 		log.Warnf("The install account (%s) is invalid, skip update app: %s.", v.MaskAccount(), v.IpaName)
 		return false

@@ -95,6 +95,8 @@
             "refresh_app_started": "Refresh of {{name}} started",
             "installing_app": "Installing {{name}}…",
             "reinstall_app_started": "Reinstall of {{name}} started",
+            "deactivate_started": "Deactivation of {{name}} started",
+            "activate_started": "Activation of {{name}} started",
             "update_started": "Update of {{name}} to {{version}} started",
             "updates_available": "Updates available: {{count}}",
             "check_errors": "Sources that could not be checked: {{count}}",
@@ -162,7 +164,10 @@
                 "reinstall": "Reinstall",
                 "update": "Update",
                 "more": "More",
-                "confirm_delete": "Confirm delete"
+                "confirm_delete": "Confirm delete",
+                "deactivate": "Deactivate",
+                "activate": "Activate",
+                "confirm_deactivate": "Confirm deactivate"
             },
             "tips": {
                 "view_log": "Click to view installation log",
@@ -179,6 +184,7 @@
             },
             "signing": {
                 "external_badge": "External certificate",
+                "deactivated_badge": "Deactivated",
                 "identity_missing": "Deleted identity",
                 "valid_until": "Valid until {{date}}"
             }

@@ -305,6 +305,17 @@ func UpdateAppRefreshResult(app model.InstalledApp) error {
 	return nil
 }
 
+// UpdateAppDeactivated records that an app was deactivated (its provisioning
+// profiles were removed) or re-activated (signed and installed again). It
+// updates only the deactivated flag, so it never disturbs the refresh result.
+func UpdateAppDeactivated(id uint, deactivated bool) error {
+	if result := db.Store().Model(&model.InstalledApp{}).Where("id = ?", id).
+		Update("deactivated", deactivated); result.Error != nil {
+		return result.Error
+	}
+	return nil
+}
+
 func DeleteApp(id uint) (bool, error) {
 	if _, err := GetApp(id); err == nil {
 		// Refuse deletion when storage ownership cannot be established.

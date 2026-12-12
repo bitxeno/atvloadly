@@ -51,10 +51,30 @@ type TaskItem struct {
 	Notify          bool
 	BatchID         string
 	Key             installOperationKey
-	// Reinstall runs the full install flow for an existing app instead of
-	// the refresh flow: the stored IPA is signed and installed from scratch.
-	Reinstall bool
+	// Operation selects what runs for this item: a normal or full install, or
+	// the app-state deactivate/activate flow.
+	Operation ItemOperation
+	// RevokeCertificateSerial authorizes revoking one certificate when an
+	// activation hits the account's signing-certificate limit.
+	RevokeCertificateSerial string
 }
+
+// ItemOperation is the kind of work a queued item performs. A full reinstall
+// uses OpReinstall so the stored IPA is signed and installed from scratch
+// rather than refreshed; the app-state operations remove or reinstall the
+// provisioning profiles of an already installed app.
+type ItemOperation int
+
+const (
+	// OpInstall is a normal install or refresh of an app.
+	OpInstall ItemOperation = iota
+	// OpReinstall signs and installs the stored IPA from scratch.
+	OpReinstall
+	// OpDeactivate removes the app's provisioning profiles to free a slot.
+	OpDeactivate
+	// OpActivate re-signs and reinstalls the app's profiles.
+	OpActivate
+)
 
 // installOperationKey identifies one queued installation. Installed apps have
 // a database ID, while new apps have ID zero until the installation succeeds.
@@ -256,6 +276,20 @@ func (t *Task) StartInstallApps(apps []model.InstalledApp, notify bool) int {
 }
 
 func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstall bool) int {
+	op := OpInstall
+	if reinstall {
+		op = OpReinstall
+	}
+	return t.enqueueOps(apps, notify, op, "")
+}
+
+// startAppStateApps queues deactivate/activate operations (one app each) and
+// returns how many were queued. revokeSerial is used by OpActivate only.
+func (t *Task) startAppStateApps(apps []model.InstalledApp, op ItemOperation, revokeSerial string) int {
+	return t.enqueueOps(apps, false, op, revokeSerial)
+}
+
+func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperation, revokeSerial string) int {
 	if len(apps) == 0 {
 		return 0
 	}
@@ -269,7 +303,7 @@ func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstal
 	invalidAccounts := make(map[string]bool)
 	queued := 0
 	for _, v := range apps {
-		if t.startInstallAppInternal(v, notify, batchID, reinstall, invalidAccounts) {
+		if t.startInstallAppInternal(v, notify, batchID, op, revokeSerial, invalidAccounts) {
 			queued++
 		}
 	}
@@ -295,17 +329,20 @@ func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstal
 	return queued
 }
 
-func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, reinstall bool, invalidAccounts map[string]bool) bool {
+func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, op ItemOperation, revokeSerial string, invalidAccounts map[string]bool) bool {
 	key := installKey(v)
 	if _, loaded := t.InstallingApps.LoadOrStore(key, v); loaded {
 		return false
 	}
 	select {
-	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Reinstall: reinstall, invalidAccounts: invalidAccounts}:
-		// The queued upload waits in the upload temp directory until its
-		// turn; mark it so the stale-file sweep keeps it until the task
-		// is done.
-		manager.ReserveUploadTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
+	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Operation: op, RevokeCertificateSerial: revokeSerial, invalidAccounts: invalidAccounts}:
+		if op == OpInstall || op == OpReinstall {
+			// The queued upload waits in the upload temp directory until its
+			// turn; mark it so the stale-file sweep keeps it until the task
+			// is done. App-state operations reuse the record's saved files and
+			// never touch upload temp files.
+			manager.ReserveUploadTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
+		}
 		return true
 	default:
 		t.InstallingApps.Delete(key)
@@ -360,8 +397,17 @@ func (t *Task) runQueue() {
 }
 
 func (t *Task) tryInstallApp(item TaskItem) {
+	switch item.Operation {
+	case OpDeactivate:
+		t.tryDeactivateApp(item)
+		return
+	case OpActivate:
+		t.tryActivateApp(item)
+		return
+	}
+
 	// Decide before resolveIPA replaces a remote IpaPath with the downloaded file.
-	refresh := usesRefreshMode(item.App, item.Reinstall)
+	refresh := usesRefreshMode(item.App, item.Operation == OpReinstall)
 	update := isSourceUpdate(item.App)
 
 	resolvedApp, err := t.resolveIPA(item.App)
@@ -468,6 +514,149 @@ func (t *Task) handleInstallFailure(item TaskItem, v model.InstalledApp, err err
 
 	// Track batch progress and send aggregated notification
 	t.trackBatchProgress(item, false, err)
+}
+
+// installedBundleIDOf returns the main bundle identifier the app is installed
+// under on the device: the one recorded from its plan, else the custom
+// identifier, else the bundle identifier of the IPA.
+func installedBundleIDOf(v model.InstalledApp) string {
+	switch {
+	case v.SignedBundleIdentifier != "":
+		return v.SignedBundleIdentifier
+	case v.CustomIdentifier != "":
+		return v.CustomIdentifier
+	default:
+		return v.BundleIdentifier
+	}
+}
+
+// tryDeactivateApp removes the provisioning profiles of an installed app so its
+// Apple ID frees the signing slot. The app and its data stay on the device but
+// it cannot open until it is activated again; the record is flagged so
+// automatic refresh/update leaves it alone.
+func (t *Task) tryDeactivateApp(item TaskItem) {
+	v := item.App
+	err := t.runDeactivate(v)
+	if err != nil {
+		log.Err(err).Msgf("Deactivating app failed: %s", v.IpaName)
+		t.trackBatchProgress(item, false, err)
+		return
+	}
+	if err := service.UpdateAppDeactivated(v.ID, true); err != nil {
+		log.Err(err).Msgf("Save deactivated state failed: %s", v.IpaName)
+	}
+	t.trackBatchProgress(item, true, nil)
+}
+
+func (t *Task) runDeactivate(v model.InstalledApp) error {
+	if v.ID == 0 || v.UDID == "" {
+		return fmt.Errorf("app is not installed, nothing to deactivate")
+	}
+	if !manager.AppStateSupported() {
+		return fmt.Errorf("plumesign does not support app deactivate/activate")
+	}
+	bundleID := installedBundleIDOf(v)
+	if bundleID == "" {
+		return fmt.Errorf("app has no bundle identifier")
+	}
+	dev, found := manager.GetDeviceByUDID(v.UDID)
+	if !found || dev == nil {
+		return fmt.Errorf("device not found for UDID: %s", v.UDID)
+	}
+	if err := manager.PrepareManualDevice(context.Background(), dev); err != nil {
+		return err
+	}
+	// Protect every other app installed on the same device from having its
+	// provisioning profiles removed: a profile may be shared between apps.
+	protect := []string{}
+	if apps, err := service.GetEnableAppListByUDID(v.UDID); err == nil {
+		for _, other := range apps {
+			if other.ID == v.ID || other.IsExternalSigning() {
+				continue
+			}
+			if id := installedBundleIDOf(other); id != "" {
+				protect = append(protect, id)
+			}
+		}
+	}
+	return manager.DeactivateApp(context.Background(), dev, bundleID, protect)
+}
+
+// tryActivateApp signs the stored local package again and reinstalls its
+// provisioning profiles, re-activating a deactivated app. It never downloads:
+// the record's IpaPath is the local app.ipa saved at install time.
+func (t *Task) tryActivateApp(item TaskItem) {
+	v := item.App
+	result, err := t.runActivate(v, item.RevokeCertificateSerial)
+	if err != nil {
+		log.Err(err).Msgf("Activating app failed: %s", v.IpaName)
+		t.handleInstallFailure(item, v, err)
+		return
+	}
+
+	now := time.Now()
+	expirationDate := result.ExpirationDate
+	v.RefreshedDate = &now
+	v.ExpirationDate = &expirationDate
+	v.RefreshedResult = true
+	v.RefreshedError = model.RefreshedErrorNone
+	v.SignedBundleIdentifier = result.SignedBundleIdentifier
+	if err := service.UpdateAppRefreshResult(v); err != nil {
+		log.Err(err).Msgf("Update app refresh result failed: %s", v.IpaName)
+	}
+	if err := service.UpdateAppDeactivated(v.ID, false); err != nil {
+		log.Err(err).Msgf("Clear deactivated state failed: %s", v.IpaName)
+	}
+	t.trackBatchProgress(item, true, nil)
+}
+
+func (t *Task) runActivate(v model.InstalledApp, revokeSerial string) (*installResult, error) {
+	if v.ID == 0 || v.UDID == "" {
+		return nil, fmt.Errorf("app is not installed, nothing to activate")
+	}
+	if v.IsExternalSigning() {
+		return nil, fmt.Errorf("activating an external-certificate app is not supported")
+	}
+	if !manager.AppStateSupported() {
+		return nil, fmt.Errorf("plumesign does not support app deactivate/activate")
+	}
+	if v.IpaPath == "" {
+		return nil, fmt.Errorf("app has no stored package to re-sign")
+	}
+	if _, err := os.Stat(v.IpaPath); err != nil {
+		return nil, fmt.Errorf("stored package %s is missing; use Reinstall instead", v.IpaPath)
+	}
+	bundleID := installedBundleIDOf(v)
+	if bundleID == "" {
+		return nil, fmt.Errorf("app has no bundle identifier")
+	}
+	dev, found := manager.GetDeviceByUDID(v.UDID)
+	if !found || dev == nil {
+		return nil, fmt.Errorf("device not found for UDID: %s", v.UDID)
+	}
+	if err := manager.PrepareManualDevice(context.Background(), dev); err != nil {
+		return nil, err
+	}
+
+	// Capture and classify the engine output so a certificate-limit stop maps
+	// to the same one-shot revocation flow a refresh uses.
+	installMgr := manager.NewInstallManager()
+	defer installMgr.Close()
+	if err := installMgr.RunActivate(context.Background(), dev, bundleID, v.IpaPath, v.Account, revokeSerial); err != nil {
+		if installMgr.NeedsCertificateReset() {
+			return nil, fmt.Errorf("%s %w", installMgr.ErrorLog(), manager.ErrCertificateResetRequired)
+		}
+		if installMgr.IsAccountInvalid() {
+			return nil, fmt.Errorf("%s %w", installMgr.ErrorLog(), manager.ErrAccountInvalid)
+		}
+		return nil, fmt.Errorf("%s %s", installMgr.ErrorLog(), err.Error())
+	}
+
+	expirationDate := time.Now().AddDate(0, 0, 7)
+	if installMgr.ProvisioningProfile != nil {
+		expirationDate = installMgr.ProvisioningProfile.ExpirationDate.Local()
+	}
+	return &installResult{ExpirationDate: expirationDate}, nil
 }
 
 func (t *Task) resolveIPA(v model.InstalledApp) (*model.InstalledApp, error) {
@@ -691,7 +880,7 @@ func (t *Task) runExternal(v model.InstalledApp, installMgr *manager.InstallMana
 
 // shouldUseRefreshMode reports whether v is a refresh of an installed app,
 // which re-uses its stored IPA and only renews the provisioning profiles.
-// An explicit reinstall (item.Reinstall) runs the full install flow instead.
+// An explicit reinstall (OpReinstall) runs the full install flow instead.
 func shouldUseRefreshMode(v model.InstalledApp, reinstall bool) bool {
 	return v.ID != 0 && !reinstall && !ipa.IsRemoteURL(v.IpaPath)
 }
@@ -733,6 +922,11 @@ func failureDescription(err error) string {
 func selectAutoRefreshApps(apps []model.InstalledApp, advanceDays int) (refresh, external []model.InstalledApp) {
 	refresh = make([]model.InstalledApp, 0)
 	for _, v := range apps {
+		// A deactivated app intentionally holds no provisioning profile; a
+		// refresh would re-sign it and undo the user's choice, so skip it.
+		if v.Deactivated {
+			continue
+		}
 		if !v.NeedRefresh(advanceDays) {
 			continue
 		}
@@ -822,6 +1016,19 @@ func RefreshApp(v model.InstalledApp) {
 // IPA is signed and installed from scratch instead of the refresh flow.
 func ReinstallApp(v model.InstalledApp) {
 	instance.startInstallApps([]model.InstalledApp{v}, true, true)
+}
+
+// DeactivateApp queues removal of the app's provisioning profiles so its Apple
+// ID frees the signing slot. The app and its data stay on the device.
+func DeactivateApp(v model.InstalledApp) int {
+	return instance.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "")
+}
+
+// ActivateApp queues re-signing the app's stored package and reinstalling its
+// provisioning profiles. revokeSerial authorizes revoking one certificate when
+// the account is at its signing-certificate limit.
+func ActivateApp(v model.InstalledApp, revokeSerial string) int {
+	return instance.startAppStateApps([]model.InstalledApp{v}, OpActivate, revokeSerial)
 }
 
 // StartInstallApps queues apps for installation and returns how many were queued.

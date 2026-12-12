@@ -95,6 +95,8 @@
       "refresh_app_started": "Pokrenuto je osvežavanje aplikacije {{name}}",
       "installing_app": "Instaliranje aplikacije {{name}}…",
       "reinstall_app_started": "Pokrenuta je ponovna instalacija aplikacije {{name}}",
+      "deactivate_started": "Pokrenuta je deaktivacija aplikacije {{name}}",
+      "activate_started": "Pokrenuta je aktivacija aplikacije {{name}}",
       "update_started": "Pokrenuto je ažuriranje aplikacije {{name}} na verziju {{version}}",
       "updates_available": "Dostupna ažuriranja: {{count}}",
       "check_errors": "Izvori koje nije bilo moguće proveriti: {{count}}",
@@ -162,7 +164,10 @@
         "reinstall": "Ponovo instaliraj",
         "update": "Ažuriraj",
         "more": "Više",
-        "confirm_delete": "Potvrdi brisanje"
+        "confirm_delete": "Potvrdi brisanje",
+        "deactivate": "Deaktiviraj",
+        "activate": "Aktiviraj",
+        "confirm_deactivate": "Potvrdi deaktivaciju"
       },
       "tips": {
         "view_log": "Kliknite da biste videli dnevnik instalacije",
@@ -179,6 +184,7 @@
       },
       "signing": {
         "external_badge": "Spoljni sertifikat",
+        "deactivated_badge": "Deaktivirano",
         "identity_missing": "Obrisan identitet",
         "valid_until": "Važi do {{date}}"
       }

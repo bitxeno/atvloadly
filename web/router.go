@@ -898,6 +898,72 @@ func route(fi *fiber.App) {
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))
 	})
 
+	// /apps/capabilities reports whether the installed plumesign can deactivate
+	// and activate an app, so the home page hides the buttons on an older
+	// engine instead of failing when they are clicked.
+	api.Get("/apps/capabilities", func(c *fiber.Ctx) error {
+		supported := manager.AppStateSupported()
+		return c.Status(http.StatusOK).JSON(apiSuccess(map[string]bool{
+			"deactivate": supported,
+			"activate":   supported,
+		}))
+	})
+
+	api.Post("/apps/:id/deactivate", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if task.IsInstalling(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("app is installing"))
+		}
+
+		t, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if t.IsExternalSigning() {
+			return c.Status(http.StatusOK).JSON(apiError("an external-certificate app cannot be deactivated"))
+		}
+
+		if task.DeactivateApp(*t) == 0 {
+			return c.Status(http.StatusOK).JSON(apiError("app is already being operated on"))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	api.Post("/apps/:id/activate", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if task.IsInstalling(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("app is installing"))
+		}
+
+		t, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if t.IsExternalSigning() {
+			return c.Status(http.StatusOK).JSON(apiError("an external-certificate app cannot be activated"))
+		}
+
+		// An activation may stop at the account's certificate limit; the home
+		// page retries with one certificate serial the user picked, the same
+		// one-shot authorization a refresh sends.
+		var req struct {
+			RevokeCertificateSerial string `json:"revoke_certificate_serial"`
+		}
+		if len(c.Body()) > 0 {
+			if err := c.BodyParser(&req); err != nil {
+				return c.Status(http.StatusOK).JSON(apiError("invalid request body"))
+			}
+		}
+		if err := service.ValidateRevokeCertificateSerial(req.RevokeCertificateSerial); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+
+		if task.ActivateApp(*t, req.RevokeCertificateSerial) == 0 {
+			return c.Status(http.StatusOK).JSON(apiError("app is already being operated on"))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
 	api.Post("/apps/:id/source", func(c *fiber.Ctx) error {
 		id := utils.MustParseInt(c.Params("id"))
 		// A running update saves the source settings it was queued with.

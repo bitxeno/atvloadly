@@ -95,6 +95,8 @@
       "refresh_app_started": "Förnyelse av {{name}} har startat",
       "installing_app": "Installerar {{name}}…",
       "reinstall_app_started": "Ominstallation av {{name}} har startat",
+      "deactivate_started": "Inaktivering av {{name}} har startat",
+      "activate_started": "Aktivering av {{name}} har startat",
       "update_started": "Uppdatering av {{name}} till {{version}} har startat",
       "updates_available": "Nya versioner tillgängliga: {{count}}",
       "check_errors": "Källor som inte kunde kontrolleras: {{count}}",
@@ -162,7 +164,10 @@
         "reinstall": "Installera om",
         "update": "Uppdatera",
         "more": "Mer",
-        "confirm_delete": "Bekräfta borttagning"
+        "confirm_delete": "Bekräfta borttagning",
+        "deactivate": "Inaktivera",
+        "activate": "Aktivera",
+        "confirm_deactivate": "Bekräfta inaktivering"
       },
       "tips": {
         "view_log": "Klicka för att visa installationsloggen",
@@ -179,6 +184,7 @@
       },
       "signing": {
         "external_badge": "Externt certifikat",
+        "deactivated_badge": "Inaktiverad",
         "identity_missing": "Borttagen identitet",
         "valid_until": "Giltig till {{date}}"
       }

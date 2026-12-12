@@ -95,6 +95,8 @@
             "refresh_app_started": "Aggiornamento di {{name}} avviato",
             "installing_app": "Installazione di {{name}}…",
             "reinstall_app_started": "Reinstallazione di {{name}} avviata",
+            "deactivate_started": "Disattivazione di {{name}} avviata",
+            "activate_started": "Attivazione di {{name}} avviata",
             "update_started": "Aggiornamento di {{name}} alla versione {{version}} avviato",
             "updates_available": "Aggiornamenti disponibili: {{count}}",
             "check_errors": "Sorgenti che non è stato possibile controllare: {{count}}",
@@ -162,7 +164,10 @@
                 "reinstall": "Reinstalla",
                 "update": "Aggiorna",
                 "more": "Altro",
-                "confirm_delete": "Conferma l'eliminazione"
+                "confirm_delete": "Conferma l'eliminazione",
+                "deactivate": "Disattiva",
+                "activate": "Attiva",
+                "confirm_deactivate": "Conferma disattivazione"
             },
             "tips": {
                 "view_log": "Fai clic per vedere il log di installazione",
@@ -179,6 +184,7 @@
             },
             "signing": {
                 "external_badge": "Certificato esterno",
+                "deactivated_badge": "Disattivata",
                 "identity_missing": "Identità eliminata",
                 "valid_until": "Valida fino al {{date}}"
             }

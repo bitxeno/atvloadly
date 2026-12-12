@@ -331,6 +331,28 @@ export default {
     });
   },
 
+  getAppCapabilities: () => {
+    return request({
+      url: "/api/apps/capabilities",
+      method: "get",
+    });
+  },
+
+  deactivateApp: (id) => {
+    return request({
+      url: `/api/apps/${id}/deactivate`,
+      method: "post",
+    });
+  },
+
+  activateApp: (id, data) => {
+    return request({
+      url: `/api/apps/${id}/activate`,
+      method: "post",
+      data,
+    });
+  },
+
   previewSource: (params) => {
     return request({
       url: "/api/sources/preview",

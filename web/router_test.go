@@ -34,6 +34,14 @@ func newTestServer(t *testing.T) (*fiber.App, string) {
 	app.Config.Server.DataDir = dataDir
 	t.Cleanup(func() { app.Config = previous })
 
+	// manager.GetRunEnvs (probed by the capabilities route) reads app.Settings.
+	// Only provide a default when a test has not set its own, so tests that
+	// configure settings before calling newTestServer keep them.
+	if app.Settings == nil {
+		app.Settings = &app.SettingsConfiguration{}
+		t.Cleanup(func() { app.Settings = nil })
+	}
+
 	store := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"})
 	if err := store.AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}); err != nil {
 		t.Fatalf("migrate: %v", err)
@@ -151,6 +159,105 @@ func TestDeleteRefusesInstallingApp(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("installed app record count = %d, want 1", count)
+	}
+}
+
+// The capabilities route reports whether the engine can deactivate/activate.
+func TestAppCapabilitiesRoute(t *testing.T) {
+	server, _ := newTestServer(t)
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/capabilities", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int `json:"code"`
+		Data struct {
+			Deactivate bool `json:"deactivate"`
+			Activate   bool `json:"activate"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != 200 {
+		t.Fatalf("code = %d, want 200", result.Code)
+	}
+}
+
+// Deactivating an app that is currently installing is refused, so a row cannot
+// change state under a running install.
+func TestDeactivateRefusesInstallingApp(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900101
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if task.StartInstallApps([]model.InstalledApp{record}, false) != 1 {
+		t.Fatal("failed to queue test app")
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(record.ID), 10)+"/deactivate", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int `json:"code"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != -1 {
+		t.Fatalf("code = %d, want -1", result.Code)
+	}
+}
+
+// An external-certificate app cannot be deactivated: the endpoint refuses it.
+func TestDeactivateRefusesExternalApp(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900102
+	record := model.InstalledApp{
+		Model:                  gorm.Model{ID: appID},
+		IpaName:                "Test",
+		IpaPath:                writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier:       "com.example.test",
+		SignedBundleIdentifier: "com.example.test",
+		UDID:                   "device",
+		SigningMode:            model.SigningModeExternalCertificate,
+		SigningIdentityID:      1,
+		Enabled:                true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(record.ID), 10)+"/deactivate", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int `json:"code"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != -1 {
+		t.Fatalf("code = %d, want -1", result.Code)
 	}
 }
 
