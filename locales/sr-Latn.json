@@ -89,6 +89,10 @@
           "cancel": "Otkaži",
           "confirm": "Potvrdi"
         }
+      },
+      "deactivate_confirm": {
+          "title": "Deaktivirati {{name}}?",
+          "warning": "Deaktivacija uklanja profil obezbeđivanja (provisioning profile) ove aplikacije sa uređaja da bi se oslobodio slot za potpisivanje na njenom Apple ID-u. Aplikacija i njeni podaci ostaju na uređaju, ali aplikacija neće moći da se otvori dok je ponovo ne aktivirate."
       }
     },
     "toast": {
@@ -166,8 +170,7 @@
         "more": "Više",
         "confirm_delete": "Potvrdi brisanje",
         "deactivate": "Deaktiviraj",
-        "activate": "Aktiviraj",
-        "confirm_deactivate": "Potvrdi deaktivaciju"
+        "activate": "Aktiviraj"
       },
       "tips": {
         "view_log": "Kliknite da biste videli dnevnik instalacije",

@@ -89,6 +89,10 @@
                     "cancel": "Annuler",
                     "confirm": "Confirmer"
                 }
+            },
+            "deactivate_confirm": {
+                "title": "Désactiver {{name}} ?",
+                "warning": "La désactivation supprime le profil d'approvisionnement de cette app de l'appareil afin de libérer un emplacement de signature sur son identifiant Apple. L'app et ses données restent sur l'appareil, mais l'app ne s'ouvre plus tant que vous ne la réactivez pas."
             }
         },
         "toast": {
@@ -166,8 +170,7 @@
                 "more": "Plus",
                 "confirm_delete": "Confirmer la suppression",
                 "deactivate": "Désactiver",
-                "activate": "Activer",
-                "confirm_deactivate": "Confirmer la désactivation"
+                "activate": "Activer"
             },
             "tips": {
                 "view_log": "Cliquez pour voir le log d'installation",

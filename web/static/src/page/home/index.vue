@@ -232,7 +232,7 @@
                     <div
                       class="dropdown dropdown-hover dropdown-end"
                       :class="{ 'dropdown-top': index === sortedList.length - 1 }"
-                      @mouseleave="resetMenuConfirm"
+                      @mouseleave="resetConfirmDelete"
                     >
                       <div
                         tabindex="0"
@@ -279,24 +279,14 @@
                             {{ $t("home.table.button.reinstall") }}
                           </a>
                         </li>
-                        <template v-if="canDeactivate(item)">
-                          <li v-if="confirmDeactivateId !== item.ID">
-                            <a @click="confirmDeactivate(item)">
-                              <span class="w-4 h-4 shrink-0">
-                                <PowerOffIcon />
-                              </span>
-                              {{ $t("home.table.button.deactivate") }}
-                            </a>
-                          </li>
-                          <li v-else>
-                            <a @click="deactivateApp(item)">
-                              <span class="w-4 h-4 shrink-0">
-                                <PowerOffIcon />
-                              </span>
-                              {{ $t("home.table.button.confirm_deactivate") }}
-                            </a>
-                          </li>
-                        </template>
+                        <li v-if="canDeactivate(item)">
+                          <a @click="openDeactivateDialog(item)">
+                            <span class="w-4 h-4 shrink-0">
+                              <PowerOffIcon />
+                            </span>
+                            {{ $t("home.table.button.deactivate") }}
+                          </a>
+                        </li>
                         <li v-if="canActivate(item)">
                           <a @click="activateApp(item)">
                             <span class="w-4 h-4 shrink-0">
@@ -354,6 +344,12 @@
       @close="closeCertificateRevoke"
     />
 
+    <DeactivateAppDialog
+      ref="deactivateDialog"
+      @confirm="performDeactivate"
+      @close="closeDeactivateDialog"
+    />
+
     <SourceDialog
       ref="sourceDialog"
       @saved="fetchAppList"
@@ -372,12 +368,13 @@ import { homeShell } from "@/utils/home-shell";
 import SourceDialog from "@/components/SourceDialog.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import CertificateRevokeDialog from "@/components/CertificateRevokeDialog.vue";
+import DeactivateAppDialog from "@/components/DeactivateAppDialog.vue";
 import { takePendingCertificateReset } from "@/utils/install-error-feedback.mjs";
 import { updateFailed } from "@/utils/source.mjs";
 
 export default {
   name: "Home",
-  components: { CertificateRevokeDialog, SourceDialog, AppSidebar },
+  components: { CertificateRevokeDialog, DeactivateAppDialog, SourceDialog, AppSidebar },
   data() {
     return {
       list: [],
@@ -405,9 +402,8 @@ export default {
       // ID of the app armed for deletion in the row dropdown menu. Clicking
       // delete once arms it, clicking again confirms.
       confirmDeleteId: null,
-      // ID of the app armed for deactivation in the row dropdown menu. Like
-      // delete, clicking deactivate once arms it, clicking again confirms.
-      confirmDeactivateId: null,
+      // App whose deactivation the confirmation dialog is about, if any.
+      deactivateTarget: null,
       // Whether the installed plumesign can deactivate/activate an app. Both
       // buttons are hidden when it cannot.
       appCapabilities: { deactivate: false, activate: false },
@@ -547,12 +543,6 @@ export default {
     resetConfirmDelete() {
       this.confirmDeleteId = null;
     },
-    // resetMenuConfirm disarms every two-click confirmation when the dropdown
-    // closes, so a reopened menu never starts armed.
-    resetMenuConfirm() {
-      this.confirmDeleteId = null;
-      this.confirmDeactivateId = null;
-    },
     // canDeactivate shows the deactivate item only for an installed Apple ID
     // app of a supported engine that is not already deactivated.
     canDeactivate(item) {
@@ -573,30 +563,36 @@ export default {
         !this.isInstalling(item)
       );
     },
-    confirmDeactivate(item) {
-      this.confirmDeactivateId = item.ID;
+    // openDeactivateDialog asks for confirmation, explaining what deactivating
+    // does, before running the deactivation.
+    openDeactivateDialog(item) {
+      this.deactivateTarget = item;
+      this.$refs.deactivateDialog.show(this.appName(item));
     },
-    // deactivateApp removes the app's provisioning profiles (second click after
-    // confirmDeactivate). It shares the installing spinner and poll flow with
-    // refresh/reinstall.
-    deactivateApp(item) {
-      let _this = this;
+    closeDeactivateDialog() {
+      this.deactivateTarget = null;
+    },
+    // performDeactivate runs after the user confirms the dialog. It shares the
+    // installing spinner and poll flow with refresh/reinstall.
+    performDeactivate() {
+      const item = this.deactivateTarget;
+      this.deactivateTarget = null;
+      if (!item) return;
 
-      _this.confirmDeactivateId = null;
-      _this.pendingStateIds[item.ID] = true;
-      _this.installingApps.push(item);
+      this.pendingStateIds[item.ID] = true;
+      this.installingApps.push(item);
       api
         .deactivateApp(item.ID)
         .then(() => {
-          _this.checkInstallingAppDelay();
+          this.checkInstallingAppDelay();
           toast.info(
-            _this.$t("home.toast.deactivate_started", { name: _this.appName(item) })
+            this.$t("home.toast.deactivate_started", { name: this.appName(item) })
           );
         })
         .catch(() => {
-          delete _this.pendingStateIds[item.ID];
-          _this.installingApps = _this.installingApps.filter((app) => app.ID !== item.ID);
-          _this.fetchAppList();
+          delete this.pendingStateIds[item.ID];
+          this.installingApps = this.installingApps.filter((app) => app.ID !== item.ID);
+          this.fetchAppList();
         });
     },
     // activateApp re-signs and reinstalls the app's profiles. A previous

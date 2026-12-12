@@ -89,6 +89,10 @@
                     "cancel": "Cancel",
                     "confirm": "Confirm"
                 }
+            },
+            "deactivate_confirm": {
+                "title": "Deactivate {{name}}?",
+                "warning": "Deactivating removes this app's provisioning profile from the device to free a signing slot on its Apple ID. The app and its data stay on the device, but the app stops opening until you activate it again."
             }
         },
         "toast": {
@@ -166,8 +170,7 @@
                 "more": "More",
                 "confirm_delete": "Confirm delete",
                 "deactivate": "Deactivate",
-                "activate": "Activate",
-                "confirm_deactivate": "Confirm deactivate"
+                "activate": "Activate"
             },
             "tips": {
                 "view_log": "Click to view installation log",

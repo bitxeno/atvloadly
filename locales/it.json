@@ -89,6 +89,10 @@
                     "cancel": "Annulla",
                     "confirm": "Conferma"
                 }
+            },
+            "deactivate_confirm": {
+                "title": "Disattivare {{name}}?",
+                "warning": "La disattivazione rimuove il profilo di provisioning di questa app dal dispositivo per liberare uno slot di firma sul suo Apple ID. L'app e i suoi dati restano sul dispositivo, ma l'app non si apre più finché non la riattivi."
             }
         },
         "toast": {
@@ -166,8 +170,7 @@
                 "more": "Altro",
                 "confirm_delete": "Conferma l'eliminazione",
                 "deactivate": "Disattiva",
-                "activate": "Attiva",
-                "confirm_deactivate": "Conferma disattivazione"
+                "activate": "Attiva"
             },
             "tips": {
                 "view_log": "Fai clic per vedere il log di installazione",

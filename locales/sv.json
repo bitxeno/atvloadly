@@ -89,6 +89,10 @@
           "cancel": "Avbryt",
           "confirm": "Bekräfta"
         }
+      },
+      "deactivate_confirm": {
+          "title": "Inaktivera {{name}}?",
+          "warning": "Inaktivering tar bort appens provisioning-profil från enheten för att frigöra en signeringsplats på dess Apple ID. Appen och dess data finns kvar på enheten, men appen går inte att öppna förrän du aktiverar den igen."
       }
     },
     "toast": {
@@ -166,8 +170,7 @@
         "more": "Mer",
         "confirm_delete": "Bekräfta borttagning",
         "deactivate": "Inaktivera",
-        "activate": "Aktivera",
-        "confirm_deactivate": "Bekräfta inaktivering"
+        "activate": "Aktivera"
       },
       "tips": {
         "view_log": "Klicka för att visa installationsloggen",
