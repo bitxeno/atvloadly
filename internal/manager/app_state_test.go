@@ -91,8 +91,9 @@ func TestDeactivateAppArgs(t *testing.T) {
 
 	args := readLines(t, record+".deactivate")
 	want := []string{
+		"app", "deactivate",
 		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
-		"app", "deactivate", "--bundle-identifier", "com.example.app",
+		"--bundle-identifier", "com.example.app",
 		"--protect", "com.example.other",
 	}
 	if !reflect.DeepEqual(args, want) {
@@ -114,8 +115,9 @@ func TestActivateAppArgs(t *testing.T) {
 
 	args := readLines(t, record+".activate")
 	want := []string{
+		"app", "activate",
 		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
-		"app", "activate", "--bundle-identifier", "com.example.app",
+		"--bundle-identifier", "com.example.app",
 		"--package", "/tmp/app.ipa", "-u", "user@example.com",
 		"--revoke-certificate", "SERIAL1",
 	}
@@ -136,6 +138,32 @@ func TestAppStateNoRSDPort(t *testing.T) {
 	dev := &model.Device{UDID: "udid-1", Name: "Apple TV"}
 	if _, err := GetAppState(context.Background(), dev, "com.example.app"); err == nil {
 		t.Fatal("GetAppState without IP/port: want error, got nil")
+	}
+}
+
+// TestGetAppStateArgs verifies the subcommand comes first and the device
+// options follow it, matching how `plumesign app state` parses its arguments.
+func TestGetAppStateArgs(t *testing.T) {
+	record := fakeAppStateEngine(t)
+	appStateTestConfig(t)
+
+	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
+	state, err := GetAppState(context.Background(), dev, "com.example.app")
+	if err != nil {
+		t.Fatalf("GetAppState: %v", err)
+	}
+	if !state.Deactivated {
+		t.Fatal("state.Deactivated = false, want true")
+	}
+
+	args := readLines(t, record+".state")
+	want := []string{
+		"app", "state",
+		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
+		"--bundle-identifier", "com.example.app", "--json",
+	}
+	if !reflect.DeepEqual(args, want) {
+		t.Fatalf("state args = %q, want %q", args, want)
 	}
 }
 

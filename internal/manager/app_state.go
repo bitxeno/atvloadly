@@ -69,9 +69,11 @@ func probeAppCapabilities() (deactivate, activate bool) {
 	return strings.Contains(help, "deactivate"), strings.Contains(help, "activate")
 }
 
-// appStateDeviceArgs builds the --ip/--port/--udid arguments shared by the
-// app-state commands. These commands only speak RSD, so a device without an IP
-// and tunnel port cannot be used and reports a clear error.
+// appStateDeviceArgs builds the --ip/--port/--udid options of an `app`
+// subcommand. They belong to the subcommand, not the top-level command, so the
+// caller must place them AFTER `app <state|deactivate|activate>`. These commands
+// only speak RSD, so a device without an IP and tunnel port cannot be used and
+// reports a clear error.
 func appStateDeviceArgs(dev *model.Device) ([]string, error) {
 	if dev == nil {
 		return nil, fmt.Errorf("device not found")
@@ -88,11 +90,13 @@ func appStateDeviceArgs(dev *model.Device) ([]string, error) {
 
 // GetAppState reads whether the app with bundleID is installed and deactivated.
 func GetAppState(ctx context.Context, dev *model.Device, bundleID string) (*AppState, error) {
-	args, err := appStateDeviceArgs(dev)
+	deviceArgs, err := appStateDeviceArgs(dev)
 	if err != nil {
 		return nil, err
 	}
-	args = append(args, "app", "state", "--bundle-identifier", bundleID, "--json")
+	// Subcommand first: --ip/--port/--udid are options of `app state`.
+	args := append([]string{"app", "state"}, deviceArgs...)
+	args = append(args, "--bundle-identifier", bundleID, "--json")
 
 	out, err := exec.CommandContext(ctx, "plumesign", args...).
 		WithDir(app.Config.Server.DataDir).
@@ -117,11 +121,13 @@ func GetAppState(ctx context.Context, dev *model.Device, bundleID string) (*AppS
 // identifiers whose profiles must never be removed, so a profile shared with
 // another installed app is kept.
 func DeactivateApp(ctx context.Context, dev *model.Device, bundleID string, protect []string) error {
-	args, err := appStateDeviceArgs(dev)
+	deviceArgs, err := appStateDeviceArgs(dev)
 	if err != nil {
 		return err
 	}
-	args = append(args, "app", "deactivate", "--bundle-identifier", bundleID)
+	// Subcommand first: --ip/--port/--udid are options of `app deactivate`.
+	args := append([]string{"app", "deactivate"}, deviceArgs...)
+	args = append(args, "--bundle-identifier", bundleID)
 	for _, id := range protect {
 		if id != "" && id != bundleID {
 			args = append(args, "--protect", id)
@@ -148,12 +154,13 @@ func DeactivateApp(ctx context.Context, dev *model.Device, bundleID string, prot
 // engine output is streamed to output so the caller can classify a
 // certificate-limit stop from the log.
 func ActivateApp(ctx context.Context, dev *model.Device, bundleID, packagePath, account, revokeSerial string, output io.Writer) error {
-	args, err := appStateDeviceArgs(dev)
+	deviceArgs, err := appStateDeviceArgs(dev)
 	if err != nil {
 		return err
 	}
+	// Subcommand first: --ip/--port/--udid are options of `app activate`.
+	args := append([]string{"app", "activate"}, deviceArgs...)
 	args = append(args,
-		"app", "activate",
 		"--bundle-identifier", bundleID,
 		"--package", packagePath,
 	)
