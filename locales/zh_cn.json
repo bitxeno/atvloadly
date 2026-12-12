@@ -92,7 +92,7 @@
             },
             "deactivate_confirm": {
                 "title": "停用 {{name}}？",
-                "warning": "停用会从设备上移除该应用的描述文件（provisioning profile），以释放其 Apple ID 的签名名额。应用及其数据仍保留在设备上，但在重新激活之前将无法打开。"
+                "warning": "该应用将无法在设备上打开，直到你重新激活它。应用及其数据仍保留在设备上。"
             }
         },
         "toast": {

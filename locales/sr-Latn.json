@@ -92,7 +92,7 @@
       },
       "deactivate_confirm": {
           "title": "Deaktivirati {{name}}?",
-          "warning": "Deaktivacija uklanja profil obezbeđivanja (provisioning profile) ove aplikacije sa uređaja da bi se oslobodio slot za potpisivanje na njenom Apple ID-u. Aplikacija i njeni podaci ostaju na uređaju, ali aplikacija neće moći da se otvori dok je ponovo ne aktivirate."
+          "warning": "Aplikacija više neće moći da se otvori na uređaju dok je ponovo ne aktivirate. Aplikacija i njeni podaci ostaju na uređaju."
       }
     },
     "toast": {

@@ -92,7 +92,7 @@
             },
             "deactivate_confirm": {
                 "title": "Deactivate {{name}}?",
-                "warning": "Deactivating removes this app's provisioning profile from the device to free a signing slot on its Apple ID. The app and its data stay on the device, but the app stops opening until you activate it again."
+                "warning": "The app will stop opening on the device until you activate it again. The app and its data stay on the device."
             }
         },
         "toast": {

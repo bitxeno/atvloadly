@@ -92,7 +92,7 @@
       },
       "deactivate_confirm": {
           "title": "Inaktivera {{name}}?",
-          "warning": "Inaktivering tar bort appens provisioning-profil från enheten för att frigöra en signeringsplats på dess Apple ID. Appen och dess data finns kvar på enheten, men appen går inte att öppna förrän du aktiverar den igen."
+          "warning": "Appen går inte längre att öppna på enheten förrän du aktiverar den igen. Appen och dess data finns kvar på enheten."
       }
     },
     "toast": {

@@ -92,7 +92,7 @@
             },
             "deactivate_confirm": {
                 "title": "Désactiver {{name}} ?",
-                "warning": "La désactivation supprime le profil d'approvisionnement de cette app de l'appareil afin de libérer un emplacement de signature sur son identifiant Apple. L'app et ses données restent sur l'appareil, mais l'app ne s'ouvre plus tant que vous ne la réactivez pas."
+                "warning": "L'app ne s'ouvrira plus sur l'appareil tant que vous ne la réactiverez pas. L'app et ses données restent sur l'appareil."
             }
         },
         "toast": {
