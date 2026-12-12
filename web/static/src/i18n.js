@@ -8,6 +8,7 @@ import sv from "@locales/sv.json";
 import sr from "@locales/sr.json";
 import srLatn from "@locales/sr-Latn.json";
 import ru from "@locales/ru.json";
+import ar from "@locales/ar.json";
 
 i18next.use(LanguageDetector).init({
   detection: {
@@ -53,6 +54,10 @@ i18next.use(LanguageDetector).init({
     ru: {
       name: "Русский",
       translation: ru,
+    },
+    ar: {
+      name: "العربية",
+      translation: ar,
     },
   },
 });
