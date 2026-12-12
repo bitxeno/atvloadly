@@ -138,7 +138,7 @@
                       :key="'apple_id:' + account.email"
                       :value="'apple_id:' + account.email"
                     >
-                      {{ account.email }}
+                      {{ accountLabel(account.email, account.nickname) }}
                       {{
                         account.email === recommendedAccount
                           ? "(" + $t("install.form.account.last_used") + ")"
@@ -519,7 +519,7 @@
 import api from "@/api/api";
 import dayjs from "dayjs";
 import { toast } from "vue3-toastify";
-import { parseBundleIdFromPlist } from "@/utils/utils";
+import { accountLabel, parseBundleIdFromPlist } from "@/utils/utils";
 import {
   installFailureMessage as formatInstallFailureMessage,
   needsCertificateReset,
@@ -828,6 +828,7 @@ export default {
     this.cancelExternalIpa();
   },
   methods: {
+    accountLabel,
     fetchData() {
       let _this = this;
       api.getDevice(_this.id).then((res) => {

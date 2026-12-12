@@ -41,6 +41,7 @@ type installDeviceOption struct {
 type installAccountOption struct {
 	AccountID    string `json:"account_id"`
 	AccountEmail string `json:"account_email"`
+	Nickname     string `json:"nickname,omitempty"`
 	TeamID       string `json:"team_id,omitempty"`
 	Status       string `json:"status,omitempty"`
 	rawEmail     string
@@ -310,7 +311,7 @@ func resolveAccountSelection(requestedAccountID string) (*installAccountOption, 
 
 // listAccountOptions lists the logged-in Apple accounts sorted by email.
 func listAccountOptions() ([]installAccountOption, error) {
-	accounts, err := manager.GetAppleAccounts()
+	accounts, err := service.GetAppleAccounts()
 	if err != nil {
 		return nil, err
 	}
@@ -334,6 +335,7 @@ func listAccountOptions() ([]installAccountOption, error) {
 		options = append(options, installAccountOption{
 			AccountID:    accountID,
 			AccountEmail: utils.MaskEmail(acc.Email),
+			Nickname:     acc.Nickname,
 			TeamID:       acc.TeamID,
 			Status:       acc.Status,
 			rawEmail:     acc.Email,
