@@ -64,7 +64,7 @@
             </thead>
             <tbody>
               <!-- row 1 -->
-              <tr class="hover" v-for="(item, index) in sortedList" v-bind:key="item.ID">
+              <tr class="hover" v-for="item in sortedList" v-bind:key="item.ID">
                 <td>
                   <div class="flex items-center gap-x-2 atv-app-cell">
                     <div class="indicator">
@@ -222,74 +222,75 @@
                         ? $t("home.table.button.reinstall")
                         : $t("home.table.button.refresh")
                     }}</button>
-                    <div
-                      class="dropdown dropdown-hover dropdown-end"
-                      :class="{ 'dropdown-top': index === sortedList.length - 1 }"
-                      @mouseleave="resetConfirmDelete"
+                    <RowMenu
+                      @close="resetConfirmDelete"
+                      @leave="resetConfirmDelete"
                     >
                       <div
                         tabindex="0"
                         role="button"
                         class="btn atv-action"
                       >{{ $t("home.table.button.more") }}</div>
-                      <ul
-                        tabindex="0"
-                        class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-48 gap-1"
-                      >
-                        <li>
-                          <a @click="openSourceDialog(item)">
-                            <span class="w-4 h-4 shrink-0">
-                              <GithubIcon v-if="item.source.kind === 'github'" />
-                              <LinkIcon v-else />
-                            </span>
-                            {{
-                              item.source.kind
-                                ? $t("home.source.manage")
-                                : $t("home.source.track")
-                            }}
-                          </a>
-                        </li>
-                        <li v-if="item.source.latest_build_id">
-                          <a
-                            :title="isExternalApp(item) ? $t('home.table.tips.reinstall_external') : undefined"
-                            @click="refreshApp(item)"
-                          >
-                            <span class="w-4 h-4 shrink-0">
-                              <RefreshIcon />
-                            </span>
-                            {{
-                              isExternalApp(item)
-                                ? $t("home.table.button.reinstall")
-                                : $t("home.table.button.refresh")
-                            }}
-                          </a>
-                        </li>
-                        <li v-if="!isExternalApp(item)">
-                          <a @click="reinstallApp(item)">
-                            <span class="w-4 h-4 shrink-0">
-                              <DownloadIcon />
-                            </span>
-                            {{ $t("home.table.button.reinstall") }}
-                          </a>
-                        </li>
-                        <li v-if="confirmDeleteId !== item.ID">
-                          <a class="atv-menu-danger" @click="confirmDelete(item)">
-                            <span class="w-4 h-4 shrink-0">
-                              <DismissIcon />
-                            </span>
-                            {{ $t("home.table.button.delete") }}
-                          </a>
-                        </li>
-                        <li v-else>
-                          <a class="atv-menu-danger" @click="deleteApp(item)">
-                            <span class="w-4 h-4 shrink-0">
-                              <DismissIcon />
-                            </span>
-                            {{ $t("home.table.button.confirm_delete") }}
-                          </a>
-                        </li>
-                      </ul>
-                    </div>
+                      <template #menu>
+                        <ul
+                          tabindex="0"
+                          class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-48 gap-1"
+                        >
+                          <li>
+                            <a @click="openSourceDialog(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <GithubIcon v-if="item.source.kind === 'github'" />
+                                <LinkIcon v-else />
+                              </span>
+                              {{
+                                item.source.kind
+                                  ? $t("home.source.manage")
+                                  : $t("home.source.track")
+                              }}
+                            </a>
+                          </li>
+                          <li v-if="item.source.latest_build_id">
+                            <a
+                              :title="isExternalApp(item) ? $t('home.table.tips.reinstall_external') : undefined"
+                              @click="refreshApp(item)"
+                            >
+                              <span class="w-4 h-4 shrink-0">
+                                <RefreshIcon />
+                              </span>
+                              {{
+                                isExternalApp(item)
+                                  ? $t("home.table.button.reinstall")
+                                  : $t("home.table.button.refresh")
+                              }}
+                            </a>
+                          </li>
+                          <li v-if="!isExternalApp(item)">
+                            <a @click="reinstallApp(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <DownloadIcon />
+                              </span>
+                              {{ $t("home.table.button.reinstall") }}
+                            </a>
+                          </li>
+                          <li v-if="confirmDeleteId !== item.ID">
+                            <a class="atv-menu-danger" @click="confirmDelete(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <DismissIcon />
+                              </span>
+                              {{ $t("home.table.button.delete") }}
+                            </a>
+                          </li>
+                          <li v-else>
+                            <a class="atv-menu-danger" @click="deleteApp(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <DismissIcon />
+                              </span>
+                              {{ $t("home.table.button.confirm_delete") }}
+                            </a>
+                          </li>
+                        </ul>
+                      </template>
+                    </RowMenu>
                   </div>
                 </td>
               </tr>
@@ -338,13 +339,14 @@ import { truncateIP } from "@/utils/utils";
 import { homeShell } from "@/utils/home-shell";
 import SourceDialog from "@/components/SourceDialog.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
+import RowMenu from "@/components/RowMenu.vue";
 import CertificateRevokeDialog from "@/components/CertificateRevokeDialog.vue";
 import { takePendingCertificateReset } from "@/utils/install-error-feedback.mjs";
 import { updateFailed } from "@/utils/source.mjs";
 
 export default {
   name: "Home",
-  components: { CertificateRevokeDialog, SourceDialog, AppSidebar },
+  components: { CertificateRevokeDialog, SourceDialog, AppSidebar, RowMenu },
   data() {
     return {
       list: [],
