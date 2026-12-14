@@ -75,6 +75,17 @@ const routes = [
     ],
   },
   {
+    path: "/activity",
+    component: () => import("@/page/layout.vue"),
+    children: [
+      {
+        path: "",
+        name: "activity",
+        component: () => import("@/page/activity/index.vue"),
+      },
+    ],
+  },
+  {
     path: "/laboratory",
     component: () => import("@/page/layout.vue"),
     children: [

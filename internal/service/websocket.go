@@ -176,13 +176,33 @@ func validateInstallRequest(v *model.InstalledApp) error {
 	return nil
 }
 
+// writeInstallFailed ends a started install run with reason and the failure
+// marker the install page waits for. It writes through the install output, so
+// the lines reach the page and the run's saved activity log.
+func writeInstallFailed(installMgr *manager.InstallManager, reason string) {
+	installMgr.WriteLog(fmt.Sprintf("ERROR: %s", reason))
+	installMgr.WriteLog("\n")
+	installMgr.WriteLog("Installation Failed!")
+}
+
 func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.InstallManager, v model.InstalledApp, dev *model.Device) {
+	// The socket's install manager is reused across runs: start this run's
+	// saved log empty so an early failure never keeps the previous output.
+	installMgr.ResetLog()
+	runStatus := "failed"
+	defer func() {
+		if mgr.Context().Err() != nil {
+			runStatus = "cancelled"
+		}
+		installMgr.SaveLog(v.ID, manager.ActivityLogEntry{
+			AppName: v.IpaName, CustomName: v.CustomName, Device: dev.Name,
+			Version: v.Version, Status: runStatus,
+		})
+	}()
 	if v.Source.Tracked() {
 		mgr.WriteMessage("Resolving build from source...\n")
 		if err := ResolveSourceInstall(&v); err != nil {
-			mgr.WriteMessage(fmt.Sprintf("ERROR: %s", err.Error()))
-			mgr.WriteMessage("\n")
-			mgr.WriteMessage("Installation Failed!")
+			writeInstallFailed(installMgr, err.Error())
 			return
 		}
 	} else {
@@ -212,10 +232,7 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 			result, err = ipa.DownloadAndParse(ipaPath, progress)
 		}
 		if err != nil {
-			msg := fmt.Sprintf("ERROR: failed to download IPA: %s", err.Error())
-			mgr.WriteMessage(msg)
-			mgr.WriteMessage("\n")
-			mgr.WriteMessage("Installation Failed!")
+			writeInstallFailed(installMgr, fmt.Sprintf("failed to download IPA: %s", err.Error()))
 			return
 		}
 		ipaPath = result.LocalPath
@@ -226,9 +243,7 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 		mgr.WriteMessage("Download complete!\n")
 
 		if err := ipa.CheckPlatform(result.Platforms, dev.DeviceClass); err != nil {
-			mgr.WriteMessage(fmt.Sprintf("ERROR: %s", err.Error()))
-			mgr.WriteMessage("\n")
-			mgr.WriteMessage("Installation Failed!")
+			writeInstallFailed(installMgr, err.Error())
 			return
 		}
 
@@ -251,14 +266,14 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 		mgr.WriteMessage("Resolving tunnel port for manual device...\n")
 	}
 	if err := manager.PrepareManualDevice(mgr.Context(), dev); err != nil {
-		mgr.WriteMessage(fmt.Sprintf("ERROR: %s", err.Error()))
-		mgr.WriteMessage("\n")
-		mgr.WriteMessage("Installation Failed!")
+		writeInstallFailed(installMgr, err.Error())
 		return
 	}
 
 	if v.IsExternalSigning() {
-		runExternalInstallMessage(mgr, installMgr, v, dev)
+		if runExternalInstallMessage(mgr, installMgr, &v, dev) {
+			runStatus = "success"
+		}
 		return
 	}
 
@@ -283,16 +298,11 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 		// staged IPA is kept for that retry; an abandoned one is swept after
 		// 24 hours like any other upload.
 		if installMgr.NeedsCertificateReset() {
-			mgr.WriteMessage(fmt.Sprintf("ERROR: %s", err.Error()))
-			mgr.WriteMessage("\n")
-			mgr.WriteMessage("Installation Failed!")
+			writeInstallFailed(installMgr, err.Error())
 			return
 		}
 		installMgr.CleanTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
-		msg := fmt.Sprintf("ERROR: %s", err.Error())
-		mgr.WriteMessage(msg)
-		mgr.WriteMessage("\n")
-		mgr.WriteMessage("Installation Failed!")
+		writeInstallFailed(installMgr, err.Error())
 		return
 	}
 
@@ -309,13 +319,13 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 		app, err := SaveApp(v)
 		if err != nil {
 			installMgr.CleanTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
-			msg := fmt.Sprintf("ERROR: save app to db failed. %s", err.Error())
-			mgr.WriteMessage(msg)
-			mgr.WriteMessage("\n")
-			mgr.WriteMessage("Installation Failed!")
+			writeInstallFailed(installMgr, fmt.Sprintf("save app to db failed. %s", err.Error()))
 			return
 		} else {
-			installMgr.SaveLog(app.ID)
+			// Keep the upload paths for the clean-up below; the deferred
+			// activity log only needs the saved record's ID.
+			v.ID = app.ID
+			runStatus = "success"
 			mgr.WriteMessage("Installation Succeeded!")
 		}
 	}
@@ -331,7 +341,7 @@ func runInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.Instal
 // any; a first installation that fails creates no record, and a request
 // cancelled by the install page records nothing. Only the upload files of v
 // are cleaned up.
-func runExternalInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.InstallManager, v model.InstalledApp, dev *model.Device) {
+func runExternalInstallMessage(mgr *manager.WebsocketManager, installMgr *manager.InstallManager, v *model.InstalledApp, dev *model.Device) bool {
 	defer CleanExternalUpload(v.IpaPath, v.Icon, v.CustomIconPath)
 	// RunExternalInstall releases its own lease before the record is saved.
 	// DeleteSigningIdentity refuses a delete without force only while a lease
@@ -340,17 +350,15 @@ func runExternalInstallMessage(mgr *manager.WebsocketManager, installMgr *manage
 	release := signing.AcquireLease(v.SigningIdentityID)
 	defer release()
 
-	result, err := RunExternalInstall(mgr.Context(), installMgr, v, dev, false)
+	result, err := RunExternalInstall(mgr.Context(), installMgr, *v, dev, false)
 	if err != nil {
 		// Leaving the install page closes its socket, which cancels the
 		// request: that is not a failure of the installed app.
 		if mgr.Context().Err() == nil {
-			recordExternalInstallFailure(v, err)
+			recordExternalInstallFailure(*v, err)
 		}
-		mgr.WriteMessage(fmt.Sprintf("ERROR: %s", err.Error()))
-		mgr.WriteMessage("\n")
-		mgr.WriteMessage("Installation Failed!")
-		return
+		writeInstallFailed(installMgr, err.Error())
+		return false
 	}
 
 	now := time.Now()
@@ -361,15 +369,14 @@ func runExternalInstallMessage(mgr *manager.WebsocketManager, installMgr *manage
 	v.RefreshedError = model.RefreshedErrorNone
 	v.SignedBundleIdentifier = result.SignedBundleIdentifier
 
-	app, err := SaveApp(v)
+	app, err := SaveApp(*v)
 	if err != nil {
-		mgr.WriteMessage(fmt.Sprintf("ERROR: save app to db failed. %s", err.Error()))
-		mgr.WriteMessage("\n")
-		mgr.WriteMessage("Installation Failed!")
-		return
+		writeInstallFailed(installMgr, fmt.Sprintf("save app to db failed. %s", err.Error()))
+		return false
 	}
-	installMgr.SaveLog(app.ID)
+	*v = *app
 	mgr.WriteMessage("Installation Succeeded!")
+	return true
 }
 
 // recordExternalInstallFailure marks the previous record of the external

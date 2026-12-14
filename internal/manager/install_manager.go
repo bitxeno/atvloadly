@@ -2,6 +2,8 @@ package manager
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -504,7 +506,10 @@ func (t *InstallManager) ResetLog() {
 	t.outputStdout.Reset()
 }
 
-func (t *InstallManager) SaveLog(id uint) {
+// SaveLog stores the captured output as the latest log of app id and as a
+// run in the activity history labelled by details; RunID, AppID and
+// FinishedAt of details are filled in.
+func (t *InstallManager) SaveLog(id uint, details ActivityLogEntry) {
 	data := t.OutputLog()
 
 	// Hide log password string
@@ -516,11 +521,27 @@ func (t *InstallManager) SaveLog(id uint) {
 		return
 	}
 
+	// The history is an extra copy: failing to write it must not lose the
+	// latest log the rest of the application reads.
+	if err := saveActivityLog(id, details, data); err != nil {
+		log.Err(err).Msg("save activity log failed")
+	}
+	// A new install that failed has no app record, so no latest log either.
+	if id == 0 {
+		return
+	}
 	path := filepath.Join(saveDir, fmt.Sprintf("task_%d.log", id))
 	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
 		log.Error("write log failed :" + path)
-		return
 	}
+}
+
+func newActivityLogID() (string, error) {
+	var value [16]byte
+	if _, err := rand.Read(value[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(value[:]), nil
 }
 
 // outputWriter captures the install output, keeping only the most recent

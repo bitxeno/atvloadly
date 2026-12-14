@@ -14,6 +14,8 @@ type WebsocketManager struct {
 	chMsg  chan string
 }
 
+// NewWebsocketManager sends messages to conn. A nil conn discards them, for
+// callers that run an install without a page.
 func NewWebsocketManager(conn *websocket.Conn) *WebsocketManager {
 	ctx, cancel := context.WithCancel(context.Background())
 	mgr := &WebsocketManager{
@@ -34,7 +36,9 @@ func (mgr *WebsocketManager) runWriteMessage() {
 		case <-mgr.ctx.Done():
 			return
 		case msg := <-mgr.chMsg:
-			_ = mgr.conn.WriteMessage(websocket.TextMessage, []byte(msg))
+			if mgr.conn != nil {
+				_ = mgr.conn.WriteMessage(websocket.TextMessage, []byte(msg))
+			}
 		}
 	}
 }

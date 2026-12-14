@@ -397,11 +397,17 @@ func (t *Task) tryInstallApp(item TaskItem) {
 
 	log.Infof("Start installing ipa: %s", v.IpaName)
 	installMgr := manager.NewInstallManager()
+	manager.RegisterActiveInstallLog(v.ID, installMgr)
+	runStatus := "failed"
 	// SaveApp replaces the temp paths with permanent ones on success. Clean
 	// the originals as well so the snapshot taken here is authoritative.
 	origIpaPath, origIcon, origCustomIcon := v.IpaPath, v.Icon, v.CustomIconPath
 	defer func() {
-		installMgr.SaveLog(v.ID)
+		installMgr.SaveLog(v.ID, manager.ActivityLogEntry{
+			AppName: v.IpaName, CustomName: v.CustomName, Device: manager.ActivityDeviceLabel(v.UDID, v.Device),
+			Version: v.Version, Status: runStatus,
+		})
+		manager.RemoveActiveInstallLog(v.ID, installMgr)
 		if v.IsExternalSigning() {
 			// Never the global temporary files: other installations may use them.
 			service.CleanExternalUpload(uploadedIPA, uploadedIcon, uploadedCustomIcon)
@@ -439,6 +445,7 @@ func (t *Task) tryInstallApp(item TaskItem) {
 			}
 		}
 
+		runStatus = "success"
 		log.Infof("Installing ipa success: %s", v.IpaName)
 	} else {
 		t.handleInstallFailure(item, v, err)
@@ -618,6 +625,7 @@ func (t *Task) runInternal(v model.InstalledApp, refresh bool, installMgr *manag
 
 	dev, found := manager.GetDeviceByUDID(v.UDID)
 	if !found || dev == nil {
+		installMgr.WriteLog(fmt.Sprintf("device not found for UDID: %s", v.UDID))
 		return nil, fmt.Errorf("device not found for UDID: %s", v.UDID)
 	}
 
@@ -676,6 +684,7 @@ func (t *Task) runExternal(v model.InstalledApp, installMgr *manager.InstallMana
 
 	dev, found := manager.GetDeviceByUDID(v.UDID)
 	if !found || dev == nil {
+		installMgr.WriteLog(fmt.Sprintf("device not found for UDID: %s", v.UDID))
 		return nil, signing.Errorf(signing.ClassTransport, signing.CodeDeviceUnreachable, "device not found for UDID: %s", v.UDID)
 	}
 

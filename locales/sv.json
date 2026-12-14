@@ -40,6 +40,7 @@
   },
   "nav": {
     "settings": "Inställningar",
+    "activity": "Aktivitet",
     "tools": "Verktyg",
     "laboratory": "Laboratorium",
     "language": "Svenska",
@@ -736,6 +737,37 @@
       "delete_success": "Enheten har tagits bort",
       "delete_failed": "Kunde inte ta bort enheten"
     }
+  },
+  "activity": {
+    "title": "Installationsaktivitet",
+    "description": "Följ pågående installationer och läs sparade loggar.",
+    "running": "{{count}} pågår",
+    "idle": "Inga pågående jobb",
+    "filters": "Filter för installationsloggar",
+    "live": "Live",
+    "recent": "Senaste",
+    "all": "Alla installationsloggar",
+    "search": "Sök installationer",
+    "refresh": "Uppdatera aktivitet",
+    "installations": "Installationer",
+    "no_matches": "Inga installationer matchar sökningen.",
+    "no_live": "Inga installationer pågår.",
+    "no_history": "Inga installationsloggar är tillgängliga ännu.",
+    "unknown_app": "Okänd app",
+    "unknown_device": "Okänd enhet",
+    "installing": "Installerar",
+    "selected_log": "Vald installationslogg",
+    "choose_log": "Välj en installation",
+    "choose_log_hint": "Liveutdata visas här medan installationen pågår.",
+    "follow": "Följ utdata",
+    "loading": "Läser in logg…",
+    "load_more": "Läs in fler loggar",
+    "no_log": "Ingen sparad logg finns för installationen.",
+    "new_install_log": "Den nya installationen har ännu ingen sparad apppost. Liveutdata visas på installationssidan.",
+    "success": "Klart",
+    "failed": "Misslyckades",
+    "cancelled": "Avbruten",
+    "unknown_status": "Okänt resultat"
   },
   "tools": {
     "ssdp": {

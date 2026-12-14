@@ -124,12 +124,11 @@
                         {{ item.custom_identifier }}
                       </div>
                       <div class="stat-title text-sm">
-                        <a
+                        <router-link
                           class="link link-hover stat-title font-normal"
-                          :href="logUrl(item)"
                           :title="$t('home.table.tips.view_log')"
-                          target="_blank"
-                          >{{ formatRefreshDate(item) }}</a
+                          :to="{ name: 'activity', query: { app: item.ID } }"
+                          >{{ formatRefreshDate(item) }}</router-link
                         >
                       </div>
                       <div class="flex flex-wrap items-center gap-1 atv-source-line">
@@ -877,9 +876,6 @@ export default {
       } else {
         return "/img/dummy.jpg";
       }
-    },
-    logUrl(item) {
-      return `/apps/${item.ID}/log`;
     },
   },
 };
