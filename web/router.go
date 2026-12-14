@@ -535,7 +535,10 @@ func route(fi *fiber.App) {
 	})
 
 	api.Post("/upload", func(c *fiber.Ctx) error {
-		form, _ := c.MultipartForm()
+		form, err := c.MultipartForm()
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("No file uploaded"))
+		}
 		files := form.File["files"]
 
 		result := []model.IpaFile{}
