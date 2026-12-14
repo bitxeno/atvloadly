@@ -159,6 +159,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "安装中...",
+                "deactivating_tips": "停用中...",
+                "activating_tips": "激活中...",
                 "seconds_one": "{{num}} 秒前",
                 "seconds": "{{num}} 秒前",
                 "miniutes_one": "{{num}} 分钟前",

@@ -1027,10 +1027,28 @@ export default {
       const deviceClass = item.device_class.toLowerCase();
       return deviceClass === "iphone" || deviceClass === "ipad";
     },
+    // refreshActivityKey picks the label shown under the app name while an
+    // operation runs. Deactivating and activating are not installs, so they
+    // get their own wording instead of "Installing...".
+    refreshActivityKey(item) {
+      const kind = this.pendingStateIds[item.ID];
+      if (kind === "deactivate") {
+        return "home.table.refresh_date_format.deactivating_tips";
+      }
+      if (kind === "activate") {
+        return "home.table.refresh_date_format.activating_tips";
+      }
+      // A deactivated app that is installing can only be activating, even when
+      // this page did not start the request (for example after a reload).
+      if (item.deactivated) {
+        return "home.table.refresh_date_format.activating_tips";
+      }
+      return "home.table.refresh_date_format.installing_tips";
+    },
     formatRefreshDate(item) {
       let _this = this;
       if (_this.isInstalling(item)) {
-        return _this.$t("home.table.refresh_date_format.installing_tips");
+        return _this.$t(_this.refreshActivityKey(item));
       }
 
       if (!item.refreshed_date) return "-";

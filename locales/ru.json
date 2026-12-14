@@ -159,6 +159,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Установка...",
+                "deactivating_tips": "Деактивация...",
+                "activating_tips": "Активация...",
                 "seconds_one": "{{num}} с назад",
                 "seconds": "{{num}} с назад",
                 "miniutes_one": "{{num}} мин назад",

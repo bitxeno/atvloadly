@@ -159,6 +159,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Installation…",
+                "deactivating_tips": "Désactivation...",
+                "activating_tips": "Activation...",
                 "seconds_one": "il y a {{num}} seconde",
                 "seconds": "il y a {{num}} secondes",
                 "miniutes_one": "il y a {{num}} minute",

@@ -159,6 +159,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "جارٍ التثبيت...",
+                "deactivating_tips": "جارٍ إلغاء التفعيل…",
+                "activating_tips": "جارٍ التفعيل…",
                 "seconds_one": "قبل {{num}} ثانية",
                 "seconds": "قبل {{num}} ثانية",
                 "miniutes_one": "قبل {{num}} دقيقة",

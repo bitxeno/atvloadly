@@ -159,6 +159,8 @@
       },
       "refresh_date_format": {
         "installing_tips": "Installerar…",
+        "deactivating_tips": "Inaktiverar...",
+        "activating_tips": "Aktiverar...",
         "seconds_one": "För {{num}} sekund sedan",
         "seconds": "För {{num}} sekunder sedan",
         "miniutes_one": "För {{num}} minut sedan",

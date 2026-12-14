@@ -159,6 +159,8 @@
       },
       "refresh_date_format": {
         "installing_tips": "Instaliranje...",
+        "deactivating_tips": "Deaktivacija...",
+        "activating_tips": "Aktivacija...",
         "seconds_one": "pre {{num}} s",
         "seconds": "pre {{num}} s",
         "miniutes_one": "pre {{num}} min",
