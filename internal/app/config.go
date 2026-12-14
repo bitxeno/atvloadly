@@ -56,12 +56,34 @@ type Configuration struct {
 	// from the config file, the ZEROCONF_ENABLED environment variable, or the
 	// --zeroconf flag (in that order of precedence), not from the Web UI.
 	Zeroconf bool `koanf:"zeroconf" json:"zeroconf" default:"true"`
+
+	// MCP configures the /mcp endpoint, whose tools can install and refresh
+	// apps. A non-empty Token requires "Authorization: Bearer <token>". Set
+	// from the config file or MCP_ENABLED / MCP_TOKEN, not from the Web UI.
+	MCP struct {
+		Enabled bool   `koanf:"enabled" json:"enabled" default:"true"`
+		Token   string `koanf:"token" json:"-"`
+	} `koanf:"mcp" json:"mcp"`
 }
 
 // ZeroconfEnabled reports whether mDNS device discovery is enabled. It is safe
 // to call before InitConfig: a nil Config keeps discovery enabled by default.
 func ZeroconfEnabled() bool {
 	return Config == nil || Config.Zeroconf
+}
+
+// MCPEnabled reports whether /mcp is served. Like ZeroconfEnabled, it is
+// safe to call before InitConfig.
+func MCPEnabled() bool {
+	return Config == nil || Config.MCP.Enabled
+}
+
+// MCPToken returns the token /mcp requires, or "" if it is open.
+func MCPToken() string {
+	if Config == nil {
+		return ""
+	}
+	return Config.MCP.Token
 }
 
 // SideloadDataDir returns the PlumeImpactor data directory that the plumesign

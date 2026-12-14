@@ -160,7 +160,7 @@ The private keys are stored encrypted with a deployment key file (`signing.key_f
 
 - `/healthcheck`: Return service health status (200 indicates normal, 503 indicates that an app has expired).
 
-- `/mcp`: MCP service api, streamable http transport, can connect to AI Agent to install or refresh apps.
+- `/mcp`: MCP service api, streamable http transport, can connect to AI Agent to install or refresh apps. Set `mcp.enabled: false` (or `MCP_ENABLED=false`) to turn it off, or `mcp.token` (`MCP_TOKEN`) to require `Authorization: Bearer <token>`.
 
 
 ## How to build
