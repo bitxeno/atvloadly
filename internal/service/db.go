@@ -253,7 +253,9 @@ func findInstalledApp(app model.InstalledApp) (model.InstalledApp, bool, error) 
 		// falls back to the custom identifier and then to the bundle identifier
 		// of the IPA. Columns added to existing rows by AutoMigrate are NULL,
 		// hence the COALESCE.
-		query = query.Where(installedBundleIdentifierColumn+" = ? AND account = ? AND (signing_mode IS NULL OR signing_mode IN ?)", signedBundleIdentifierOf(app), app.Account, []model.SigningMode{"", model.SigningModeAppleID})
+		// Apple IDs are case-insensitive: the install page may send the email
+		// with other capitals than the stored record.
+		query = query.Where(installedBundleIdentifierColumn+" = ? AND LOWER(account) = LOWER(?) AND (signing_mode IS NULL OR signing_mode IN ?)", signedBundleIdentifierOf(app), app.Account, []model.SigningMode{"", model.SigningModeAppleID})
 	}
 	result := query.First(&cur)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
