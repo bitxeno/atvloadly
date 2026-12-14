@@ -92,7 +92,11 @@
             },
             "deactivate_confirm": {
                 "title": "Disattivare {{name}}?",
-                "warning": "L'app non si aprirà più sul dispositivo finché non la riattivi. L'app e i suoi dati restano sul dispositivo."
+                "warning": "Chiudi prima l'app sul dispositivo, altrimenti i suoi dati non possono essere salvati. L'app verrà poi rimossa per liberare uno slot di firma; i suoi dati vengono salvati e ripristinati alla riattivazione."
+            },
+            "swap_confirm": {
+                "title": "Attivare {{name}} disattivando {{victim}}?",
+                "warning": "Assicurati che {{victim}} sia chiusa sul dispositivo, altrimenti i suoi dati non possono essere salvati. Verrà poi salvata e rimossa per liberare uno slot di firma, così {{name}} potrà essere installata. Potrai riattivarla in seguito; i suoi dati verranno ripristinati."
             }
         },
         "toast": {
@@ -101,6 +105,8 @@
             "reinstall_app_started": "Reinstallazione di {{name}} avviata",
             "deactivate_started": "Disattivazione di {{name}} avviata",
             "activate_started": "Attivazione di {{name}} avviata",
+            "deactivate_failed": "Disattivazione non riuscita. Controlla il log per i dettagli.",
+            "activate_failed": "Attivazione non riuscita. Controlla il log per i dettagli.",
             "update_started": "Aggiornamento di {{name}} alla versione {{version}} avviato",
             "updates_available": "Aggiornamenti disponibili: {{count}}",
             "check_errors": "Sorgenti che non è stato possibile controllare: {{count}}",

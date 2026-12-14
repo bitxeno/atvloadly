@@ -12,10 +12,9 @@ import (
 	"github.com/bitxeno/atvloadly/internal/model"
 )
 
-// fakeAppStateEngine puts a plumesign on PATH that records the arguments of
-// `app state`, `app deactivate` and `app activate`, and can simulate the
-// certificate-limit stop that `app activate` reports.
-func fakeAppStateEngine(t *testing.T) string {
+// fakeAppSwapEngine puts a plumesign on PATH that records the arguments of
+// `app backup`, `app uninstall` and `app restore`.
+func fakeAppSwapEngine(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	record := filepath.Join(dir, "args")
@@ -23,32 +22,32 @@ func fakeAppStateEngine(t *testing.T) string {
 		"for a in \"$@\"; do\n" +
 		"  if [ \"$a\" = '--help' ]; then\n" +
 		"    echo 'Commands:'\n" +
-		"    echo '  state       Show whether an installed app is deactivated'\n" +
-		"    echo '  deactivate  Remove an app provisioning profiles'\n" +
-		"    echo '  activate    Sign an app again'\n" +
+		"    echo '  uninstall   Uninstall an app from the device'\n" +
+		"    echo '  backup      Back up an installed app data container'\n" +
+		"    echo '  restore     Restore a previously saved data container'\n" +
 		"    exit 0\n" +
 		"  fi\n" +
 		"done\n" +
 		"cmd=''\n" +
 		"for a in \"$@\"; do\n" +
-		"  case \"$a\" in deactivate|activate|state) cmd=\"$a\";; esac\n" +
+		"  case \"$a\" in backup|uninstall|restore) cmd=\"$a\";; esac\n" +
 		"done\n" +
 		"case \"$cmd\" in\n" +
-		"  'state')\n" +
-		"    printf '%s\\n' \"$@\" > " + record + ".state\n" +
-		"    echo '{\"installed\":true,\"deactivated\":true}'\n" +
-		"    ;;\n" +
-		"  'deactivate')\n" +
-		"    printf '%s\\n' \"$@\" > " + record + ".deactivate\n" +
-		"    echo 'Deactivated app.example'\n" +
-		"    ;;\n" +
-		"  'activate')\n" +
-		"    printf '%s\\n' \"$@\" > " + record + ".activate\n" +
-		"    if [ \"$ATVLOADLY_TEST_CERT_LIMIT\" = 1 ]; then\n" +
-		"      echo 'Error: [certificate_reset_required] the account has no free certificate slot' >&2\n" +
+		"  'backup')\n" +
+		"    printf '%s\\n' \"$@\" > " + record + ".backup\n" +
+		"    if [ \"$ATVLOADLY_TEST_BACKUP_FAIL\" = 1 ]; then\n" +
+		"      echo 'Error: house_arrest cannot read the container' >&2\n" +
 		"      exit 2\n" +
 		"    fi\n" +
-		"    echo 'SUCCESS: app.example activated'\n" +
+		"    echo 'Backed up app.example'\n" +
+		"    ;;\n" +
+		"  'uninstall')\n" +
+		"    printf '%s\\n' \"$@\" > " + record + ".uninstall\n" +
+		"    echo 'Uninstalled app.example'\n" +
+		"    ;;\n" +
+		"  'restore')\n" +
+		"    printf '%s\\n' \"$@\" > " + record + ".restore\n" +
+		"    echo 'Restored app.example'\n" +
 		"    ;;\n" +
 		"esac\n" +
 		"exit 0\n"
@@ -56,11 +55,11 @@ func fakeAppStateEngine(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("ATVLOADLY_TEST_CERT_LIMIT", "0")
+	t.Setenv("ATVLOADLY_TEST_BACKUP_FAIL", "0")
 	return record
 }
 
-func appStateTestConfig(t *testing.T) {
+func appSwapTestConfig(t *testing.T) {
 	t.Helper()
 	previousConfig, previousSettings := app.Config, app.Settings
 	app.Config = &app.Configuration{}
@@ -78,110 +77,91 @@ func readLines(t *testing.T, path string) []string {
 	return strings.Split(strings.TrimRight(string(data), "\n"), "\n")
 }
 
-// TestDeactivateAppArgs verifies the RSD device arguments, the bundle
-// identifier, and the --protect list that keeps a shared profile on other apps.
-func TestDeactivateAppArgs(t *testing.T) {
-	record := fakeAppStateEngine(t)
-	appStateTestConfig(t)
-
-	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
-	if err := DeactivateApp(context.Background(), dev, "com.example.app", []string{"com.example.other", "", "com.example.app"}); err != nil {
-		t.Fatalf("DeactivateApp: %v", err)
-	}
-
-	args := readLines(t, record+".deactivate")
-	want := []string{
-		"app", "deactivate",
-		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
-		"--bundle-identifier", "com.example.app",
-		"--protect", "com.example.other",
-	}
-	if !reflect.DeepEqual(args, want) {
-		t.Fatalf("deactivate args = %q, want %q", args, want)
+// TestAppBackupDir verifies the backup lives beside the saved IPA.
+func TestAppBackupDir(t *testing.T) {
+	ipaPath := filepath.Join("data", "ipa", "12", "app.ipa")
+	want := filepath.Join("data", "ipa", "12", "backup")
+	if got := AppBackupDir(ipaPath); got != want {
+		t.Fatalf("AppBackupDir(%q) = %q, want %q", ipaPath, got, want)
 	}
 }
 
-// TestActivateAppArgs verifies the package path and account are passed and the
-// revoke serial is attached when given.
-func TestActivateAppArgs(t *testing.T) {
-	record := fakeAppStateEngine(t)
-	appStateTestConfig(t)
+// TestBackupAppArgs verifies the RSD device arguments, the backup directory
+// beside the saved IPA, and --force, so a previous backup is refreshed.
+func TestBackupAppArgs(t *testing.T) {
+	record := fakeAppSwapEngine(t)
+	appSwapTestConfig(t)
+	backupDir := filepath.Join(t.TempDir(), "backup")
 
 	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
-	var out strings.Builder
-	if err := ActivateApp(context.Background(), dev, "com.example.app", "/tmp/app.ipa", "user@example.com", "SERIAL1", &out); err != nil {
-		t.Fatalf("ActivateApp: %v", err)
+	if err := BackupApp(context.Background(), dev, "com.example.app", backupDir); err != nil {
+		t.Fatalf("BackupApp: %v", err)
 	}
 
-	args := readLines(t, record+".activate")
+	args := readLines(t, record+".backup")
 	want := []string{
-		"app", "activate",
+		"app", "backup",
 		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
-		"--bundle-identifier", "com.example.app",
-		"--package", "/tmp/app.ipa", "-u", "user@example.com",
-		"--revoke-certificate", "SERIAL1",
+		"--bundle-identifier", "com.example.app", "--output", backupDir, "--force",
 	}
 	if !reflect.DeepEqual(args, want) {
-		t.Fatalf("activate args = %q, want %q", args, want)
-	}
-	if !strings.Contains(out.String(), "activated") {
-		t.Fatalf("activate output = %q, want it streamed to the writer", out.String())
+		t.Fatalf("backup args = %q, want %q", args, want)
 	}
 }
 
-// TestAppStateNoRSDPort verifies a device without an IP or tunnel port reports
+// TestUninstallAppArgs verifies the subcommand comes first and the device
+// options follow it, matching how `plumesign app uninstall` parses arguments.
+func TestUninstallAppArgs(t *testing.T) {
+	record := fakeAppSwapEngine(t)
+	appSwapTestConfig(t)
+
+	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
+	if err := UninstallApp(context.Background(), dev, "com.example.app"); err != nil {
+		t.Fatalf("UninstallApp: %v", err)
+	}
+
+	args := readLines(t, record+".uninstall")
+	want := []string{
+		"app", "uninstall",
+		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
+		"--bundle-identifier", "com.example.app",
+	}
+	if !reflect.DeepEqual(args, want) {
+		t.Fatalf("uninstall args = %q, want %q", args, want)
+	}
+}
+
+// TestRestoreAppArgs verifies the backup directory beside the saved IPA is
+// read and --clean is passed so the container ends up exactly as backed up.
+func TestRestoreAppArgs(t *testing.T) {
+	record := fakeAppSwapEngine(t)
+	appSwapTestConfig(t)
+	backupDir := filepath.Join(t.TempDir(), "backup")
+
+	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
+	if err := RestoreApp(context.Background(), dev, "com.example.app", backupDir); err != nil {
+		t.Fatalf("RestoreApp: %v", err)
+	}
+
+	args := readLines(t, record+".restore")
+	want := []string{
+		"app", "restore",
+		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
+		"--bundle-identifier", "com.example.app", "--input", backupDir, "--clean",
+	}
+	if !reflect.DeepEqual(args, want) {
+		t.Fatalf("restore args = %q, want %q", args, want)
+	}
+}
+
+// TestAppSwapNoRSDPort verifies a device without an IP or tunnel port reports
 // a clear error instead of running the engine.
-func TestAppStateNoRSDPort(t *testing.T) {
-	fakeAppStateEngine(t)
-	appStateTestConfig(t)
+func TestAppSwapNoRSDPort(t *testing.T) {
+	fakeAppSwapEngine(t)
+	appSwapTestConfig(t)
 
 	dev := &model.Device{UDID: "udid-1", Name: "Apple TV"}
-	if _, err := GetAppState(context.Background(), dev, "com.example.app"); err == nil {
-		t.Fatal("GetAppState without IP/port: want error, got nil")
-	}
-}
-
-// TestGetAppStateArgs verifies the subcommand comes first and the device
-// options follow it, matching how `plumesign app state` parses its arguments.
-func TestGetAppStateArgs(t *testing.T) {
-	record := fakeAppStateEngine(t)
-	appStateTestConfig(t)
-
-	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
-	state, err := GetAppState(context.Background(), dev, "com.example.app")
-	if err != nil {
-		t.Fatalf("GetAppState: %v", err)
-	}
-	if !state.Deactivated {
-		t.Fatal("state.Deactivated = false, want true")
-	}
-
-	args := readLines(t, record+".state")
-	want := []string{
-		"app", "state",
-		"--ip", "192.168.1.9", "--port", "5555", "--udid", "udid-1",
-		"--bundle-identifier", "com.example.app", "--json",
-	}
-	if !reflect.DeepEqual(args, want) {
-		t.Fatalf("state args = %q, want %q", args, want)
-	}
-}
-
-// TestRunActivateClassifiesCertificateLimit verifies the streamed output of a
-// certificate-limit stop is recognized, so the caller can offer a one-shot
-// revocation like a refresh does.
-func TestRunActivateClassifiesCertificateLimit(t *testing.T) {
-	fakeAppStateEngine(t)
-	appStateTestConfig(t)
-	t.Setenv("ATVLOADLY_TEST_CERT_LIMIT", "1")
-
-	dev := &model.Device{UDID: "udid-1", Name: "Apple TV", IP: "192.168.1.9", Port: 5555}
-	mgr := NewInstallManager()
-	defer mgr.Close()
-	if err := mgr.RunActivate(context.Background(), dev, "com.example.app", "/tmp/app.ipa", "user@example.com", ""); err == nil {
-		t.Fatal("RunActivate at certificate limit: want error, got nil")
-	}
-	if !mgr.NeedsCertificateReset() {
-		t.Fatalf("NeedsCertificateReset = false, log = %q", mgr.OutputLog())
+	if err := BackupApp(context.Background(), dev, "com.example.app", filepath.Join(t.TempDir(), "backup")); err == nil {
+		t.Fatal("BackupApp without IP/port: want error, got nil")
 	}
 }

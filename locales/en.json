@@ -92,7 +92,11 @@
             },
             "deactivate_confirm": {
                 "title": "Deactivate {{name}}?",
-                "warning": "The app will stop opening on the device until you activate it again. The app and its data stay on the device."
+                "warning": "Close the app on the device first, or its data cannot be backed up. The app will then be removed from the device to free a signing slot. Its data is backed up first and restored when you activate it again."
+            },
+            "swap_confirm": {
+                "title": "Activate {{name}} by swapping out {{victim}}?",
+                "warning": "Make sure {{victim}} is closed on the device first, or its data cannot be backed up. It will then be backed up and removed to free a signing slot, so {{name}} can be installed. You can activate {{victim}} again later; its data will be restored."
             }
         },
         "toast": {
@@ -101,6 +105,8 @@
             "reinstall_app_started": "Reinstall of {{name}} started",
             "deactivate_started": "Deactivation of {{name}} started",
             "activate_started": "Activation of {{name}} started",
+            "deactivate_failed": "Deactivation failed. Check the log for details.",
+            "activate_failed": "Activation failed. Check the log for details.",
             "update_started": "Update of {{name}} to {{version}} started",
             "updates_available": "Updates available: {{count}}",
             "check_errors": "Sources that could not be checked: {{count}}",

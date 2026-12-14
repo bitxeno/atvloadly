@@ -92,7 +92,11 @@
       },
       "deactivate_confirm": {
           "title": "Deaktivirati {{name}}?",
-          "warning": "Aplikacija više neće moći da se otvori na uređaju dok je ponovo ne aktivirate. Aplikacija i njeni podaci ostaju na uređaju."
+          "warning": "Prvo zatvorite aplikaciju na uređaju, inače se njeni podaci ne mogu rezervisati. Aplikacija će zatim biti uklonjena kako bi se oslobodio slot za potpisivanje; njeni podaci se rezervišu i vraćaju pri reaktivaciji."
+      },
+      "swap_confirm": {
+          "title": "Aktivirati {{name}} deaktiviranjem {{victim}}?",
+          "warning": "Proverite da li je {{victim}} zatvorena na uređaju, inače se njeni podaci ne mogu rezervisati. Zatim će biti rezervisana i uklonjena kako bi se oslobodio slot za potpisivanje, da bi se {{name}} mogla instalirati. Moći ćete je kasnije ponovo aktivirati; njeni podaci će biti vraćeni."
       }
     },
     "toast": {
@@ -101,6 +105,8 @@
       "reinstall_app_started": "Pokrenuta je ponovna instalacija aplikacije {{name}}",
       "deactivate_started": "Pokrenuta je deaktivacija aplikacije {{name}}",
       "activate_started": "Pokrenuta je aktivacija aplikacije {{name}}",
+      "deactivate_failed": "Deaktivacija nije uspela. Pogledajte dnevnik za detalje.",
+      "activate_failed": "Aktivacija nije uspela. Pogledajte dnevnik za detalje.",
       "update_started": "Pokrenuto je ažuriranje aplikacije {{name}} na verziju {{version}}",
       "updates_available": "Dostupna ažuriranja: {{count}}",
       "check_errors": "Izvori koje nije bilo moguće proveriti: {{count}}",

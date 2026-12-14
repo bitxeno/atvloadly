@@ -35,14 +35,23 @@ type InstalledApp struct {
 	// or source update so the custom icon persists.
 	CustomIconPath string `gorm:"column:custom_icon_path" json:"custom_icon_path,omitempty"`
 	Enabled        bool   `json:"enabled,omitempty"`
-	// Deactivated records that the app's provisioning profiles were removed
-	// from the device (plumesign app deactivate) to free an Apple ID signing
-	// slot: the app and its data stay on the device but it cannot open until it
-	// is activated again. `plumesign app state` is the source of truth; this
-	// field is the local cache used for the list and to skip automatic
-	// refresh/update, which would otherwise re-sign the app and undo it.
-	Deactivated bool      `gorm:"column:deactivated" json:"deactivated"`
-	Source      AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
+	// Deactivated records that the app was backed up and uninstalled from the
+	// device (plumesign app backup + app uninstall) to free the Apple ID
+	// signing slot it held: the app is gone from the device, but its data
+	// container is kept beside the saved IPA and restored when the app is
+	// activated again. This field is the local cache used for the list
+	// and to skip automatic refresh/update, which would otherwise re-install
+	// the app and undo the user's choice.
+	Deactivated bool `gorm:"column:deactivated" json:"deactivated"`
+	// BackupAt is when the data container backup last succeeded, for deactivated
+	// records. It is cleared again when the app is activated.
+	BackupAt *time.Time `gorm:"column:backup_at" json:"backup_at,omitempty"`
+	// OperationError is the reason the last deactivate or activate (swap)
+	// operation failed. These operations run in the background, so without
+	// this the failure would be silent; the home page shows it as a toast when
+	// the operation finishes. It is cleared when a swap operation succeeds.
+	OperationError string    `gorm:"column:operation_error" json:"operation_error,omitempty"`
+	Source         AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
 
 	// SigningMode is empty for records created before signing modes existed;
 	// use EffectiveSigningMode to read it.

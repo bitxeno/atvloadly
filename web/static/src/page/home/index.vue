@@ -351,6 +351,12 @@
       @close="closeDeactivateDialog"
     />
 
+    <SwapConfirmDialog
+      ref="swapDialog"
+      @confirm="confirmSwapActivate"
+      @close="closeSwapDialog"
+    />
+
     <SourceDialog
       ref="sourceDialog"
       @saved="fetchAppList"
@@ -371,12 +377,13 @@ import AppSidebar from "@/components/AppSidebar.vue";
 import RowMenu from "@/components/RowMenu.vue";
 import CertificateRevokeDialog from "@/components/CertificateRevokeDialog.vue";
 import DeactivateAppDialog from "@/components/DeactivateAppDialog.vue";
+import SwapConfirmDialog from "@/components/SwapConfirmDialog.vue";
 import { takePendingCertificateReset } from "@/utils/install-error-feedback.mjs";
 import { updateFailed } from "@/utils/source.mjs";
 
 export default {
   name: "Home",
-  components: { CertificateRevokeDialog, DeactivateAppDialog, SourceDialog, AppSidebar, RowMenu },
+  components: { CertificateRevokeDialog, DeactivateAppDialog, SwapConfirmDialog, SourceDialog, AppSidebar, RowMenu },
   data() {
     return {
       list: [],
@@ -406,8 +413,15 @@ export default {
       confirmDeleteId: null,
       // App whose deactivation the confirmation dialog is about, if any.
       deactivateTarget: null,
-      // Whether the installed plumesign can deactivate/activate an app. Both
-      // buttons are hidden when it cannot.
+      // App whose activation waits for the swap confirmation, if any: the
+      // activation needs a free slot that swapping the previewed victim out
+      // provides. swapVictim holds that preview while the dialog is open, and
+      // swapRevokeSerial the certificate choice made before it, if any.
+      swapTarget: null,
+      swapVictim: null,
+      swapRevokeSerial: "",
+      // Whether the installed plumesign can back up, uninstall and restore an
+      // app. Both swap buttons are hidden when it cannot.
       appCapabilities: { deactivate: false, activate: false },
       // IDs of apps whose deactivate/activate request is pending. The polled
       // installing list does not include them yet.
@@ -496,37 +510,87 @@ export default {
     checkInstallingApp() {
       let _this = this;
 
-      api.getInstallingApps().then((res) => {
-        // res.data returns empty, indicating that the installation has been completed.
-        if (_this.installingApps && (res.data || []).length == 0) {
-          _this.fetchAppList().then(() => {
-            _this.offerPendingCertificateReset();
-          });
+      api
+        .getInstallingApps()
+        .then((res) => {
+          _this.installingApps = res.data || [];
 
-          if (_this.newInstallToastId) {
-            toast.remove(_this.newInstallToastId);
-            _this.newInstallToastId = null;
+          // An empty list means every queued install finished. Reload the app
+          // list, report how the deactivate/activate operations we followed
+          // ended, then offer the certificate dialog for a limit stop.
+          if (_this.installingApps.length == 0) {
+            _this
+              .fetchAppList()
+              .then(() => {
+                _this.settlePendingStates();
+                _this.offerPendingCertificateReset();
+              })
+              .catch(() => {
+                // Reloading failed: keep the pending operations for the next
+                // poll instead of reporting an outcome from stale data.
+              });
+
+            if (_this.newInstallToastId) {
+              toast.remove(_this.newInstallToastId);
+              _this.newInstallToastId = null;
+            }
           }
-        }
 
-        _this.installingApps = res.data || [];
-
-        // Show persistent toast for new installs triggered via REST API (ID == 0)
-        let newInstall = (_this.installingApps || []).find(a => a.ID == 0);
-        if (newInstall) {
-          if (!_this.newInstallToastId) {
-            _this.newInstallToastId = toast.loading(
-              _this.$t("home.toast.installing_app", { name: newInstall.ipa_name }),
-              { autoClose: false }
-            );
+          // Show persistent toast for new installs triggered via REST API (ID == 0)
+          let newInstall = _this.installingApps.find((a) => a.ID == 0);
+          if (newInstall) {
+            if (!_this.newInstallToastId) {
+              _this.newInstallToastId = toast.loading(
+                _this.$t("home.toast.installing_app", { name: newInstall.ipa_name }),
+                { autoClose: false }
+              );
+            }
           }
-        }
 
-        if (_this.installingApps && _this.installingApps.length > 0) {
-          // Repeat the detection until it is completed.
+          if (_this.installingApps.length > 0) {
+            // Repeat the detection until it is completed.
+            _this.checkInstallingAppDelay();
+          }
+        })
+        .catch(() => {
+          // A single failed poll must not leave the app stuck on "installing":
+          // keep polling until the installing list can be read again.
           _this.checkInstallingAppDelay();
+        });
+    },
+    // settlePendingStates reports how the deactivate/activate operations this
+    // page is following ended. Once an app leaves the installing list its
+    // operation is done: an app that is not in the expected state failed, and
+    // its operation_error explains why. Certificate-limit stops are left to
+    // offerPendingCertificateReset so the revocation dialog still opens.
+    settlePendingStates() {
+      for (const idStr of Object.keys(this.pendingStateIds)) {
+        const id = Number(idStr);
+        const kind = this.pendingStateIds[id];
+
+        // Still queued or running: wait for a later poll.
+        if ((this.installingApps || []).some((app) => app.ID === id)) continue;
+
+        const app = this.list.find((item) => item.ID === id);
+        if (!app) {
+          delete this.pendingStateIds[id];
+          continue;
         }
-      });
+        // An activation at the certificate limit is handled by the revoke
+        // dialog, not reported as a generic failure.
+        if (kind === "activate" && Number(app.refreshed_error) === 5) continue;
+
+        const ok =
+          kind === "deactivate" ? app.deactivated === true : app.deactivated === false;
+        if (!ok) {
+          const fallback =
+            kind === "deactivate"
+              ? this.$t("home.toast.deactivate_failed")
+              : this.$t("home.toast.activate_failed");
+          toast.error(app.operation_error || fallback);
+        }
+        delete this.pendingStateIds[id];
+      }
     },
     checkInstallingAppDelay() {
       let _this = this;
@@ -581,7 +645,7 @@ export default {
       this.deactivateTarget = null;
       if (!item) return;
 
-      this.pendingStateIds[item.ID] = true;
+      this.pendingStateIds[item.ID] = "deactivate";
       this.installingApps.push(item);
       api
         .deactivateApp(item.ID)
@@ -597,28 +661,72 @@ export default {
           this.fetchAppList();
         });
     },
-    // activateApp re-signs and reinstalls the app's profiles. A previous
-    // activation may have stopped at the certificate limit: ask which
-    // certificate may be revoked before retrying, like refresh does.
+    // activateApp re-installs a deactivated app and restores its data. When
+    // the account is at the free 3-app limit it first previews the app that
+    // would be swapped out and asks for confirmation. A previous activation
+    // may have stopped at the certificate limit: ask which certificate may be
+    // revoked before retrying, like refresh does.
     activateApp(item) {
       if (this.isInstalling(item)) return;
       if (!this.isExternalApp(item) && Number(item.refreshed_error) === 5) {
         this.openCertificateRevocation(item, "activate");
         return;
       }
-      this.startActivate(item, "");
+      this.previewSwapThenActivate(item, "");
     },
-    startActivate(item, revokeCertificateSerial) {
+    // previewSwapThenActivate asks the server whether activating item needs
+    // another app swapped out. With a victim it opens the swap confirmation
+    // and waits; without one (or if the preview fails) it activates directly
+    // and lets the worker resolve any slot state at run time.
+    previewSwapThenActivate(item, revokeCertificateSerial) {
+      let _this = this;
+      api
+        .getSwapVictim(item.ID)
+        .then((res) => {
+          const victim = res.data;
+          if (victim && victim.id) {
+            _this.swapTarget = item;
+            _this.swapVictim = victim;
+            _this.swapRevokeSerial = revokeCertificateSerial || "";
+            _this.$refs.swapDialog.show(_this.appName(item), victim.ipa_name);
+            return;
+          }
+          _this.startActivate(item, revokeCertificateSerial, 0);
+        })
+        .catch(() => {
+          _this.startActivate(item, revokeCertificateSerial, 0);
+        });
+    },
+    confirmSwapActivate() {
+      const item = this.swapTarget;
+      const victim = this.swapVictim;
+      const serial = this.swapRevokeSerial || "";
+      this.swapTarget = null;
+      this.swapVictim = null;
+      this.swapRevokeSerial = "";
+      if (!item) return;
+      this.startActivate(item, serial, victim ? victim.id : 0);
+    },
+    closeSwapDialog() {
+      this.swapTarget = null;
+      this.swapVictim = null;
+      this.swapRevokeSerial = "";
+    },
+    startActivate(item, revokeCertificateSerial, swapVictimID) {
       let _this = this;
 
-      _this.pendingStateIds[item.ID] = true;
+      _this.pendingStateIds[item.ID] = "activate";
       _this.installingApps.push(item);
 
-      const data = revokeCertificateSerial
-        ? { revoke_certificate_serial: revokeCertificateSerial }
-        : undefined;
+      const data = {};
+      if (revokeCertificateSerial) {
+        data.revoke_certificate_serial = revokeCertificateSerial;
+      }
+      if (swapVictimID) {
+        data.swap_victim_id = swapVictimID;
+      }
       api
-        .activateApp(item.ID, data)
+        .activateApp(item.ID, Object.keys(data).length ? data : undefined)
         .then(() => {
           _this.checkInstallingAppDelay();
           toast.info(
@@ -703,7 +811,7 @@ export default {
       this.certificateRevokeKind = "refresh";
       if (!item || !serial) return;
       if (kind === "activate") {
-        this.startActivate(item, serial);
+        this.previewSwapThenActivate(item, serial);
       } else {
         this.startRefresh(item, serial);
       }

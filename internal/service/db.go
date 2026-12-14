@@ -305,15 +305,49 @@ func UpdateAppRefreshResult(app model.InstalledApp) error {
 	return nil
 }
 
-// UpdateAppDeactivated records that an app was deactivated (its provisioning
-// profiles were removed) or re-activated (signed and installed again). It
-// updates only the deactivated flag, so it never disturbs the refresh result.
-func UpdateAppDeactivated(id uint, deactivated bool) error {
+// UpdateAppDeactivated records that an app was deactivated (backed up and
+// uninstalled) or re-activated (installed again and its backup restored). It
+// updates the deactivated flag and the backup time, and clears any previous
+// swap error since the operation has now succeeded; it never disturbs the
+// refresh result.
+func UpdateAppDeactivated(id uint, deactivated bool, backupAt *time.Time) error {
+	updates := map[string]any{"deactivated": deactivated, "operation_error": ""}
+	if deactivated {
+		updates["backup_at"] = backupAt
+	} else {
+		updates["backup_at"] = nil
+	}
 	if result := db.Store().Model(&model.InstalledApp{}).Where("id = ?", id).
-		Update("deactivated", deactivated); result.Error != nil {
+		Updates(updates); result.Error != nil {
 		return result.Error
 	}
 	return nil
+}
+
+// SetAppOperationError records why a background deactivate or activate (swap)
+// operation failed, so the home page can show it instead of leaving the
+// failure silent. It is cleared by the next successful swap operation.
+func SetAppOperationError(id uint, message string) error {
+	if result := db.Store().Model(&model.InstalledApp{}).Where("id = ?", id).
+		Update("operation_error", message); result.Error != nil {
+		return result.Error
+	}
+	return nil
+}
+
+// GetSwapCandidates returns the enabled Apple ID apps on udid that occupy a
+// signing slot under account: installed and not deactivated. The free Apple ID
+// limit is 3 such apps per account and device, so activating a fourth one has
+// to swap one of them out first.
+func GetSwapCandidates(udid, account string) ([]model.InstalledApp, error) {
+	var apps []model.InstalledApp
+	if result := db.Store().Where(
+		"enabled = ? AND udid = ? AND account = ? AND deactivated = ? AND (signing_mode IS NULL OR signing_mode = ?)",
+		true, udid, account, false, model.SigningModeAppleID,
+	).Order("refreshed_date asc, created_at asc").Find(&apps); result.Error != nil {
+		return nil, result.Error
+	}
+	return apps, nil
 }
 
 func DeleteApp(id uint) (bool, error) {

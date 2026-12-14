@@ -2,10 +2,8 @@ package manager
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"strconv"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -16,46 +14,42 @@ import (
 	"github.com/bitxeno/atvloadly/internal/model"
 )
 
-// Timeouts for the app-state commands. Signing and re-installing an app to
-// activate it takes as long as an install; reading state or removing profiles
-// is quick.
+// Timeouts for the app backup/restore commands. Copying a data container can
+// be slow on a large app; the commands themselves are quick compared to a
+// signing run.
 const (
-	appStateTimeout      = time.Minute
-	deactivateTimeout    = 5 * time.Minute
-	activateTimeout      = installTimeout
+	backupTimeout        = 30 * time.Minute
+	uninstallTimeout     = 5 * time.Minute
+	restoreTimeout       = 30 * time.Minute
 	appCapabilityTimeout = 30 * time.Second
 )
-
-// AppState is what `plumesign app state --json` reports about one installed app.
-type AppState struct {
-	Installed   bool `json:"installed"`
-	Deactivated bool `json:"deactivated"`
-}
 
 // appCapabilities caches the subcommands of the installed plumesign so the
 // probe runs at most once per process.
 var appCapabilities struct {
-	mu         sync.Mutex
-	probed     bool
-	deactivate bool
-	activate   bool
+	mu        sync.Mutex
+	probed    bool
+	backup    bool
+	uninstall bool
+	restore   bool
 }
 
-// AppStateSupported reports whether the installed plumesign can deactivate and
-// activate an app. It probes `plumesign app --help` once and caches the result,
-// so an older plumesign without these subcommands hides the UI buttons instead
-// of failing on click.
-func AppStateSupported() bool {
+// AppSwapSupported reports whether the installed plumesign can back up, uninstall
+// and restore an app's data container (the primitives the app swapper is built
+// on). It probes `plumesign app --help` once and caches the result, so an older
+// plumesign without these subcommands hides the UI buttons instead of failing
+// on click.
+func AppSwapSupported() bool {
 	appCapabilities.mu.Lock()
 	defer appCapabilities.mu.Unlock()
 	if !appCapabilities.probed {
-		appCapabilities.deactivate, appCapabilities.activate = probeAppCapabilities()
+		appCapabilities.backup, appCapabilities.uninstall, appCapabilities.restore = probeAppCapabilities()
 		appCapabilities.probed = true
 	}
-	return appCapabilities.deactivate && appCapabilities.activate
+	return appCapabilities.backup && appCapabilities.uninstall && appCapabilities.restore
 }
 
-func probeAppCapabilities() (deactivate, activate bool) {
+func probeAppCapabilities() (backup, uninstall, restore bool) {
 	out, err := exec.NewCommand("plumesign", "app", "--help").
 		WithDir(app.Config.Server.DataDir).
 		WithEnv(GetRunEnvs()).
@@ -63,126 +57,109 @@ func probeAppCapabilities() (deactivate, activate bool) {
 		CombinedOutput()
 	if err != nil {
 		log.Err(err).Msg("Failed to probe plumesign app subcommands")
-		return false, false
+		return false, false, false
 	}
 	help := string(out)
-	return strings.Contains(help, "deactivate"), strings.Contains(help, "activate")
+	return strings.Contains(help, "backup"), strings.Contains(help, "uninstall"), strings.Contains(help, "restore")
 }
 
-// appStateDeviceArgs builds the --ip/--port/--udid options of an `app`
-// subcommand. They belong to the subcommand, not the top-level command, so the
-// caller must place them AFTER `app <state|deactivate|activate>`. These commands
-// only speak RSD, so a device without an IP and tunnel port cannot be used and
-// reports a clear error.
-func appStateDeviceArgs(dev *model.Device) ([]string, error) {
+// appDeviceArgs builds the --ip/--port/--udid options of an `app` subcommand.
+// They belong to the subcommand, not the top-level command, so the caller must
+// place them AFTER `app <backup|uninstall|restore>`. These commands only speak
+// RSD, so a device without an IP and tunnel port cannot be used and reports a
+// clear error.
+func appDeviceArgs(dev *model.Device) ([]string, error) {
 	if dev == nil {
 		return nil, fmt.Errorf("device not found")
 	}
 	if dev.IP == "" || dev.Port == 0 {
 		return nil, fmt.Errorf("device %s is not reachable over RSD (missing IP or tunnel port)", dev.Name)
 	}
-	args := []string{"--ip", dev.IP, "--port", strconv.Itoa(int(dev.Port))}
+	args := []string{"--ip", dev.IP, "--port", fmt.Sprintf("%d", dev.Port)}
 	if dev.UDID != "" {
 		args = append(args, "--udid", dev.UDID)
 	}
 	return args, nil
 }
 
-// GetAppState reads whether the app with bundleID is installed and deactivated.
-func GetAppState(ctx context.Context, dev *model.Device, bundleID string) (*AppState, error) {
-	deviceArgs, err := appStateDeviceArgs(dev)
-	if err != nil {
-		return nil, err
-	}
-	// Subcommand first: --ip/--port/--udid are options of `app state`.
-	args := append([]string{"app", "state"}, deviceArgs...)
-	args = append(args, "--bundle-identifier", bundleID, "--json")
-
+// runAppCommand runs one `plumesign app <sub>` command and returns its combined
+// output for error reporting.
+func runAppCommand(ctx context.Context, args []string, timeout time.Duration) (string, error) {
 	out, err := exec.CommandContext(ctx, "plumesign", args...).
 		WithDir(app.Config.Server.DataDir).
 		WithEnv(GetRunEnvs()).
-		WithTimeout(appStateTimeout).
-		Output()
-	if err != nil {
-		log.Err(err).Msgf("Error reading app state for %s", bundleID)
-		return nil, err
-	}
-
-	var state AppState
-	if err := json.Unmarshal(out, &state); err != nil {
-		return nil, fmt.Errorf("parse app state: %w", err)
-	}
-	return &state, nil
+		WithTimeout(timeout).
+		CombinedOutput()
+	return strings.TrimSpace(string(out)), err
 }
 
-// DeactivateApp removes the provisioning profiles of the app with bundleID so
-// the account frees the signing slot it held. The app and its data stay on the
-// device but it cannot open until it is activated. protect lists bundle
-// identifiers whose profiles must never be removed, so a profile shared with
-// another installed app is kept.
-func DeactivateApp(ctx context.Context, dev *model.Device, bundleID string, protect []string) error {
-	deviceArgs, err := appStateDeviceArgs(dev)
+// AppBackupDir returns the directory that holds app's data-container backup
+// for the swapper: a "backup" directory beside the saved IPA. Keeping the
+// backup with the record's IPA makes deleting the record remove its backup
+// with the rest of the record's files.
+func AppBackupDir(ipaPath string) string {
+	return filepath.Join(filepath.Dir(ipaPath), "backup")
+}
+
+// BackupApp copies the app's data container to backupDir, overwriting a
+// previous backup of the same app. The user must close the app on the device
+// first: house_arrest cannot read the container of a running app, and the
+// deactivation dialogs warn about this before the backup is attempted. App
+// Group containers shared with widgets or extensions cannot be reached this
+// way either.
+func BackupApp(ctx context.Context, dev *model.Device, bundleID, backupDir string) error {
+	deviceArgs, err := appDeviceArgs(dev)
 	if err != nil {
 		return err
 	}
-	// Subcommand first: --ip/--port/--udid are options of `app deactivate`.
-	args := append([]string{"app", "deactivate"}, deviceArgs...)
-	args = append(args, "--bundle-identifier", bundleID)
-	for _, id := range protect {
-		if id != "" && id != bundleID {
-			args = append(args, "--protect", id)
-		}
-	}
+	// Subcommand first: --ip/--port/--udid are options of `app backup`.
+	args := append([]string{"app", "backup"}, deviceArgs...)
+	args = append(args, "--bundle-identifier", bundleID, "--output", backupDir, "--force")
 
-	out, err := exec.CommandContext(ctx, "plumesign", args...).
-		WithDir(app.Config.Server.DataDir).
-		WithEnv(GetRunEnvs()).
-		WithTimeout(deactivateTimeout).
-		CombinedOutput()
+	out, err := runAppCommand(ctx, args, backupTimeout)
 	if err != nil {
-		log.Err(err).Msgf("Error deactivating app %s", bundleID)
-		return fmt.Errorf("%s: %w", strings.TrimSpace(string(out)), err)
+		log.Err(err).Msgf("Error backing up app %s", bundleID)
+		return fmt.Errorf("%s: %w", out, err)
 	}
 	return nil
 }
 
-// ActivateApp signs the local package again and installs its profiles,
-// re-activating a deactivated app. packagePath is the local .ipa/.app of the
-// record; nothing is downloaded. account is the Apple ID to sign with.
-// revokeSerial authorizes revoking one certificate when the account is at its
-// signing-certificate limit, with the same one-shot semantics as `sign`. The
-// engine output is streamed to output so the caller can classify a
-// certificate-limit stop from the log.
-func ActivateApp(ctx context.Context, dev *model.Device, bundleID, packagePath, account, revokeSerial string, output io.Writer) error {
-	deviceArgs, err := appStateDeviceArgs(dev)
+// UninstallApp removes the app with bundleID from the device, freeing the free
+// Apple ID signing slot it held. The app's data container goes with it, so the
+// caller must have backed the app up first.
+func UninstallApp(ctx context.Context, dev *model.Device, bundleID string) error {
+	deviceArgs, err := appDeviceArgs(dev)
 	if err != nil {
 		return err
 	}
-	// Subcommand first: --ip/--port/--udid are options of `app activate`.
-	args := append([]string{"app", "activate"}, deviceArgs...)
-	args = append(args,
-		"--bundle-identifier", bundleID,
-		"--package", packagePath,
-	)
-	if account != "" {
-		args = append(args, "-u", account)
-	}
-	if revokeSerial != "" {
-		args = append(args, "--revoke-certificate", revokeSerial)
-	}
-	if output == nil {
-		output = io.Discard
-	}
+	// Subcommand first: --ip/--port/--udid are options of `app uninstall`.
+	args := append([]string{"app", "uninstall"}, deviceArgs...)
+	args = append(args, "--bundle-identifier", bundleID)
 
-	cmd := exec.CommandContext(ctx, "plumesign", args...).
-		WithDir(app.Config.Server.DataDir).
-		WithEnv(GetRunEnvs()).
-		WithTimeout(activateTimeout).
-		WithStdout(output).
-		WithStderr(output)
-	if err := cmd.Run(); err != nil {
-		log.Err(err).Msgf("Error activating app %s", bundleID)
+	out, err := runAppCommand(ctx, args, uninstallTimeout)
+	if err != nil {
+		log.Err(err).Msgf("Error uninstalling app %s", bundleID)
+		return fmt.Errorf("%s: %w", out, err)
+	}
+	return nil
+}
+
+// RestoreApp uploads the data container in backupDir back into the app with
+// bundleID, which must already be installed. --clean removes files that are
+// not in the backup, so the container ends up exactly as backed up.
+func RestoreApp(ctx context.Context, dev *model.Device, bundleID, backupDir string) error {
+	deviceArgs, err := appDeviceArgs(dev)
+	if err != nil {
 		return err
+	}
+	// Subcommand first: --ip/--port/--udid are options of `app restore`.
+	args := append([]string{"app", "restore"}, deviceArgs...)
+	args = append(args, "--bundle-identifier", bundleID, "--input", backupDir, "--clean")
+
+	out, err := runAppCommand(ctx, args, restoreTimeout)
+	if err != nil {
+		log.Err(err).Msgf("Error restoring app %s", bundleID)
+		return fmt.Errorf("%s: %w", out, err)
 	}
 	return nil
 }

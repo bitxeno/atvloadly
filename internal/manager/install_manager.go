@@ -493,15 +493,6 @@ func (t *InstallManager) OutputLog() string {
 	return t.outputStdout.String()
 }
 
-// RunActivate runs `plumesign app activate` for a deactivated app, streaming
-// its output into the captured log so a certificate-limit stop is classified
-// the same way a refresh is. The caller inspects NeedsCertificateReset and
-// IsAccountInvalid to tell those apart from other failures.
-func (t *InstallManager) RunActivate(ctx context.Context, dev *model.Device, bundleID, packagePath, account, revokeSerial string) error {
-	t.outputStdout.Reset()
-	return ActivateApp(ctx, dev, bundleID, packagePath, account, revokeSerial, t.outputStdout)
-}
-
 func (t *InstallManager) WriteLog(msg string) {
 	_, _ = t.outputStdout.Write([]byte(msg))
 }

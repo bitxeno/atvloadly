@@ -92,7 +92,11 @@
             },
             "deactivate_confirm": {
                 "title": "停用 {{name}}？",
-                "warning": "该应用将无法在设备上打开，直到你重新激活它。应用及其数据仍保留在设备上。"
+                "warning": "请先关闭设备上的该应用，否则无法备份其数据。该应用随后将从设备上移除以释放签名槽位，数据会先备份并在重新激活时恢复。"
+            },
+            "swap_confirm": {
+                "title": "通过停用 {{victim}} 来激活 {{name}}？",
+                "warning": "请确认 {{victim}} 已在设备上关闭，否则无法备份其数据。它随后将被备份并移除以释放签名槽位，好让 {{name}} 能安装进来。你之后可以重新激活 {{victim}}，其数据会被恢复。"
             }
         },
         "toast": {
@@ -101,6 +105,8 @@
             "reinstall_app_started": "已开始重新安装 {{name}}",
             "deactivate_started": "已开始停用 {{name}}",
             "activate_started": "已开始激活 {{name}}",
+            "deactivate_failed": "停用失败，请查看日志了解详情。",
+            "activate_failed": "激活失败，请查看日志了解详情。",
             "update_started": "已开始将 {{name}} 更新到 {{version}}",
             "updates_available": "可用更新：{{count}}",
             "check_errors": "无法检查的来源：{{count}}",

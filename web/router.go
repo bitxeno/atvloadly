@@ -898,14 +898,41 @@ func route(fi *fiber.App) {
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))
 	})
 
-	// /apps/capabilities reports whether the installed plumesign can deactivate
-	// and activate an app, so the home page hides the buttons on an older
-	// engine instead of failing when they are clicked.
+	// /apps/capabilities reports whether the installed plumesign can back up,
+	// uninstall and restore an app, so the home page hides the swap buttons on
+	// an older engine instead of failing when they are clicked.
 	api.Get("/apps/capabilities", func(c *fiber.Ctx) error {
-		supported := manager.AppStateSupported()
+		supported := manager.AppSwapSupported()
 		return c.Status(http.StatusOK).JSON(apiSuccess(map[string]bool{
 			"deactivate": supported,
 			"activate":   supported,
+		}))
+	})
+
+	// /apps/:id/swap-victim previews whether activating this app requires
+	// swapping another app out to fit the free 3-app limit, and names that
+	// app so the home page can confirm it with the user before anything runs.
+	api.Get("/apps/:id/swap-victim", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		t, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if t.IsExternalSigning() {
+			return c.Status(http.StatusOK).JSON(apiError("an external-certificate app cannot be activated"))
+		}
+		victim, err := task.SwapVictimPreview(*t)
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if victim == nil {
+			return c.Status(http.StatusOK).JSON(apiSuccess(nil))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(map[string]any{
+			"id":            victim.ID,
+			"ipa_name":      victim.DisplayName(),
+			"bundle_id":     victim.BundleIdentifier,
+			"refreshed_date": victim.RefreshedDate,
 		}))
 	})
 
@@ -945,9 +972,12 @@ func route(fi *fiber.App) {
 
 		// An activation may stop at the account's certificate limit; the home
 		// page retries with one certificate serial the user picked, the same
-		// one-shot authorization a refresh sends.
+		// one-shot authorization a refresh sends. swap_victim_id pins the app
+		// the user confirmed swapping out to free a slot; zero lets the worker
+		// pick the stalest one.
 		var req struct {
 			RevokeCertificateSerial string `json:"revoke_certificate_serial"`
+			SwapVictimID            uint   `json:"swap_victim_id"`
 		}
 		if len(c.Body()) > 0 {
 			if err := c.BodyParser(&req); err != nil {
@@ -958,7 +988,7 @@ func route(fi *fiber.App) {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		}
 
-		if task.ActivateApp(*t, req.RevokeCertificateSerial) == 0 {
+		if task.ActivateApp(*t, req.RevokeCertificateSerial, req.SwapVictimID) == 0 {
 			return c.Status(http.StatusOK).JSON(apiError("app is already being operated on"))
 		}
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))

@@ -17,7 +17,7 @@
 </template>
 
 <script>
-// DeactivateAppDialog confirms removing an app's provisioning profiles. It only
+// DeactivateAppDialog confirms backing up and uninstalling an app. It only
 // collects the choice; the caller runs the deactivation after confirm, so the
 // user reads what deactivation does before anything happens.
 export default {

@@ -92,7 +92,11 @@
             },
             "deactivate_confirm": {
                 "title": "Désactiver {{name}} ?",
-                "warning": "L'app ne s'ouvrira plus sur l'appareil tant que vous ne la réactiverez pas. L'app et ses données restent sur l'appareil."
+                "warning": "Fermez d'abord l'app sur l'appareil, sinon ses données ne pourront pas être sauvegardées. L'app sera ensuite retirée pour libérer un emplacement de signature ; ses données sont sauvegardées et restaurées lors de la réactivation."
+            },
+            "swap_confirm": {
+                "title": "Activer {{name}} en désactivant {{victim}} ?",
+                "warning": "Assurez-vous que {{victim}} est fermée sur l'appareil, sinon ses données ne pourront pas être sauvegardées. Elle sera ensuite sauvegardée et retirée pour libérer un emplacement de signature, afin que {{name}} puisse être installée. Vous pourrez la réactiver plus tard ; ses données seront restaurées."
             }
         },
         "toast": {
@@ -101,6 +105,8 @@
             "reinstall_app_started": "Réinstallation de {{name}} démarrée",
             "deactivate_started": "Désactivation de {{name}} démarrée",
             "activate_started": "Activation de {{name}} démarrée",
+            "deactivate_failed": "La désactivation a échoué. Consultez le journal pour plus de détails.",
+            "activate_failed": "L'activation a échoué. Consultez le journal pour plus de détails.",
             "update_started": "Mise à jour de {{name}} vers {{version}} démarrée",
             "updates_available": "Mises à jour disponibles : {{count}}",
             "check_errors": "Sources qui n'ont pas pu être vérifiées : {{count}}",

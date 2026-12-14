@@ -353,6 +353,13 @@ export default {
     });
   },
 
+  getSwapVictim: (id) => {
+    return request({
+      url: `/api/apps/${id}/swap-victim`,
+      method: "get",
+    });
+  },
+
   previewSource: (params) => {
     return request({
       url: "/api/sources/preview",

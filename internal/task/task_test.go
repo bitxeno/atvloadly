@@ -332,7 +332,7 @@ func TestDeactivateAppQueues(t *testing.T) {
 	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
 	v.ID = 12
 
-	n := tk.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "")
+	n := tk.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "", 0)
 	if n != 1 {
 		t.Fatalf("queued %d deactivate items, want 1", n)
 	}
@@ -348,13 +348,14 @@ func TestDeactivateAppQueues(t *testing.T) {
 	}
 }
 
-// Activating an app carries the optional certificate serial through the queue.
+// Activating an app carries the optional certificate serial and the pinned
+// swap victim through the queue.
 func TestActivateAppQueuesWithRevokeSerial(t *testing.T) {
 	tk := new()
 	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
 	v.ID = 13
 
-	n := tk.startAppStateApps([]model.InstalledApp{v}, OpActivate, "AB12cd34")
+	n := tk.startAppStateApps([]model.InstalledApp{v}, OpActivate, "AB12cd34", 42)
 	if n != 1 {
 		t.Fatalf("queued %d activate items, want 1", n)
 	}
@@ -364,6 +365,9 @@ func TestActivateAppQueuesWithRevokeSerial(t *testing.T) {
 	}
 	if item.RevokeCertificateSerial != "AB12cd34" {
 		t.Fatalf("revoke serial = %q, want AB12cd34", item.RevokeCertificateSerial)
+	}
+	if item.SwapVictimID != 42 {
+		t.Fatalf("swap victim ID = %d, want 42", item.SwapVictimID)
 	}
 }
 

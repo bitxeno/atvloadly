@@ -92,7 +92,11 @@
       },
       "deactivate_confirm": {
           "title": "Inaktivera {{name}}?",
-          "warning": "Appen går inte längre att öppna på enheten förrän du aktiverar den igen. Appen och dess data finns kvar på enheten."
+          "warning": "Stäng appen på enheten först, annars kan dess data inte säkerhetskopieras. Appen tas sedan bort för att frigöra en signeringsplats; dess data säkerhetskopieras och återställs när du aktiverar den igen."
+      },
+      "swap_confirm": {
+          "title": "Aktivera {{name}} genom att inaktivera {{victim}}?",
+          "warning": "Se till att {{victim}} är stängd på enheten först, annars kan dess data inte säkerhetskopieras. Den säkerhetskopieras sedan och tas bort för att frigöra en signeringsplats så att {{name}} kan installeras. Du kan aktivera den igen senare; dess data återställs då."
       }
     },
     "toast": {
@@ -101,6 +105,8 @@
       "reinstall_app_started": "Ominstallation av {{name}} har startat",
       "deactivate_started": "Inaktivering av {{name}} har startat",
       "activate_started": "Aktivering av {{name}} har startat",
+      "deactivate_failed": "Inaktiveringen misslyckades. Se loggen för detaljer.",
+      "activate_failed": "Aktiveringen misslyckades. Se loggen för detaljer.",
       "update_started": "Uppdatering av {{name}} till {{version}} har startat",
       "updates_available": "Nya versioner tillgängliga: {{count}}",
       "check_errors": "Källor som inte kunde kontrolleras: {{count}}",

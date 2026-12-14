@@ -57,12 +57,17 @@ type TaskItem struct {
 	// RevokeCertificateSerial authorizes revoking one certificate when an
 	// activation hits the account's signing-certificate limit.
 	RevokeCertificateSerial string
+	// SwapVictimID is the installed app to back up and uninstall first so the
+	// activation fits the free Apple ID 3-app limit. Zero means the target app
+	// is activated without freeing a slot, or the slot selection happens on
+	// the worker when the request did not pin a victim.
+	SwapVictimID uint
 }
 
 // ItemOperation is the kind of work a queued item performs. A full reinstall
 // uses OpReinstall so the stored IPA is signed and installed from scratch
-// rather than refreshed; the app-state operations remove or reinstall the
-// provisioning profiles of an already installed app.
+// rather than refreshed; the app-state operations back up and uninstall an
+// installed app, or reinstall one and restore its backup.
 type ItemOperation int
 
 const (
@@ -70,11 +75,15 @@ const (
 	OpInstall ItemOperation = iota
 	// OpReinstall signs and installs the stored IPA from scratch.
 	OpReinstall
-	// OpDeactivate removes the app's provisioning profiles to free a slot.
+	// OpDeactivate backs up and uninstalls an installed app to free a slot.
 	OpDeactivate
-	// OpActivate re-signs and reinstalls the app's profiles.
+	// OpActivate installs a deactivated app again and restores its backup.
 	OpActivate
 )
+
+// freeAppSlotLimit is how many apps a free Apple ID can have installed on one
+// device at the same time. Activating beyond it swaps one app out first.
+const freeAppSlotLimit = 3
 
 // installOperationKey identifies one queued installation. Installed apps have
 // a database ID, while new apps have ID zero until the installation succeeds.
@@ -280,16 +289,17 @@ func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstal
 	if reinstall {
 		op = OpReinstall
 	}
-	return t.enqueueOps(apps, notify, op, "")
+	return t.enqueueOps(apps, notify, op, "", 0)
 }
 
 // startAppStateApps queues deactivate/activate operations (one app each) and
-// returns how many were queued. revokeSerial is used by OpActivate only.
-func (t *Task) startAppStateApps(apps []model.InstalledApp, op ItemOperation, revokeSerial string) int {
-	return t.enqueueOps(apps, false, op, revokeSerial)
+// returns how many were queued. revokeSerial and swapVictimID are used by
+// OpActivate only.
+func (t *Task) startAppStateApps(apps []model.InstalledApp, op ItemOperation, revokeSerial string, swapVictimID uint) int {
+	return t.enqueueOps(apps, false, op, revokeSerial, swapVictimID)
 }
 
-func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperation, revokeSerial string) int {
+func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperation, revokeSerial string, swapVictimID uint) int {
 	if len(apps) == 0 {
 		return 0
 	}
@@ -303,7 +313,7 @@ func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperati
 	invalidAccounts := make(map[string]bool)
 	queued := 0
 	for _, v := range apps {
-		if t.startInstallAppInternal(v, notify, batchID, op, revokeSerial, invalidAccounts) {
+		if t.startInstallAppInternal(v, notify, batchID, op, revokeSerial, swapVictimID, invalidAccounts) {
 			queued++
 		}
 	}
@@ -329,13 +339,13 @@ func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperati
 	return queued
 }
 
-func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, op ItemOperation, revokeSerial string, invalidAccounts map[string]bool) bool {
+func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, op ItemOperation, revokeSerial string, swapVictimID uint, invalidAccounts map[string]bool) bool {
 	key := installKey(v)
 	if _, loaded := t.InstallingApps.LoadOrStore(key, v); loaded {
 		return false
 	}
 	select {
-	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Operation: op, RevokeCertificateSerial: revokeSerial, invalidAccounts: invalidAccounts}:
+	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Operation: op, RevokeCertificateSerial: revokeSerial, SwapVictimID: swapVictimID, invalidAccounts: invalidAccounts}:
 		if op == OpInstall || op == OpReinstall {
 			// The queued upload waits in the upload temp directory until its
 			// turn; mark it so the stale-file sweep keeps it until the task
@@ -530,66 +540,105 @@ func installedBundleIDOf(v model.InstalledApp) string {
 	}
 }
 
-// tryDeactivateApp removes the provisioning profiles of an installed app so its
-// Apple ID frees the signing slot. The app and its data stay on the device but
-// it cannot open until it is activated again; the record is flagged so
-// automatic refresh/update leaves it alone.
+// tryDeactivateApp backs up the app's data container and uninstalls it so its
+// Apple ID frees the signing slot. The backup stays on the host and is
+// restored when the app is activated again; the record is flagged so automatic
+// refresh/update leaves it alone.
 func (t *Task) tryDeactivateApp(item TaskItem) {
 	v := item.App
-	err := t.runDeactivate(v)
+	backupAt, err := t.runDeactivate(v)
 	if err != nil {
 		log.Err(err).Msgf("Deactivating app failed: %s", v.IpaName)
+		if setErr := service.SetAppOperationError(v.ID, err.Error()); setErr != nil {
+			log.Err(setErr).Msgf("Save deactivate error failed: %s", v.IpaName)
+		}
 		t.trackBatchProgress(item, false, err)
 		return
 	}
-	if err := service.UpdateAppDeactivated(v.ID, true); err != nil {
+	if err := service.UpdateAppDeactivated(v.ID, true, &backupAt); err != nil {
 		log.Err(err).Msgf("Save deactivated state failed: %s", v.IpaName)
 	}
 	t.trackBatchProgress(item, true, nil)
 }
 
-func (t *Task) runDeactivate(v model.InstalledApp) error {
+// runDeactivate backs up the data container, then uninstalls the app. The
+// backup runs first: if it fails the app stays installed rather than losing
+// its data. The returned time is when the backup completed.
+func (t *Task) runDeactivate(v model.InstalledApp) (time.Time, error) {
 	if v.ID == 0 || v.UDID == "" {
-		return fmt.Errorf("app is not installed, nothing to deactivate")
+		return time.Time{}, fmt.Errorf("app is not installed, nothing to deactivate")
 	}
-	if !manager.AppStateSupported() {
-		return fmt.Errorf("plumesign does not support app deactivate/activate")
+	if !manager.AppSwapSupported() {
+		return time.Time{}, fmt.Errorf("plumesign does not support backing up and uninstalling apps")
 	}
 	bundleID := installedBundleIDOf(v)
 	if bundleID == "" {
-		return fmt.Errorf("app has no bundle identifier")
+		return time.Time{}, fmt.Errorf("app has no bundle identifier")
 	}
 	dev, found := manager.GetDeviceByUDID(v.UDID)
 	if !found || dev == nil {
-		return fmt.Errorf("device not found for UDID: %s", v.UDID)
+		return time.Time{}, fmt.Errorf("device not found for UDID: %s", v.UDID)
 	}
 	if err := manager.PrepareManualDevice(context.Background(), dev); err != nil {
-		return err
+		return time.Time{}, err
 	}
-	// Protect every other app installed on the same device from having its
-	// provisioning profiles removed: a profile may be shared between apps.
-	protect := []string{}
-	if apps, err := service.GetEnableAppListByUDID(v.UDID); err == nil {
-		for _, other := range apps {
-			if other.ID == v.ID || other.IsExternalSigning() {
-				continue
-			}
-			if id := installedBundleIDOf(other); id != "" {
-				protect = append(protect, id)
-			}
-		}
+	if err := manager.BackupApp(context.Background(), dev, bundleID, manager.AppBackupDir(v.IpaPath)); err != nil {
+		return time.Time{}, fmt.Errorf("backup failed, app kept installed (close the app on the device first, then retry): %w", err)
 	}
-	return manager.DeactivateApp(context.Background(), dev, bundleID, protect)
+	backupAt := time.Now()
+	if err := manager.UninstallApp(context.Background(), dev, bundleID); err != nil {
+		return time.Time{}, fmt.Errorf("uninstall failed after backup (data is saved on the host): %w", err)
+	}
+	return backupAt, nil
 }
 
-// tryActivateApp signs the stored local package again and reinstalls its
-// provisioning profiles, re-activating a deactivated app. It never downloads:
-// the record's IpaPath is the local app.ipa saved at install time.
+// swapVictimFor picks the installed app to swap out so activating target fits
+// the free Apple ID slot limit. extraInstalled is how many of the target
+// account's apps are already queued ahead of this activation: they occupy
+// slots too, but only their target counts once it installs. It returns nil
+// when the account still has a free slot.
+func swapVictimFor(target model.InstalledApp, extraInstalled int) (*model.InstalledApp, error) {
+	candidates, err := service.GetSwapCandidates(target.UDID, target.Account)
+	if err != nil {
+		return nil, err
+	}
+	active := 0
+	for _, c := range candidates {
+		if c.ID == target.ID {
+			continue
+		}
+		active++
+	}
+	// The target itself is deactivated, so it holds no slot yet; the extra
+	// queued installs ahead of it will.
+	if active+extraInstalled < freeAppSlotLimit {
+		return nil, nil
+	}
+	// Candidates come oldest refresh first, so the first one that is not the
+	// target is the stalest. Never swap out an app that is mid-install.
+	for i := range candidates {
+		c := candidates[i]
+		if c.ID == target.ID || instance.isInstalling(c.ID) {
+			continue
+		}
+		return &c, nil
+	}
+	return nil, fmt.Errorf("no inactive app available to free a signing slot for %s", target.DisplayName())
+}
+
+// tryActivateApp re-installs a deactivated app. When the account is at the
+// free 3-app limit it first backs up and uninstalls the stalest other app to
+// free a slot, then signs and installs this app's stored package and restores
+// its backup. It never downloads: the record's IpaPath is the local app.ipa
+// saved at install time.
 func (t *Task) tryActivateApp(item TaskItem) {
 	v := item.App
-	result, err := t.runActivate(v, item.RevokeCertificateSerial)
+	result, err := t.runActivate(item)
 	if err != nil {
 		log.Err(err).Msgf("Activating app failed: %s", v.IpaName)
+		if setErr := service.SetAppOperationError(v.ID, err.Error()); setErr != nil {
+			log.Err(setErr).Msgf("Save activate error failed: %s", v.IpaName)
+		}
 		t.handleInstallFailure(item, v, err)
 		return
 	}
@@ -604,21 +653,27 @@ func (t *Task) tryActivateApp(item TaskItem) {
 	if err := service.UpdateAppRefreshResult(v); err != nil {
 		log.Err(err).Msgf("Update app refresh result failed: %s", v.IpaName)
 	}
-	if err := service.UpdateAppDeactivated(v.ID, false); err != nil {
+	if err := service.UpdateAppDeactivated(v.ID, false, nil); err != nil {
 		log.Err(err).Msgf("Clear deactivated state failed: %s", v.IpaName)
 	}
 	t.trackBatchProgress(item, true, nil)
 }
 
-func (t *Task) runActivate(v model.InstalledApp, revokeSerial string) (*installResult, error) {
+// runActivate performs the activation for item: free a slot if the account is
+// full (swapping out the victim the request pinned, or the stalest installed
+// app when none was pinned), sign and install the stored package, then restore
+// the data backup. A failed restore does not undo the install: the app opens
+// with fresh data and the backup stays on the host for a manual retry.
+func (t *Task) runActivate(item TaskItem) (*installResult, error) {
+	v := item.App
 	if v.ID == 0 || v.UDID == "" {
 		return nil, fmt.Errorf("app is not installed, nothing to activate")
 	}
 	if v.IsExternalSigning() {
 		return nil, fmt.Errorf("activating an external-certificate app is not supported")
 	}
-	if !manager.AppStateSupported() {
-		return nil, fmt.Errorf("plumesign does not support app deactivate/activate")
+	if !manager.AppSwapSupported() {
+		return nil, fmt.Errorf("plumesign does not support backing up and uninstalling apps")
 	}
 	if v.IpaPath == "" {
 		return nil, fmt.Errorf("app has no stored package to re-sign")
@@ -638,26 +693,87 @@ func (t *Task) runActivate(v model.InstalledApp, revokeSerial string) (*installR
 		return nil, err
 	}
 
-	// Capture and classify the engine output so a certificate-limit stop maps
-	// to the same one-shot revocation flow a refresh uses.
-	installMgr := manager.NewInstallManager()
-	defer installMgr.Close()
-	if err := installMgr.RunActivate(context.Background(), dev, bundleID, v.IpaPath, v.Account, revokeSerial); err != nil {
-		if installMgr.NeedsCertificateReset() {
-			return nil, fmt.Errorf("%s %w", installMgr.ErrorLog(), manager.ErrCertificateResetRequired)
+	// Free a slot when the account already holds the free limit. The request
+	// pins the victim it previewed to the user; without a pin the stalest app
+	// is chosen here, and a pinned victim that is no longer installed is
+	// skipped because the slot is already free.
+	victim, err := t.swapVictim(item)
+	if err != nil {
+		return nil, err
+	}
+	if victim != nil {
+		log.Infof("Activating %s frees its slot by deactivating %s", v.DisplayName(), victim.DisplayName())
+		swappedOut := *victim
+		if _, err := t.runDeactivate(swappedOut); err != nil {
+			return nil, fmt.Errorf("freeing a signing slot by deactivating %s failed: %w", victim.DisplayName(), err)
 		}
-		if installMgr.IsAccountInvalid() {
-			return nil, fmt.Errorf("%s %w", installMgr.ErrorLog(), manager.ErrAccountInvalid)
+		if err := service.UpdateAppDeactivated(victim.ID, true, ptrTime(time.Now())); err != nil {
+			log.Err(err).Msgf("Save deactivated state failed: %s", victim.DisplayName())
 		}
-		return nil, fmt.Errorf("%s %s", installMgr.ErrorLog(), err.Error())
 	}
 
-	expirationDate := time.Now().AddDate(0, 0, 7)
-	if installMgr.ProvisioningProfile != nil {
-		expirationDate = installMgr.ProvisioningProfile.ExpirationDate.Local()
+	// Sign and install the stored package, with the same certificate-limit
+	// and account classification as a refresh.
+	target := v
+	target.RevokeCertificateSerial = item.RevokeCertificateSerial
+	invalidAccounts := make(map[string]bool)
+	installMgr := manager.NewInstallManager()
+	defer installMgr.Close()
+	result, err := t.runInternal(target, false, installMgr, invalidAccounts)
+	if err != nil {
+		return nil, err
 	}
-	return &installResult{ExpirationDate: expirationDate}, nil
+
+	// Restore the data backup into the freshly installed app. A failure here
+	// leaves the app installed with fresh data; the record still counts as
+	// activated and the backup remains for a retry.
+	if v.BackupAt != nil {
+		if err := manager.RestoreApp(context.Background(), dev, bundleID, manager.AppBackupDir(v.IpaPath)); err != nil {
+			log.Err(err).Msgf("Restoring backup after activating %s failed; the app is installed with fresh data", v.DisplayName())
+		}
+	}
+	return result, nil
 }
+
+// swapVictim resolves which installed app to swap out for this activation, if
+// any. A pinned victim is re-read from the database: it is used only while it
+// is still installed, active and on the same device and account, so a stale
+// preview never uninstalls the wrong app. Without a pin the stalest active app
+// is chosen, and the slot limit accounts for installs already queued ahead.
+func (t *Task) swapVictim(item TaskItem) (*model.InstalledApp, error) {
+	target := item.App
+	if item.SwapVictimID != 0 {
+		pinned, err := service.GetApp(item.SwapVictimID)
+		if err != nil {
+			return nil, nil
+		}
+		if pinned.UDID != target.UDID || pinned.Account != target.Account || pinned.Deactivated || pinned.IsExternalSigning() {
+			return nil, nil
+		}
+		return pinned, nil
+	}
+	return swapVictimFor(target, t.queuedSlotExtras(target))
+}
+
+// queuedSlotExtras counts Apple ID installs for the same account and device
+// that are queued or running ahead of this activation: each will occupy a slot
+// by the time this activation installs its app.
+func (t *Task) queuedSlotExtras(target model.InstalledApp) int {
+	extra := 0
+	instance.InstallingApps.Range(func(key, value any) bool {
+		app, ok := value.(model.InstalledApp)
+		if !ok || app.ID == target.ID || app.ID == 0 {
+			return true
+		}
+		if app.UDID == target.UDID && app.Account == target.Account && !app.IsExternalSigning() && !app.Deactivated {
+			extra++
+		}
+		return true
+	})
+	return extra
+}
+
+func ptrTime(t time.Time) *time.Time { return &t }
 
 func (t *Task) resolveIPA(v model.InstalledApp) (*model.InstalledApp, error) {
 	remote := ipa.IsRemoteURL(v.IpaPath)
@@ -1018,17 +1134,28 @@ func ReinstallApp(v model.InstalledApp) {
 	instance.startInstallApps([]model.InstalledApp{v}, true, true)
 }
 
-// DeactivateApp queues removal of the app's provisioning profiles so its Apple
-// ID frees the signing slot. The app and its data stay on the device.
+// DeactivateApp queues backing up the app's data container and uninstalling
+// it, so its Apple ID frees the signing slot. The backup is restored when the
+// app is activated again.
 func DeactivateApp(v model.InstalledApp) int {
-	return instance.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "")
+	return instance.startAppStateApps([]model.InstalledApp{v}, OpDeactivate, "", 0)
 }
 
-// ActivateApp queues re-signing the app's stored package and reinstalling its
-// provisioning profiles. revokeSerial authorizes revoking one certificate when
-// the account is at its signing-certificate limit.
-func ActivateApp(v model.InstalledApp, revokeSerial string) int {
-	return instance.startAppStateApps([]model.InstalledApp{v}, OpActivate, revokeSerial)
+// SwapVictimPreview reports the installed app that would be swapped out to
+// activate target by freeing a signing slot, or nil when the account still
+// has a free slot. It is the read-only preview behind the activation
+// confirmation dialog; the worker re-resolves the victim at run time.
+func SwapVictimPreview(target model.InstalledApp) (*model.InstalledApp, error) {
+	return swapVictimFor(target, instance.queuedSlotExtras(target))
+}
+
+// ActivateApp queues installing the app's stored package again and restoring
+// its data backup. revokeSerial authorizes revoking one certificate when the
+// account is at its signing-certificate limit. swapVictimID, when non-zero,
+// pins the installed app to swap out first when the account is at the free
+// 3-app limit; zero lets the worker pick the stalest one.
+func ActivateApp(v model.InstalledApp, revokeSerial string, swapVictimID uint) int {
+	return instance.startAppStateApps([]model.InstalledApp{v}, OpActivate, revokeSerial, swapVictimID)
 }
 
 // StartInstallApps queues apps for installation and returns how many were queued.
