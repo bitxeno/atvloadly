@@ -415,6 +415,33 @@ func TestCustomIconUpload(t *testing.T) {
 	}
 }
 
+// A non-multipart upload request gets a 400 instead of a panic.
+func TestUploadRejectsNonMultipartRequest(t *testing.T) {
+	server, _ := newTestServer(t)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/upload", bytes.NewBufferString(`{"files":[]}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := server.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
+	}
+	var result struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != -1 || result.Msg == "" {
+		t.Fatalf("result = %+v, want an error code and message", result)
+	}
+}
+
 // A non-image upload is refused with a stable signing code and stores nothing.
 func TestCustomIconUploadRejectsNonImage(t *testing.T) {
 	server, dataDir := newTestServer(t)
