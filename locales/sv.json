@@ -96,7 +96,7 @@
       },
       "swap_confirm": {
           "title": "Aktivera {{name}} genom att inaktivera {{victim}}?",
-          "warning": "Se till att {{victim}} är stängd på enheten först, annars kan dess data inte säkerhetskopieras. Den säkerhetskopieras sedan och tas bort för att frigöra en signeringsplats så att {{name}} kan installeras. Du kan aktivera den igen senare; dess data återställs då."
+          "warning": "Se till att {{victim}} är stängd på enheten först, annars kan dess data inte säkerhetskopieras. Den säkerhetskopieras sedan och tas bort för att frigöra en signeringsplats så att {{name}} kan installeras. Du kan aktivera {{victim}} igen senare; dess data återställs då."
       }
     },
     "toast": {

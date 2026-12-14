@@ -96,7 +96,7 @@
             },
             "swap_confirm": {
                 "title": "Activer {{name}} en désactivant {{victim}} ?",
-                "warning": "Assurez-vous que {{victim}} est fermée sur l'appareil, sinon ses données ne pourront pas être sauvegardées. Elle sera ensuite sauvegardée et retirée pour libérer un emplacement de signature, afin que {{name}} puisse être installée. Vous pourrez la réactiver plus tard ; ses données seront restaurées."
+                "warning": "Assurez-vous que {{victim}} est fermée sur l'appareil, sinon ses données ne pourront pas être sauvegardées. Elle sera ensuite sauvegardée et retirée pour libérer un emplacement de signature, afin que {{name}} puisse être installée. Vous pourrez réactiver {{victim}} plus tard ; ses données seront restaurées."
             }
         },
         "toast": {

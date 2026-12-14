@@ -96,7 +96,7 @@
       },
       "swap_confirm": {
           "title": "Aktivirati {{name}} deaktiviranjem {{victim}}?",
-          "warning": "Proverite da li je {{victim}} zatvorena na uređaju, inače se njeni podaci ne mogu rezervisati. Zatim će biti rezervisana i uklonjena kako bi se oslobodio slot za potpisivanje, da bi se {{name}} mogla instalirati. Moći ćete je kasnije ponovo aktivirati; njeni podaci će biti vraćeni."
+          "warning": "Proverite da li je {{victim}} zatvorena na uređaju, inače se njeni podaci ne mogu rezervisati. Zatim će biti rezervisana i uklonjena kako bi se oslobodio slot za potpisivanje, da bi se {{name}} mogla instalirati. Moći ćete kasnije ponovo aktivirati {{victim}}; njeni podaci će biti vraćeni."
       }
     },
     "toast": {

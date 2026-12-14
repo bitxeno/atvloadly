@@ -96,7 +96,7 @@
             },
             "swap_confirm": {
                 "title": "Attivare {{name}} disattivando {{victim}}?",
-                "warning": "Assicurati che {{victim}} sia chiusa sul dispositivo, altrimenti i suoi dati non possono essere salvati. Verrà poi salvata e rimossa per liberare uno slot di firma, così {{name}} potrà essere installata. Potrai riattivarla in seguito; i suoi dati verranno ripristinati."
+                "warning": "Assicurati che {{victim}} sia chiusa sul dispositivo, altrimenti i suoi dati non possono essere salvati. Verrà poi salvata e rimossa per liberare uno slot di firma, così {{name}} potrà essere installata. Potrai riattivare {{victim}} in seguito; i suoi dati verranno ripristinati."
             }
         },
         "toast": {
