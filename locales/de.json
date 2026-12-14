@@ -323,7 +323,7 @@
             },
             "custom_name": {
                 "label": "App-Name:",
-                "placeholder": "Leer lassen, um den Namen der App beizubehalten",
+                "placeholder": "Lass das Feld leer, um den Namen der App beizubehalten",
                 "tips": "Benennt die App auf dem Home-Bildschirm um. Die Bundle-ID bleibt unverändert, daher wird die App beim Auffrischen weiterhin ersetzt."
             },
             "custom_icon": {
@@ -358,9 +358,9 @@
             },
             "custom_identifier": {
                 "label": "Benutzerdefinierte Bundle-ID:",
-                "placeholder": "Leer lassen, um die Bundle-ID der IPA beizubehalten",
-                "tips": "Installiert die App unter einer zweiten Bundle-ID, wofür eine weitere App-ID registriert wird: Die App erscheint dann neben der ursprünglichen. Leer lassen, um die IDs der IPA beizubehalten.",
-                "tips_external": "Installiert die App unter einer zweiten Bundle-ID neben der ursprünglichen. Die IDs der App-Erweiterungen werden entsprechend angepasst. Leer lassen, um die IDs der IPA beizubehalten.",
+                "placeholder": "Lass das Feld leer, um die Bundle-ID der IPA beizubehalten",
+                "tips": "Installiert die App unter einer zweiten Bundle-ID, wofür eine weitere App-ID registriert wird: Die App erscheint dann neben der ursprünglichen. Lass das Feld leer, um die IDs der IPA beizubehalten.",
+                "tips_external": "Installiert die App unter einer zweiten Bundle-ID neben der ursprünglichen. Die IDs der App-Erweiterungen werden entsprechend angepasst. Lass das Feld leer, um die IDs der IPA beizubehalten.",
                 "invalid": "Die benutzerdefinierte Bundle-ID ist ungültig: Verwende nur Buchstaben, Ziffern, Bindestriche und Punkte."
             },
             "allow_missing_entitlements": {
@@ -436,7 +436,7 @@
                 "method": "HTTP-Methode",
                 "content_type": "Content-Type",
                 "header": "HTTP-Header",
-                "header_placeholder": "Mehrere Header mit Semikolon trennen, z. B.: Authorization: Bearer token; X-Custom: value",
+                "header_placeholder": "Trenne mehrere Header mit Semikolon, z. B.: Authorization: Bearer token; X-Custom: value",
                 "body": "Request-Body",
                 "body_placeholder": "Unterstützt die Vorlagenvariablen {{title}} und {{message}}\nBeispiel: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
@@ -508,7 +508,7 @@
                 "label": "Quelle hinzufügen"
             },
             "tips": "Gespeicherte Quellen können auf der Installationsseite im Modus „Quelle“ durchsucht werden.",
-            "delete_confirm": "{{name}} aus den gespeicherten Quellen entfernen? Apps, die diese Quelle überwachen, sind davon nicht betroffen.",
+            "delete_confirm": "Möchtest du {{name}} aus den gespeicherten Quellen entfernen? Apps, die diese Quelle überwachen, sind davon nicht betroffen.",
             "button": {
                 "add": "Hinzufügen",
                 "delete": "Entfernen",
@@ -543,7 +543,7 @@
             "update_coreadi_confirm": "Möchtest du die CoreADI-Bibliotheken wirklich aktualisieren?",
             "anisette_server": "Anisette-Server",
             "anisette_server_default_tag": "Standard",
-            "anisette_server_tips": "Leer lassen, um den Standardserver zu verwenden. Wenn Anfragen nach dem Wechsel des Servers weiterhin fehlschlagen, setze die Anisette-Daten des Accounts zurück oder lösche sie.",
+            "anisette_server_tips": "Lass das Feld leer, um den Standardserver zu verwenden. Wenn Anfragen nach dem Wechsel des Servers weiterhin fehlschlagen, setze die Anisette-Daten des Accounts zurück oder lösche sie.",
             "debug_mode": {
                 "label": "Debug-Modus",
                 "tips": "Wenn aktiviert, laufen Installationsbefehle mit der Umgebungsvariable RUST_LOG=debug und die Protokollstufe wird auf debug gesetzt."
@@ -607,7 +607,7 @@
         "nickname": {
             "title": "Spitzname des Accounts",
             "placeholder": "z. B. Apple TV, iPhone 1",
-            "hint": "Wird überall, wo dieser Account aufgeführt ist, zusammen mit der E-Mail angezeigt. Leer lassen, um ihn zu entfernen.",
+            "hint": "Wird überall, wo dieser Account aufgeführt ist, zusammen mit der E-Mail angezeigt. Lass das Feld leer, um ihn zu entfernen.",
             "save": "Speichern",
             "toast": {
                 "saved": "Spitzname gespeichert",
@@ -626,7 +626,7 @@
         "checked_at": "Zuletzt geprüft",
         "never": "Nie",
         "already_installed": "Die installierte Version ist bereits {{version}}",
-        "untrack_confirm": "Überwachung der Updates für {{name}} beenden?",
+        "untrack_confirm": "Möchtest du die Überwachung der Updates für {{name}} beenden?",
         "button": {
             "untrack": "Überwachung beenden",
             "save": "Speichern",
@@ -661,7 +661,7 @@
         },
         "delete": {
             "title": "App-ID löschen",
-            "confirm": "Diese App-ID löschen? Das kann nicht rückgängig gemacht werden. Eine App, die sie noch benötigt, registriert bei ihrer nächsten Installation eine neue.",
+            "confirm": "Möchtest du diese App-ID löschen? Das kann nicht rückgängig gemacht werden. Eine App, die sie noch benötigt, registriert bei ihrer nächsten Installation eine neue.",
             "note": "Hinweis: Das Löschen einer App-ID hilft nur bei einem kostenpflichtigen Apple-Developer-Account, wo der Platz sofort frei wird. Ein kostenloser Account (Personal Team) hält die App-ID reserviert, bis sie nach 7 Tagen abläuft; Löschen gibt dort also keinen Platz frei.",
             "cancel": "Abbrechen",
             "button": "Löschen"
@@ -685,11 +685,11 @@
         },
         "import_form": {
             "password_label": "Zertifikatspasswort",
-            "password_placeholder": "P12-Passwort eingeben (optional)"
+            "password_placeholder": "Gib das P12-Passwort ein (optional)"
         },
         "export_form": {
             "password_label": "P12-Passwort",
-            "password_placeholder": "P12-Passwort eingeben"
+            "password_placeholder": "Gib das P12-Passwort ein"
         },
         "table": {
             "header": {
@@ -847,10 +847,10 @@
         "import_modal": {
             "title": "Signaturidentität importieren",
             "name_label": "Name (optional)",
-            "name_placeholder": "Standardmäßig der Name des Zertifikats",
+            "name_placeholder": "Ohne Angabe wird der Name des Zertifikats verwendet",
             "p12_label": "Zertifikat (.p12)",
             "password_label": "P12-Passwort",
-            "password_placeholder": "Leer lassen, wenn die P12 kein Passwort hat",
+            "password_placeholder": "Lass das Feld leer, wenn die P12 kein Passwort hat",
             "password_tips": "Das Passwort wird nur beim Import zum Entschlüsseln der P12 verwendet und nie gespeichert.",
             "profile_label": "Bereitstellungsprofil (.mobileprovision)",
             "submit": "Importieren",
@@ -865,12 +865,12 @@
         },
         "dialog": {
             "delete_confirm": {
-                "title": "Signaturidentität {{name}} löschen?"
+                "title": "Möchtest du die Signaturidentität {{name}} wirklich löschen?"
             },
             "referenced": {
                 "title": "Identität wird von installierten Apps verwendet",
-                "content_one": "{{count}} installierte App verwendet {{name}}. Nach dem Löschen kann sie nicht mehr mit dieser Identität neu installiert werden. Trotzdem löschen?",
-                "content": "{{count}} installierte Apps verwenden {{name}}. Nach dem Löschen können sie nicht mehr mit dieser Identität neu installiert werden. Trotzdem löschen?",
+                "content_one": "{{count}} installierte App verwendet {{name}}. Nach dem Löschen kann sie nicht mehr mit dieser Identität neu installiert werden. Möchtest du sie trotzdem löschen?",
+                "content": "{{count}} installierte Apps verwenden {{name}}. Nach dem Löschen können sie nicht mehr mit dieser Identität neu installiert werden. Möchtest du sie trotzdem löschen?",
                 "confirm": "Trotzdem löschen"
             }
         },
