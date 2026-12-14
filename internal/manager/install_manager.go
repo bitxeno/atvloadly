@@ -515,11 +515,15 @@ func (t *InstallManager) SaveLog(id uint, details ActivityLogEntry) {
 	// Hide log password string
 	// data = strings.Replace(data, v.Password, "******", -1)
 
+	// Install output can hold Apple account and device details: keep the log
+	// folder and files private, also when an earlier build made them 0755/0644.
+	// Some file systems refuse chmod; the logs still work there.
 	saveDir := filepath.Join(app.Config.Server.DataDir, "log")
-	if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
+	if err := os.MkdirAll(saveDir, 0o700); err != nil {
 		log.Error("failed to create directory :" + saveDir)
 		return
 	}
+	_ = os.Chmod(saveDir, 0o700)
 
 	// The history is an extra copy: failing to write it must not lose the
 	// latest log the rest of the application reads.
@@ -531,9 +535,10 @@ func (t *InstallManager) SaveLog(id uint, details ActivityLogEntry) {
 		return
 	}
 	path := filepath.Join(saveDir, fmt.Sprintf("task_%d.log", id))
-	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 		log.Error("write log failed :" + path)
 	}
+	_ = os.Chmod(path, 0o600)
 }
 
 func newActivityLogID() (string, error) {

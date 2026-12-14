@@ -105,6 +105,16 @@ func TestSaveLogKeepsDistinctRunsAndPreservesPreHistoryLog(t *testing.T) {
 	if err != nil || string(latest) != "failed run output" {
 		t.Fatalf("latest compatibility log = (%q, %v), want latest run output", latest, err)
 	}
+	// The test created both 0755/0644, as earlier builds did.
+	for path, want := range map[string]os.FileMode{latestPath: 0o600, filepath.Dir(latestPath): 0o700} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != want {
+			t.Fatalf("%s mode = %04o, want %04o", filepath.Base(path), info.Mode().Perm(), want)
+		}
+	}
 
 }
 
