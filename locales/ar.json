@@ -1,0 +1,998 @@
+{
+    "language": "ar",
+    "tray": {
+        "open_browser": "فتح في المتصفح",
+        "open_log": "فتح ملف السجل",
+        "open_at_login": "التشغيل عند تسجيل الدخول",
+        "settings": "الإعدادات",
+        "settings_title": "الإعدادات",
+        "settings_description": "تسري التغييرات بعد إعادة تشغيل التطبيق.",
+        "settings_port_label": "منفذ الخادم",
+        "settings_lan_label": "السماح بالوصول من الشبكة المحلية",
+        "settings_lan_help": "قبول الاتصالات من هذه الشبكة المحلية أيضًا (IPv4).",
+        "settings_save": "حفظ",
+        "settings_cancel": "إلغاء",
+        "settings_saved": "تم حفظ الإعدادات. أعد تشغيل التطبيق لتطبيقها.",
+        "settings_invalid_port": "أدخل منفذ TCP صالحًا بين 1 و65535.",
+        "settings_save_error": "تعذّر حفظ الإعدادات.",
+        "quit": "إنهاء",
+        "update_available": "يتوفر تحديث: {{.version}}",
+        "update_notification": "أنت تستخدم الإصدار {{.current}}. انقر لعرض الإصدار الجديد."
+    },
+    "common": {
+        "loading": "جارٍ التحميل...",
+        "button": {
+            "close": "إغلاق"
+        }
+    },
+    "notify": {
+        "title": "[{{.name}}] فشل تنفيذ مهمة التحديث.",
+        "content": "الحساب: {{.account}}\nالخطأ: {{.error}}",
+        "batch_title": "فشل تنفيذ مهمة التحديث في atvloadly",
+        "batch_content": "{{.name}}: {{.error}}\n\n",
+        "update_title": "atvloadly: تحديثات التطبيقات",
+        "update_available": "{{.name}}: الإصدار {{.version}} متاح\n",
+        "update_attention": "{{.name}}: التحديث يحتاج إلى انتباه: {{.error}}\n",
+        "update_installed_title": "atvloadly: تم تحديث التطبيقات",
+        "update_installed": "تم تحديث {{.name}} إلى {{.version}}\n",
+        "release_title": "الإصدار {{.version}} من atvloadly متاح",
+        "release_content": "أنت تستخدم الإصدار {{.current}}.\n{{.url}}"
+    },
+    "nav": {
+        "settings": "الإعدادات",
+        "tools": "الأدوات",
+        "laboratory": "المختبر",
+        "language": "العربية",
+        "theme": "المظهر",
+        "theme_system": "النظام",
+        "theme_light": "فاتح",
+        "theme_dark": "داكن",
+        "preferences": "التفضيلات",
+        "account": "الحسابات",
+        "devices": "الأجهزة",
+        "expand_sidebar": "توسيع الشريط الجانبي",
+        "collapse_sidebar": "طي الشريط الجانبي",
+        "donate": "التبرع",
+        "about": "حول"
+    },
+    "about": {
+        "version": "الإصدار",
+        "build_date": "تاريخ البناء"
+    },
+    "donate": {
+        "title": "التبرع",
+        "desc": "إذا وجدت هذا المشروع مفيدًا، فكّر في دعم تطويره. دعمك يُبقي المشروع حيًّا!",
+        "github_sponsor": "الدعم عبر GitHub Sponsors",
+        "kofi": "الدعم عبر Ko-fi",
+        "afdian": "الدعم عبر Afdian",
+        "close": "إغلاق"
+    },
+    "result": {
+        "success": "نجاح",
+        "fail": "فشل"
+    },
+    "home": {
+        "release_banner": {
+            "message": "الإصدار {{version}} من atvloadly متاح. أنت تستخدم الإصدار {{current}}.",
+            "view": "عرض الإصدار",
+            "dismiss": "تجاهل"
+        },
+        "heading": {
+            "paired_devices": "الأجهزة المقترنة",
+            "service_status": "حالة الخدمة",
+            "installed_app": "التطبيقات المثبتة"
+        },
+        "dialog": {
+            "delete_confirm": {
+                "title": "هل أنت متأكد من حذف {{name}}؟",
+                "button": {
+                    "cancel": "إلغاء",
+                    "confirm": "تأكيد"
+                }
+            }
+        },
+        "toast": {
+            "refresh_app_started": "بدأ تحديث {{name}}",
+            "installing_app": "جارٍ تثبيت {{name}}…",
+            "reinstall_app_started": "بدأت إعادة تثبيت {{name}}",
+            "update_started": "بدأ تحديث {{name}} إلى {{version}}",
+            "updates_available": "التحديثات المتاحة: {{count}}",
+            "check_errors": "المصادر التي تعذّر فحصها: {{count}}",
+            "check_done": "جميع التطبيقات المتابَعة محدّثة"
+        },
+        "source": {
+            "track": "متابعة التحديثات",
+            "manage": "إدارة المصدر",
+            "auto": "تلقائي",
+            "available": "الإصدار {{version}} متاح",
+            "check_updates": "التحقق من التحديثات",
+            "update_failed": "فشل تثبيت الإصدار {{version}} ولن تُعاد المحاولة تلقائيًا. استخدم «تحديث» لإعادة المحاولة."
+        },
+        "sidebar": {
+            "add_device": {
+                "title": "إضافة جهاز جديد",
+                "subtitle": "توصيل Apple TV أو iPhone"
+            },
+            "device_status": {
+                "pairable": "قابل للاقتران",
+                "paired": "مقترن",
+                "unpaired": "غير مقترن",
+                "added": "مُضاف",
+                "ip_badge": "IP",
+                "forget": "حذف",
+                "forget_confirm": "تأكيد",
+                "forget_done": "تم حذف الجهاز",
+                "more": "المزيد"
+            },
+            "tips": {
+                "no_paired_devices": "لا توجد أجهزة متصلة",
+                "how_pair_device": "في Apple TV، انتقل إلى «الإعدادات ← أجهزة التحكم عن بُعد والأجهزة ← تطبيق التحكم عن بُعد والأجهزة» للدخول في وضع الاقتران وإكماله"
+            }
+        },
+        "table": {
+            "header": {
+                "app": "التطبيق",
+                "device": "الجهاز",
+                "account": "الحساب",
+                "expired_date": "تاريخ الانتهاء",
+                "operate": "الإجراء"
+            },
+            "expired_time_format": {
+                "expired_tips": "منتهي",
+                "days_one": "{{num}} يوم",
+                "days": "{{num}} يوم",
+                "hours_one": "{{num}} ساعة",
+                "hours": "{{num}} ساعة",
+                "less_than_hour": "قريبًا"
+            },
+            "refresh_date_format": {
+                "installing_tips": "جارٍ التثبيت...",
+                "seconds_one": "قبل {{num}} ثانية",
+                "seconds": "قبل {{num}} ثانية",
+                "miniutes_one": "قبل {{num}} دقيقة",
+                "miniutes": "قبل {{num}} دقيقة",
+                "hours_one": "قبل {{num}} ساعة",
+                "hours": "قبل {{num}} ساعة",
+                "days_one": "قبل {{num}} يوم",
+                "days": "قبل {{num}} يوم"
+            },
+            "button": {
+                "refresh": "تجديد",
+                "delete": "حذف",
+                "reinstall": "إعادة التثبيت",
+                "update": "تحديث",
+                "more": "المزيد",
+                "confirm_delete": "تأكيد الحذف"
+            },
+            "tips": {
+                "view_log": "انقر لعرض سجل التثبيت",
+                "account_invalid": "توجد مشكلة في الحساب. راجع السجلات وأصلحها.",
+                "certificate_limit": "لا تتوفر في Apple ID خانة شهادة مجانية، لذلك لم يُثبَّت أو يُلغَ أي شيء. اختر الشهادة التي يمكن إلغاؤها لإعادة المحاولة.",
+                "no_data": "لا توجد بيانات",
+                "footer": "افتراضيًا، عندما يتبقى أقل من يوم واحد على انتهاء صلاحية التطبيق، يُجدَّد تلقائيًا بين الساعة 3 و6 صباحًا. التطبيقات المرتبطة بمصدر GitHub أو AltStore تُفحص بحثًا عن إصدارات جديدة في الخلفية، وتُثبَّت التحديثات التلقائية في الفترة الزمنية نفسها.",
+                "footer_external": "التطبيقات الموقّعة بشهادة خارجية لا تُجدَّد تلقائيًا أبدًا، فهي تتوقف عن العمل عند انتهاء صلاحية الشهادة أو ملف التوفير. إعادة التثبيت بالشهادة والملف نفسيهما لا تمدد هذا التاريخ: استبدل الملف (أو استورد هوية جديدة إذا انتهت الشهادة أولًا)، ثم أعد تثبيت التطبيق.",
+                "reinstall_external": "إعادة التثبيت بالشهادة وملف التوفير نفسيهما لا تمدد الصلاحية. بعد استبدال الملف (أو باستخدام هوية جديدة)، أعد تثبيت التطبيق لتمديدها.",
+                "signing_identity_error": "هوية التوقيع (الشهادة أو المفتاح الخاص أو ملف التوفير) غير صالحة أو غير متوافقة. راجع السجل والهوية في صفحة الحسابات.",
+                "signing_error": "فشل التوقيع أو لم يجتز التطبيق الموقّع التحقق. راجع السجل لمعرفة التفاصيل.",
+                "transport_error": "تعذّر الوصول إلى الجهاز أو رفض التثبيت. راجع السجل لمعرفة التفاصيل.",
+                "refresh_failed": "فشل التجديد. راجع السجل لمعرفة التفاصيل."
+            },
+            "signing": {
+                "external_badge": "شهادة خارجية",
+                "identity_missing": "هوية محذوفة",
+                "valid_until": "صالحة حتى {{date}}"
+            }
+        }
+    },
+    "pair": {
+        "toast": {
+            "pin_incorrect": "رمز PIN غير صحيح",
+            "pair_error": "خطأ في الاقتران. راجع وحدة التحكم لمزيد من المعلومات.",
+            "no_device_found": "لم يُعثر على الجهاز. تأكد من أن خدمة usbmuxd تعمل."
+        },
+        "manual": {
+            "discovering": "جارٍ اكتشاف منفذ الاقتران…",
+            "stage_mdns": "جارٍ البحث عن خدمة الاقتران…",
+            "stage_scanning": "جارٍ فحص المنافذ… {{percent}}%",
+            "stage_probing": "جارٍ التحقق من خدمة الاقتران…",
+            "stage_found": "تم العثور على منفذ الاقتران",
+            "stage_failed": "لم يُعثر على منفذ الاقتران",
+            "found": "منفذ الاقتران: {{port}}",
+            "failed": "تعذّر العثور على منفذ الاقتران. تأكد من أن Apple TV في وضع الاقتران.",
+            "retry": "إعادة الاكتشاف"
+        },
+        "step": {
+            "start": {
+                "title": "البدء",
+                "device": "الجهاز",
+                "button": "بدء الاقتران"
+            },
+            "pin": {
+                "title": "أدخل رمز PIN",
+                "loading": "جارٍ الاتصال…",
+                "placeholder": "أدخل رمز PIN المعروض على Apple TV",
+                "button": "تأكيد"
+            },
+            "completed": {
+                "title": "اكتمل الاقتران",
+                "msg": "تم الاقتران بنجاح",
+                "button": "رجوع"
+            }
+        }
+    },
+    "install": {
+        "cert_revoke": {
+            "title": "بلغ Apple ID الحد الأقصى للشهادات",
+            "warning": "يمكن إلغاء شهادة واحدة على الأكثر ليتمكن هذا التثبيت من التوقيع بشهادة جديدة. التطبيقات الموقّعة بالشهادة التي تلغيها تتوقف عن العمل على أجهزتها. لن يُلغى شيء حتى تختار هنا.",
+            "no_certificates": "لم يُعثر على شهادة قابلة للإلغاء لهذا الحساب. ألغِ العملية وألغِ شهادة يدويًا من صفحة الحسابات.",
+            "button": {
+                "revoke": "إلغاء الشهادة المحددة"
+            },
+            "resuming": "جارٍ إعادة محاولة التثبيت مع إلغاء الشهادة المصرّح به..."
+        },
+        "tips": {
+            "warning": "سيحاكي هذا الجهاز جهاز MacBook. عند تسجيل الدخول بحساب التثبيت، تأكد من وجود iPhone أو جهاز موثوق بالقرب منك لاستلام رموز التحقق بخطوتين.",
+            "external": "يوقّع وضع الشهادة الخارجية بالشهادة وملف التوفير اللذين استوردتهما، دون أي Apple ID. يبقى التطبيق صالحًا حتى تنتهي صلاحية الشهادة أو الملف، ما لم تُلغِ Apple الشهادة قبل ذلك؛ ولا يتحقق atvloadly من الإلغاء."
+        },
+        "dialog": {
+            "input_pin": {
+                "title": "أدخل رمز التحقق بخطوتين",
+                "input": {
+                    "placeholder": ""
+                },
+                "button": {
+                    "submit": "تأكيد"
+                }
+            }
+        },
+        "toast": {
+            "install_success": "تم التثبيت بنجاح",
+            "install_failed": "فشل التثبيت. راجع السجلات لمزيد من المعلومات.",
+            "connection_closed": "أُغلق اتصال التثبيت. حاول مرة أخرى.",
+            "app_group_unavailable": "تعذّر تسجيل مجموعة التخزين المشتركة للتطبيق في حساب Apple هذا. تأكد من أن الحساب يستطيع إنشاء App Groups ويدعم الإمكانات التي يحتاجها التطبيق. راجع السجل التقني لمعرفة التفاصيل.",
+            "login_success": "تم تسجيل الدخول بنجاح"
+        },
+        "form": {
+            "mode": {
+                "file": "ملف IPA",
+                "link": "رابط IPA",
+                "source": "المصدر"
+            },
+            "source": {
+                "label": "المصدر:",
+                "url_placeholder": {
+                    "github": "owner/repo أو https://github.com/owner/repo",
+                    "altstore": "https://example.com/apps.json"
+                },
+                "fetch": "جلب",
+                "prerelease": "تضمين الإصدارات التجريبية",
+                "prerelease_badge": "إصدار تجريبي",
+                "recommended": "موصى به",
+                "choose_tips": "يحتوي هذا الإصدار على عدة ملفات IPA. اختر الملف المبني لجهازك (tvOS لـ Apple TV، وiOS لـ iPhone وiPad). النسخ مثل Sideload وSideloadly قد تكون تطبيقات مختلفة، لذا التزم بالنسخة نفسها في التحديثات.",
+                "choose_app_tips": "يضم هذا المصدر عدة تطبيقات. اختر التطبيق الذي تريد تثبيته.",
+                "advanced": "متقدم",
+                "filter": {
+                    "label": "مرشّح اسم الملف",
+                    "tips": "تعبير نمطي يعثر على ملف IPA نفسه في الإصدارات القادمة. يُستخرج من الملف المحدد.",
+                    "custom": "مخصص",
+                    "reset": "إعادة تعيين",
+                    "mismatch": "المرشّح لا يطابق الملف المحدد."
+                },
+                "bundle_id": {
+                    "label": "معرّف الحزمة",
+                    "tips": "تُتابَع تطبيقات AltStore بواسطة معرّف الحزمة."
+                },
+                "auto_update": "تثبيت التحديثات تلقائيًا",
+                "auto_update_tips": "تُثبَّت الإصدارات الجديدة خلال الفترة الزمنية للتجديد التلقائي، حتى إن لم يكن التطبيق بحاجة إلى تجديد بعد. وتُوقَّع بالحساب أو هوية التوقيع نفسها.",
+                "select_build": "اجلب المصدر واختر ملف IPA لتثبيته.",
+                "choose_saved_app_tips": "تضم مصادرك المحفوظة عدة تطبيقات. اختر التطبيق الذي تريد تثبيته.",
+                "saved": {
+                    "label": "المصادر المحفوظة",
+                    "all": "كل المصادر المحفوظة"
+                },
+                "search_placeholder": "البحث في التطبيقات…",
+                "more_results": "نتائج أخرى: {{num}}، حسّن بحثك",
+                "no_match": "لا يوجد تطبيق يطابق بحثك",
+                "save_source": "حفظ المصدر",
+                "toast": {
+                    "source_saved": "أُضيف {{name}} إلى المصادر المحفوظة"
+                }
+            },
+            "choose_ipa": {
+                "label": "اختر ملف IPA:"
+            },
+            "ipa_url": {
+                "label": "رابط IPA:",
+                "external_unavailable": "يتطلب التوقيع بشهادة خارجية ملف IPA مرفوعًا أو مصدرًا"
+            },
+            "signer": {
+                "label": "Apple ID أو الشهادة:",
+                "placeholder": "اختر Apple ID أو شهادة",
+                "manage": "إدارة الحسابات والشهادات",
+                "alt": "اختر Apple ID أو شهادة توقيع مستوردة لتوقيع التطبيق.",
+                "empty": "لا يوجد حساب Apple أو هوية توقيع بعد.",
+                "go_to_accounts": "الانتقال إلى الحسابات"
+            },
+            "account": {
+                "label": "حساب Apple:",
+                "select": {
+                    "placeholder": "اختر حسابًا"
+                },
+                "last_used": "آخر استخدام",
+                "alt": "لأمان حسابك، لا تستخدم حسابك الأساسي في التثبيت."
+            },
+            "custom_name": {
+                "label": "اسم التطبيق:",
+                "placeholder": "اتركه فارغًا للإبقاء على اسم التطبيق الأصلي",
+                "tips": "يغيّر اسم التطبيق على الشاشة الرئيسية. يبقى معرّف الحزمة كما هو، لذا يُستبدل التطبيق عند التجديد."
+            },
+            "custom_icon": {
+                "tips": "يستبدل أيقونة التطبيق على الشاشة الرئيسية. انقر لاختيار صورة (PNG أو JPEG أو GIF)؛ تُحفظ مع التطبيق ويُعاد استخدامها في كل تجديد وتحديث.",
+                "choose": "اختر أيقونة",
+                "empty": "بلا أيقونة",
+                "remove": "إزالة الأيقونة",
+                "preview_alt": "أيقونة مخصصة للتطبيق"
+            },
+            "password": {
+                "label": "كلمة مرور Apple:"
+            },
+            "button": {
+                "back": "رجوع",
+                "submit": "تثبيت"
+            },
+            "extensions": {
+                "remove_extensions": "إزالة الإضافات (Plug-ins)",
+                "tips": "مفيد عندما لا تتوفر معرّفات App ID كافية للتسجيل",
+                "tips_external": "يزيل كل إضافات التطبيق (الأدوات المصغّرة والإضافات). افتراضيًا تُحفظ الإضافات وتُوقَّع بملف التوفير. تُدرج الإضافات المُزالة في فحص التوافق."
+            },
+            "signing_mode": {
+                "label": "التوقيع:"
+            },
+            "identity": {
+                "label": "هوية التوقيع:",
+                "placeholder": "اختر هوية توقيع",
+                "expires": "تنتهي في {{date}}",
+                "manage": "إدارة هويات التوقيع",
+                "alt": "يُوقَّع التطبيق بهذه الشهادة وملف التوفير؛ ولا يُستخدم أي Apple ID.",
+                "empty": "لا توجد هوية توقيع بعد. استورد شهادة P12 وملف توفير من صفحة الحسابات."
+            },
+            "custom_identifier": {
+                "label": "معرّف حزمة مخصص:",
+                "placeholder": "اتركه فارغًا للإبقاء على معرّف حزمة IPA",
+                "tips": "يثبّت التطبيق بمعرّف حزمة ثانٍ، مما يسجّل App ID آخر: فيصبح التطبيق بجانب التطبيق الأصلي. اتركه فارغًا للإبقاء على معرّفات IPA.",
+                "tips_external": "يثبّت التطبيق بمعرّف حزمة ثانٍ بجانب التطبيق الأصلي. وتتبعه معرّفات إضافات التطبيق. اتركه فارغًا للإبقاء على معرّفات IPA.",
+                "invalid": "معرّف الحزمة المخصص غير صالح: استخدم الحروف والأرقام والشرطات والنقاط فقط."
+            },
+            "allow_missing_entitlements": {
+                "label": "السماح بالصلاحيات الناقصة",
+                "tips": "وقّع حتى إن لم يمنح ملف التوفير بعض الصلاحيات التي يطلبها التطبيق. قد لا تعمل الميزات المعتمدة عليها."
+            }
+        },
+        "login_modal": {
+            "title": "تسجيل الدخول إلى حساب Apple",
+            "error": {
+                "help": "كيف تحل مشكلات تسجيل الدخول؟"
+            },
+            "button": {
+                "close": "إغلاق",
+                "login": "تسجيل الدخول",
+                "add_account": "إضافة حساب"
+            }
+        },
+        "screenshot": {
+            "title": "لقطة شاشة الجهاز",
+            "action": "لقطة شاشة",
+            "empty": "لا توجد لقطة شاشة بعد",
+            "status": {
+                "capturing": "جارٍ التقاط لقطة الشاشة…",
+                "success": "تم التقاط لقطة الشاشة",
+                "failed": "فشل التقاط لقطة الشاشة"
+            },
+            "toast": {
+                "device_not_ready": "معلومات الجهاز غير جاهزة، حاول مرة أخرى لاحقًا",
+                "mount_failed": "تعذّر تجهيز الجهاز لالتقاط لقطة الشاشة",
+                "failed": "فشل التقاط لقطة الشاشة",
+                "opened_new_tab": "منع المتصفح التنزيل التلقائي، فتم فتح لقطة الشاشة في علامة تبويب جديدة لحفظها يدويًا",
+                "download_failed": "فشل تنزيل لقطة الشاشة، فقد منع المتصفح التنزيل"
+            },
+            "button": {
+                "close": "إغلاق",
+                "refresh": "تحديث",
+                "download": "تنزيل"
+            }
+        }
+    },
+    "settings": {
+        "toast": {
+            "save_success": "تم الحفظ بنجاح",
+            "notify_success": "تم إرسال الإشعار بنجاح"
+        },
+        "notification": {
+            "title": "الإشعارات",
+            "toggle": {
+                "label": "تفعيل"
+            },
+            "type": {
+                "label": "نوع الإشعار"
+            },
+            "weixin": {
+                "title": "WeCom",
+                "corp_id": "CorpID",
+                "corp_secret": "CorpSecret",
+                "agent_id": "AgentID",
+                "touser": "ToUser"
+            },
+            "email": {
+                "smtp_host": "خادم SMTP",
+                "smtp_port": "منفذ SMTP",
+                "username": "اسم المستخدم",
+                "password": "كلمة المرور",
+                "from": "البريد المرسِل",
+                "to": "البريد المستلم"
+            },
+            "webhook": {
+                "url": "الرابط",
+                "url_placeholder": "يدعم متغيرات القالب {{title}} و{{message}}",
+                "method": "طريقة HTTP",
+                "content_type": "Content-Type",
+                "header": "ترويسات HTTP",
+                "header_placeholder": "افصل بين الترويسات المتعددة بفاصلة منقوطة، مثل: Authorization: Bearer token; X-Custom: value",
+                "body": "متن الطلب",
+                "body_placeholder": "يدعم متغيرات القالب {{title}} و{{message}}\nمثال: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+            },
+            "button": {
+                "submit": "حفظ",
+                "send_test": "إرسال إشعار تجريبي"
+            }
+        },
+        "refresh": {
+            "title": "التجديد التلقائي للتطبيقات",
+            "toggle": {
+                "label": "تفعيل"
+            },
+            "iphone_toggle": {
+                "label": "التجديد التلقائي لـ iPhone",
+                "tips": "تجديد iPhone غير مقيّد بالفترة الزمنية المحددة، إذ يحاول التجديد عندما يكون iPhone متصلًا بشبكة Wi-Fi."
+            },
+            "mode": {
+                "label": "وضع التجديد",
+                "day_before_expired": "قبل الانتهاء بيوم واحد",
+                "custom": "مخصص"
+            },
+            "advance_days": {
+                "label": "عدد الأيام المسبقة",
+                "1_day": "يوم واحد",
+                "2_days": "يومان",
+                "3_days": "3 أيام"
+            },
+            "run_time": {
+                "label": "فترة التشغيل",
+                "format_tips": "صيغة Linux crontab، مقيّدة بوضع التجديد"
+            },
+            "button": {
+                "submit": "حفظ"
+            }
+        },
+        "update": {
+            "title": "تحديثات التطبيقات",
+            "interval": {
+                "label": "التحقق من التحديثات",
+                "off": "إيقاف",
+                "every_hour": "كل ساعة",
+                "every_hours": "كل {{num}} ساعة"
+            },
+            "release_notify": {
+                "label": "إصدارات atvloadly الجديدة",
+                "tips": "أرسل إشعارًا عند صدور إصدار جديد من atvloadly. يستخدم قناة الإشعارات أعلاه، وفي تطبيق سطح المكتب يستخدم إشعار النظام."
+            },
+            "github_token": {
+                "label": "رمز GitHub",
+                "placeholder": "ghp_... (اختياري)",
+                "tips": "رمز وصول شخصي اختياري يُستخدم في طلبات GitHub API. يرفع حد معدل الطلبات ويتيح المستودعات الخاصة في GitHub. للرمز الدقيق الصلاحيات، امنح صلاحية Contents: Read-only للمستودعات التي تريد استخدامها.",
+                "configured_placeholder": "مُعدّ مسبقًا، أدخل قيمة جديدة لاستبداله",
+                "clear": "إزالة"
+            },
+            "tips": "تُفحص التطبيقات المثبتة من مستودع GitHub أو مصدر AltStore في الخلفية، وتصلك إشعارات بالإصدارات الجديدة عند تفعيل الإشعارات. تُثبَّت التحديثات التلقائية خلال الفترة الزمنية للتجديد التلقائي، حتى إن لم يكن التطبيق بحاجة إلى تجديد بعد. يسمح GitHub بـ 60 طلبًا في الساعة دون مصادقة.",
+            "task_disabled": "التجديد التلقائي للتطبيقات معطّل: ستُكتشف الإصدارات الجديدة، لكن لن تُثبَّت التحديثات التلقائية.",
+            "button": {
+                "submit": "حفظ"
+            }
+        },
+        "sources": {
+            "title": "مصادر AltStore",
+            "list": {
+                "label": "المصادر المحفوظة",
+                "empty": "لا توجد مصادر محفوظة بعد."
+            },
+            "add": {
+                "label": "إضافة مصدر"
+            },
+            "tips": "يمكن تصفح المصادر المحفوظة والبحث فيها من وضع «المصدر» في صفحة التثبيت.",
+            "delete_confirm": "هل تريد إزالة {{name}} من المصادر المحفوظة؟ لن تتأثر التطبيقات التي تتابعه.",
+            "button": {
+                "add": "إضافة",
+                "delete": "إزالة",
+                "cancel": "إلغاء",
+                "confirm": "تأكيد"
+            },
+            "toast": {
+                "added": "تم حفظ {{name}}",
+                "deleted": "تمت إزالة {{name}}"
+            }
+        },
+        "network": {
+            "title": "إعدادات الشبكة",
+            "proxy_toggle": {
+                "label": "تفعيل الوكيل"
+            },
+            "http_proxy": {
+                "label": "وكيل HTTP",
+                "placeholder": "مثال: http://proxy.example.com:8080"
+            },
+            "https_proxy": {
+                "label": "وكيل HTTPS",
+                "placeholder": "مثال: http://proxy.example.com:8080"
+            },
+            "button": {
+                "submit": "حفظ"
+            }
+        },
+        "advanced": {
+            "title": "متقدم",
+            "update_coreadi": "تحديث CoreADI",
+            "update_coreadi_confirm": "هل أنت متأكد من تحديث مكتبات CoreADI؟",
+            "anisette_server": "خادم Anisette",
+            "anisette_server_default_tag": "افتراضي",
+            "anisette_server_tips": "اتركه فارغًا لاستخدام الخادم الافتراضي. إذا استمر فشل الطلبات بعد تغيير الخادم، فجرّب إعادة تعيين بيانات Anisette للحساب أو حذفها.",
+            "debug_mode": {
+                "label": "وضع التصحيح",
+                "tips": "عند التفعيل، تعمل أوامر التثبيت مع متغير البيئة RUST_LOG=debug ويُضبط مستوى السجل على debug."
+            },
+            "save": "حفظ",
+            "reset_anisette": "بيانات Anisette",
+            "reset_anisette_empty": "لا يوجد حساب مخزّنة له بيانات Anisette.",
+            "reset_anisette_confirm": "هل أنت متأكد من إعادة تعيين بيانات Anisette للحساب {{email}}؟ ستُنشأ هوية جهاز جديدة عند استخدامه التالي، لذا يجب تسجيل الدخول إلى الحساب مرة أخرى.",
+            "remove_anisette_confirm": "لم يعد هذا الحساب مسجّل الدخول. هل أنت متأكد من حذف بيانات Anisette المتبقية له؟",
+            "reset": "إعادة تعيين",
+            "delete": "حذف",
+            "cancel": "إلغاء",
+            "confirm": "تأكيد",
+            "toast": {
+                "downloading": "جارٍ التنزيل...",
+                "success": "اكتمل التحديث",
+                "failed": "فشل التحديث",
+                "reset_success": "تمت إعادة تعيين بيانات Anisette للحساب {{email}}",
+                "reset_failed": "فشلت إعادة التعيين",
+                "remove_success": "تم حذف بيانات Anisette للحساب {{email}}",
+                "remove_failed": "فشل الحذف",
+                "server_success": "تم حفظ خادم Anisette",
+                "server_failed": "فشل حفظ خادم Anisette"
+            }
+        }
+    },
+    "account": {
+        "status_labels": {
+            "valid": "صالح",
+            "invalid": "غير صالح"
+        },
+        "select_account": "اختيار الحساب",
+        "select_placeholder": "اختر حسابًا",
+        "table": {
+            "header": {
+                "email": "البريد الإلكتروني",
+                "account": "الحساب",
+                "status": "الحالة",
+                "machine_name": "اسم الجهاز"
+            },
+            "button": {
+                "certificate": "الشهادات",
+                "devices": "الأجهزة",
+                "logout": "تسجيل الخروج",
+                "app_ids": "معرّفات App ID",
+                "nickname": "الاسم المستعار"
+            },
+            "empty": "لم يُعثر على حسابات"
+        },
+        "dialog": {
+            "logout_confirm": {
+                "title": "هل أنت متأكد من تسجيل خروج {{name}}؟"
+            }
+        },
+        "toast": {
+            "delete_success": "تم حذف الحساب بنجاح",
+            "delete_failed": "فشل حذف الحساب",
+            "logout_success": "تم تسجيل خروج الحساب بنجاح",
+            "logout_failed": "فشل تسجيل خروج الحساب"
+        },
+        "nickname": {
+            "title": "الاسم المستعار للحساب",
+            "placeholder": "مثال: Apple TV، iPhone 1",
+            "hint": "يظهر مع البريد الإلكتروني في كل مكان يُعرض فيه هذا الحساب. اتركه فارغًا لإزالته.",
+            "save": "حفظ",
+            "toast": {
+                "saved": "تم حفظ الاسم المستعار",
+                "failed": "فشل حفظ الاسم المستعار"
+            }
+        },
+        "heading": {
+            "apple_accounts": "حسابات Apple"
+        }
+    },
+    "source_dialog": {
+        "title_track": "متابعة تحديثات {{name}}",
+        "title": "تحديثات {{name}}",
+        "installed_version": "الإصدار المثبت",
+        "installed_build": "البناء المثبت",
+        "checked_at": "آخر فحص",
+        "never": "أبدًا",
+        "already_installed": "الإصدار المثبت هو {{version}} بالفعل",
+        "untrack_confirm": "هل تريد إيقاف متابعة تحديثات {{name}}؟",
+        "button": {
+            "untrack": "إيقاف المتابعة",
+            "save": "حفظ",
+            "install": "تثبيت",
+            "cancel": "إلغاء",
+            "confirm": "تأكيد"
+        },
+        "toast": {
+            "saved": "تم حفظ المصدر",
+            "untracked": "تم إيقاف متابعة {{name}}"
+        }
+    },
+    "app_id": {
+        "modal": {
+            "title": "معرّفات App ID - {{email}}"
+        },
+        "available": "المتاح {{available}} من أصل {{max}} من معرّفات App ID",
+        "heading": {
+            "apps": "معرّفات App ID لكل تطبيق",
+            "app_ids": "معرّفات App ID المسجّلة"
+        },
+        "table": {
+            "header": {
+                "count": "معرّفات App ID",
+                "app_id": "App ID",
+                "used_by": "يستخدمه",
+                "expiration": "تاريخ الانتهاء"
+            },
+            "no_apps": "لا يوجد تطبيق مثبت بهذا الحساب",
+            "empty": "لم يُعثر على معرّفات App ID",
+            "unknown_owner": "تطبيق أو أداة أخرى"
+        },
+        "delete": {
+            "title": "حذف App ID",
+            "confirm": "هل تريد حذف معرّف App ID هذا؟ لا يمكن التراجع عن ذلك. التطبيق الذي ما زال يحتاجه سيسجّل معرّفًا جديدًا في تثبيته التالي.",
+            "note": "ملاحظة: حذف App ID يفيد فقط في حساب Apple Developer مدفوع، حيث يُحرّر الموضع فورًا. أما الحساب المجاني (Personal Team) فيبقى فيه معرّف App ID محجوزًا حتى تنتهي صلاحيته بعد 7 أيام، لذا لا يؤدي حذفه إلى تحرير موضع.",
+            "cancel": "إلغاء",
+            "button": "حذف"
+        },
+        "toast": {
+            "delete_success": "تم حذف App ID",
+            "delete_failed": "فشل حذف App ID"
+        }
+    },
+    "certificate": {
+        "modal": {
+            "title": "إدارة الشهادات - {{email}}",
+            "import_title": "استيراد شهادة",
+            "export_title": "تصدير شهادة"
+        },
+        "button": {
+            "import": "استيراد"
+        },
+        "import": {
+            "file_selected": "الملف المحدد: {{name}}"
+        },
+        "import_form": {
+            "password_label": "كلمة مرور الشهادة",
+            "password_placeholder": "أدخل كلمة مرور P12 (اختياري)"
+        },
+        "export_form": {
+            "password_label": "كلمة مرور P12",
+            "password_placeholder": "أدخل كلمة مرور P12"
+        },
+        "table": {
+            "header": {
+                "serial": "الرقم التسلسلي",
+                "name": "الاسم",
+                "machine_name": "اسم الجهاز",
+                "expiration": "تاريخ الانتهاء"
+            },
+            "button": {
+                "revoke": "إلغاء الشهادة",
+                "export": "تصدير",
+                "import": "استيراد"
+            }
+        },
+        "dialog": {
+            "revoke_confirm": {
+                "title": "هل أنت متأكد من إلغاء الشهادة {{serial}}؟"
+            }
+        },
+        "toast": {
+            "revoke_success": "تم إلغاء الشهادة بنجاح",
+            "revoke_failed": "فشل إلغاء الشهادة",
+            "export_success": "تم التصدير بنجاح",
+            "export_failed": "فشل التصدير",
+            "export_password_required": "أدخل كلمة مرور الشهادة",
+            "import_success": "تم الاستيراد بنجاح",
+            "import_failed": "فشل الاستيراد"
+        },
+        "no_certificates": "لم يُعثر على شهادات"
+    },
+    "device": {
+        "modal": {
+            "title": "الأجهزة - {{email}}"
+        },
+        "table": {
+            "header": {
+                "name": "الاسم",
+                "udid": "UDID",
+                "platform": "المنصة"
+            },
+            "empty": "لم يُعثر على أجهزة"
+        },
+        "toast": {
+            "delete_success": "تم حذف الجهاز بنجاح",
+            "delete_failed": "فشل حذف الجهاز"
+        }
+    },
+    "tools": {
+        "ssdp": {
+            "title": "ماسح SSDP",
+            "pairable_label": "نوع خدمة الجهاز القابل للاقتران: _remotepairing-manual-pairing._tcp"
+        }
+    },
+    "addDevice": {
+        "title": "إضافة جهاز جديد",
+        "tabs": {
+            "appletv": "Apple TV",
+            "iphone": "iPhone"
+        },
+        "appletv": {
+            "device_label": "جهاز Apple TV",
+            "ip_placeholder": "مثال: 192.168.1.120",
+            "ip_tips": "يجب أن يكون Apple TV في وضع الاقتران ليُكتشف ويتصل؛ يدعم عنوان IP في الشبكة المحلية أو عنوان IP من Tailscale",
+            "pairing_step1": "في Apple TV، افتح الإعدادات ← أجهزة التحكم عن بُعد والأجهزة ← تطبيق التحكم عن بُعد والأجهزة للدخول في وضع الاقتران.",
+            "pairing_step2": "حدّث قائمة الأجهزة واختر Apple TV، ثم انقر «بدء الاقتران».",
+            "no_device": "عنوان IP لا يطابق أي Apple TV مكتشف. حدّث القائمة واختر جهازًا.",
+            "submit": "بدء الاقتران"
+        },
+        "iphone": {
+            "warning1": "تأكد من تفعيل وضع المطوّر على iPhone وأن إصدار النظام iOS 17.4 أو أحدث.",
+            "warning2": "استخدم <a href=\"https://github.com/jkcoxson/idevice_pair\" target=\"_blank\" class=\"link\">idevice_pair</a> لتصدير ملف الاقتران بوضع RPPairing وتفعيل التصحيح اللاسلكي.",
+            "warning3": "التجديد التلقائي على iPhone ليس مضمون الموثوقية؛ يجب أن يكون iPhone غير مقفل ليعمل التجديد عن بُعد بشكل صحيح.",
+            "warning4": "الاتصال عبر عنوان IP من Tailscale يتطلب أن يكون iPhone متصلًا بشبكة Wi-Fi.",
+            "device_label": "جهاز iPhone",
+            "device_placeholder": "مثال: 192.168.1.205، أو اختر جهازًا",
+            "device_tips": "يجب أن يكون iPhone غير مقفل ليُكتشف ويتصل؛ يدعم عنوان IP في الشبكة المحلية أو عنوان IP من Tailscale",
+            "upload_label": "رفع ملف الاقتران",
+            "no_device": "تعذّر العثور على خدمة نفق iPhone. تأكد من أن iPhone غير مقفل ومتصل بشبكة Wi-Fi (بيانات الجوال لا تعمل)، ويمكن الوصول إليه على الشبكة نفسها أو عبر Tailscale.",
+            "submit": "بدء الاتصال"
+        },
+        "toast": {
+            "device_required": "أدخل عنوان IP للجهاز أو اختره",
+            "file_required": "ارفع ملف الاقتران أولًا"
+        }
+    },
+    "laboratory": {
+        "title": "توصيل iPhone",
+        "tips": {
+            "step1": "تأكد من تفعيل وضع المطوّر على جهاز iPhone وأن إصدار النظام iOS 17.4 أو أحدث.",
+            "step2": "نزّل <a href=\"https://github.com/jkcoxson/idevice_pair\" target=\"_blank\" class=\"link\">idevice_pair</a>، ثم وصّل جهاز iPhone وصدّر ملف الاقتران بوضع <b>RPPairing</b>.",
+            "step3": "استخدم idevice_pair لتفعيل ميزة التصحيح اللاسلكي.",
+            "step4": "تأكد من أن جهاز iPhone قابل للاكتشاف في صفحة <a href=\"/#/tools\" class=\"link\">الأدوات</a>.",
+            "step5": "التجديد التلقائي على iPhone ليس مضمون الموثوقية؛ يجب أن يكون iPhone غير مقفل ليعمل التجديد عن بُعد بشكل صحيح.",
+            "step6": "يعمل التجديد على الشبكة المحلية فقط: لا يمكنه التجديد بشكل صحيح عبر VPN أو Tailscale."
+        },
+        "form": {
+            "device_label": "اختر الجهاز المقابل",
+            "device_placeholder": "اختر جهازًا",
+            "device_unlock": "يجب أن يكون iPhone غير مقفل ليُكتشف",
+            "refresh": "تحديث",
+            "refresh_devices": "تحديث قائمة الأجهزة",
+            "upload_label": "رفع ملف الاقتران",
+            "submit": "إرسال"
+        },
+        "toast": {
+            "import_success": "تم الاستيراد بنجاح",
+            "import_failed": "فشل الاستيراد: {{msg}}",
+            "load_devices_failed": "تعذّر تحميل قائمة الأجهزة: {{msg}}"
+        },
+        "dialog": {
+            "override": {
+                "title": "تأكيد الاستبدال",
+                "content": "يوجد ملف اقتران بالاسم نفسه. هل تريد استبداله؟",
+                "cancel": "إلغاء",
+                "confirm": "استبدال"
+            }
+        }
+    },
+    "identity": {
+        "title": "هويات التوقيع (شهادة خارجية)",
+        "subtitle": "شهادات P12 وملفات التوفير المستخدمة لتوقيع التطبيقات دون Apple ID.",
+        "notice": "التوقيع بشهادة مستوردة لا يحتاج إلى Apple ID في atvloadly. يمكن تثبيت التطبيقات حتى تنتهي صلاحية الشهادة أو ملف التوفير؛ وقد تُلغي Apple الشهادة قبل ذلك، ولا يتحقق atvloadly من الإلغاء.",
+        "button": {
+            "import": "استيراد P12",
+            "replace_profile": "استبدال الملف",
+            "copy": "نسخ",
+            "copy_fingerprint": "نسخ بصمة SHA-1",
+            "done": "تم"
+        },
+        "table": {
+            "header": {
+                "identity": "الهوية",
+                "certificate": "الشهادة",
+                "profile": "ملف التوفير",
+                "validity": "الصلاحية",
+                "status": "الحالة"
+            },
+            "empty": "لم تُستورد أي هوية توقيع"
+        },
+        "fields": {
+            "team": "الفريق",
+            "expires": "تنتهي في {{date}}",
+            "certificate_validity": "الشهادة: {{from}} → {{to}}",
+            "profile_validity": "الملف: {{from}} → {{to}}",
+            "devices_one": "عدد الأجهزة: {{count}}",
+            "devices": "عدد الأجهزة: {{count}}",
+            "all_devices": "كل الأجهزة (مؤسسي)"
+        },
+        "status": {
+            "in_use": "مستخدمة في تثبيت جارٍ",
+            "used_by_one": "عدد التطبيقات التي تستخدمها: {{count}}",
+            "used_by": "عدد التطبيقات التي تستخدمها: {{count}}",
+            "unused": "لا يستخدمها أي تطبيق"
+        },
+        "import_modal": {
+            "title": "استيراد هوية توقيع",
+            "name_label": "الاسم (اختياري)",
+            "name_placeholder": "اسم الشهادة افتراضيًا",
+            "p12_label": "الشهادة (.p12)",
+            "password_label": "كلمة مرور P12",
+            "password_placeholder": "اتركها فارغة إذا لم يكن لملف P12 كلمة مرور",
+            "password_tips": "تُستخدم كلمة المرور فقط لفك تشفير ملف P12 أثناء الاستيراد ولا تُخزَّن أبدًا.",
+            "profile_label": "ملف التوفير (.mobileprovision)",
+            "submit": "استيراد",
+            "files_required": "اختر ملف P12 وملف توفير.",
+            "issues_title": "استوردت الهوية مع الملاحظات التالية:"
+        },
+        "replace_modal": {
+            "title": "استبدال ملف التوفير لـ {{name}}",
+            "current": "الملف الحالي: {{name}}",
+            "tips": "يجب أن يتضمن ملف التوفير الجديد شهادة هذه الهوية. تحتفظ التطبيقات المثبتة بتوقيعها الحالي حتى يُعاد تثبيتها.",
+            "submit": "استبدال"
+        },
+        "dialog": {
+            "delete_confirm": {
+                "title": "هل تريد حذف هوية التوقيع {{name}}؟"
+            },
+            "referenced": {
+                "title": "هوية تستخدمها تطبيقات مثبتة",
+                "content_one": "عدد التطبيقات المثبتة التي تستخدم {{name}}: {{count}}. بعد الحذف لا يمكن إعادة تثبيتها بهذه الهوية. هل تريد الحذف على أي حال؟",
+                "content": "عدد التطبيقات المثبتة التي تستخدم {{name}}: {{count}}. بعد الحذف لا يمكن إعادة تثبيتها بهذه الهوية. هل تريد الحذف على أي حال؟",
+                "confirm": "الحذف على أي حال"
+            }
+        },
+        "toast": {
+            "import_success": "تم استيراد هوية التوقيع",
+            "replace_success": "تم استبدال ملف التوفير",
+            "delete_success": "تم حذف هوية التوقيع",
+            "copied": "تم نسخ البصمة",
+            "copy_failed": "تعذّر نسخ البصمة"
+        }
+    },
+    "signing": {
+        "mode": {
+            "apple_id": "Apple ID",
+            "external_certificate": "شهادة خارجية"
+        },
+        "severity": {
+            "error": "عوائق",
+            "warning": "تحذيرات",
+            "info": "معلومات"
+        },
+        "issues": {
+            "show_more": "عرض المزيد ({{count}})…",
+            "show_less": "عرض أقل"
+        },
+        "classes": {
+            "identity": "هوية التوقيع",
+            "signing": "التوقيع",
+            "transport": "اتصال الجهاز"
+        },
+        "profile_kinds": {
+            "development": "تطوير",
+            "ad_hoc": "Ad Hoc",
+            "enterprise": "مؤسسي",
+            "app_store": "App Store"
+        },
+        "plan": {
+            "title": "فحص التوافق",
+            "run_check": "إعادة الفحص",
+            "view_details": "عرض التفاصيل",
+            "uploading": "جارٍ رفع ملف IPA لفحص التوافق…",
+            "downloading": "جارٍ تنزيل ملف IPA من المصدر لفحص التوافق…",
+            "checking": "جارٍ فحص ملف IPA والهوية والجهاز…",
+            "check_failed": "فشل فحص التوافق",
+            "pending": "اختر ملف IPA أو بناءً من مصدر وهوية توقيع لفحص توافقها مع هذا الجهاز.",
+            "rerun_needed": "شغّل فحص التوافق لتثبيت ملف IPA هذا.",
+            "blocking": "التثبيت محظور: أصلح الأخطاء أدناه",
+            "ready": "جاهز للتوقيع",
+            "bundle_id": "معرّف الحزمة",
+            "application_identifier": "معرّف التطبيق الموقّع",
+            "unchanged": "دون تغيير",
+            "removed_extensions": "الإضافات المُزالة",
+            "none": "لا شيء",
+            "device": "الجهاز والمنصة",
+            "device_ok": "مشمول بملف التوفير",
+            "device_warning": "مشمول، مع تحذيرات",
+            "device_problem": "غير مشمول بملف التوفير"
+        },
+        "report": {
+            "title": "تقرير التوقيع",
+            "plan": "خطة التوقيع المستخدمة",
+            "verified": "تم التحقق من التطبيق الموقّع"
+        },
+        "codes": {
+            "upload_too_large": "الملف كبير جدًا.",
+            "p12_invalid": "الملف ليس ملف PKCS#12 (.p12) قابلًا للقراءة.",
+            "p12_wrong_password": "كلمة مرور P12 غير صحيحة.",
+            "p12_password_unsupported": "تحتوي كلمة مرور P12 على أحرف لا تدعمها ملفات PKCS#12، مثل الرموز التعبيرية. صدّر ملف P12 مرة أخرى بكلمة مرور أخرى.",
+            "p12_no_private_key": "لا يحتوي ملف P12 على مفتاح خاص.",
+            "p12_no_certificate": "لا يحتوي ملف P12 على شهادة تطابق مفتاحه الخاص.",
+            "p12_key_mismatch": "المفتاح الخاص لا يطابق الشهادة.",
+            "p12_ambiguous": "يحتوي ملف P12 على عدة هويات. صدّر شهادة واحدة مع مفتاحها الخاص.",
+            "p12_unsupported": "يستخدم ملف P12 صيغة أو تشفيرًا أو نوع مفتاح غير مدعوم.",
+            "certificate_not_code_signing": "الشهادة غير صالحة لتوقيع الشيفرة.",
+            "certificate_expired": "انتهت صلاحية الشهادة.",
+            "certificate_not_yet_valid": "الشهادة غير صالحة بعد.",
+            "certificate_no_team": "لا تحتوي الشهادة على معرّف فريق مطوّر Apple.",
+            "revocation_not_checked": "لم يُتحقق من الإلغاء",
+            "profile_invalid": "ملف التوفير غير صالح أو لا يمكن قراءته.",
+            "profile_signature_invalid": "ملف التوفير غير موقّع من Apple أو توقيعه غير صالح.",
+            "profile_expired": "انتهت صلاحية ملف التوفير.",
+            "profile_not_installable": "لا يمكن لملفات توفير App Store تثبيت التطبيقات على الأجهزة.",
+            "profile_certificate_mismatch": "لا يتضمن ملف التوفير هذه الشهادة.",
+            "profile_team_mismatch": "ينتمي ملف التوفير إلى فريق غير فريق الشهادة.",
+            "identity_expiring_soon": "تنتهي قريبًا",
+            "identity_duplicate": "توجد بالفعل هوية بالشهادة وملف التوفير نفسيهما.",
+            "identity_not_found": "لم تعد هوية التوقيع موجودة.",
+            "identity_in_use": "هوية التوقيع مستخدمة في تثبيت جارٍ. حاول مرة أخرى بعد انتهائه.",
+            "identity_referenced": "ما زالت تطبيقات مثبتة تستخدم هوية التوقيع هذه.",
+            "key_unavailable": "مفتاح التوقيع لهذا التثبيت غير متاح، لذا لا يمكن فتح المفتاح الخاص.",
+            "key_mismatch": "خُتم المفتاح الخاص بمفتاح توقيع آخر. استعد ملف المفتاح الأصلي أو استورد الهوية مرة أخرى.",
+            "sealed_key_corrupt": "المفتاح الخاص المخزّن تالف. استورد الهوية مرة أخرى.",
+            "workspace_failed": "تعذّر تجهيز مساحة العمل المؤقتة للتوقيع.",
+            "device_platform_unknown": "منصة الجهاز غير معروفة.",
+            "device_unreachable": "تعذّر الوصول إلى الجهاز.",
+            "profile_platform_mismatch": "لا يدعم ملف التوفير منصة هذا الجهاز.",
+            "ipa_platform_mismatch": "التطبيق غير مبني لمنصة هذا الجهاز.",
+            "ipa_platform_unknown": "تعذّر تحديد المنصة التي بُني لها التطبيق.",
+            "device_not_provisioned": "هذا الجهاز غير مضمّن في ملف التوفير.",
+            "ipa_invalid": "ملف IPA غير صالح أو لا يمكن قراءته.",
+            "ipa_path_rejected": "ملف IPA ليس ملفًا مرفوعًا أو مثبتًا. ارفعه مرة أخرى.",
+            "custom_icon_invalid": "أيقونة التطبيق المخصصة ليست صورة قابلة للقراءة. ارفع صورة PNG أو JPEG أو GIF مرة أخرى.",
+            "nested_bundles_not_signed": "لا يمكن توقيع تطبيق مضمّن داخل تطبيق آخر بملف التوفير.",
+            "bundle_identifier_rewritten": "سيُغيَّر معرّف الحزمة إلى المعرّف المخصص؛ وتتبعه معرّفات إضافات التطبيق.",
+            "extension_removed": "ستُزال إضافة من التطبيق.",
+            "application_identifier_mismatch": "لن يطابق معرّف التطبيق ملف التوفير.",
+            "wildcard_requires_binary_entitlements": "لا يتضمن الملف التنفيذي أي صلاحيات، لذا لا يمكن لملف التوفير ذي الحرف البديل منحه معرّف التطبيق المتوقع.",
+            "entitlements_missing": "لا يمنح ملف التوفير بعض الصلاحيات التي يطلبها التطبيق.",
+            "entitlement_value_changed": "ستُوقَّع بعض الصلاحيات بقيم مختلفة عما يطلبه التطبيق.",
+            "application_identifier_from_profile": "هذه الحزمة موقّعة بمعرّف التطبيق الخاص بملف التوفير، وليس بمعرّفها الخاص. قد لا تعمل App Groups ومشاركة سلسلة المفاتيح والإشعارات الفورية وiCloud.",
+            "custom_identifier_invalid": "معرّف الحزمة المخصص غير صالح: استخدم الحروف والأرقام والشرطات والنقاط فقط.",
+            "incompatible": "ملف IPA وملف التوفير والجهاز غير متوافقة.",
+            "engine_failed": "فشل محرك التوقيع.",
+            "signed_output_missing": "لم يُنتج محرك التوقيع ملف IPA الموقّع.",
+            "signed_bundles_mismatch": "لا يحتوي ملف IPA الموقّع على التطبيقات والإضافات المتوقعة.",
+            "signed_bundle_identifier_mismatch": "تحتوي حزمة موقّعة على معرّف حزمة غير متوقع.",
+            "signed_profile_mismatch": "حزمة موقّعة لا تتضمن ملف التوفير الخاص بالهوية.",
+            "signed_certificate_mismatch": "حزمة موقّعة غير موقّعة بشهادة الهوية.",
+            "signed_entitlements_invalid": "تحتوي حزمة موقّعة على صلاحيات غير متوقعة.",
+            "transport_failed": "تعذّر الوصول إلى الجهاز أو رفض التثبيت.",
+            "pairing_record_invalid": "سجل اقتران الجهاز مفقود أو غير قابل للقراءة. أقرن الجهاز مرة أخرى.",
+            "certificate_invalid": "لا يمكن قراءة الشهادة المخزّنة. استورد الهوية مرة أخرى."
+        }
+    }
+}
