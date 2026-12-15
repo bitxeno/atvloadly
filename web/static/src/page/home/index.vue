@@ -274,7 +274,7 @@
                           <li v-if="canBackupRestore(item)">
                             <a @click="openBackupRestoreDialog(item)">
                               <span class="w-4 h-4 shrink-0">
-                                <DownloadIcon />
+                                <CloudBackupIcon />
                               </span>
                               {{ $t("home.dialog.operation.step.backup") }}
                             </a>
@@ -988,6 +988,7 @@ import GithubIcon from "@/assets/icons/github.svg";
 import LinkIcon from "@/assets/icons/link.svg";
 import RefreshIcon from "@/assets/icons/refresh.svg";
 import DownloadIcon from "@/assets/icons/download.svg";
+import CloudBackupIcon from "@/assets/icons/cloud-backup.svg";
 </script>
 
 
