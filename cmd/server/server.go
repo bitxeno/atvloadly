@@ -1,8 +1,13 @@
 package server
 
 import (
+	"os"
+	"os/signal"
+	"syscall"
+
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/bootstrap"
+	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/fatih/color"
 	"github.com/urfave/cli/v2"
 )
@@ -68,8 +73,12 @@ func action(c *cli.Context) error {
 	}
 	defer stop()
 
-	// The web server serves until the process is interrupted.
-	select {}
+	// Serve until docker stop (SIGTERM) or Ctrl+C, then let the deferred
+	// stop() shut things down.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	log.Infof("Received %s, shutting down", <-signals)
+	return nil
 }
 
 func printVersion() {
