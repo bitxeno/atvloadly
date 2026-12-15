@@ -90,12 +90,51 @@
                     "cancel": "取消",
                     "confirm": "确定"
                 }
+            },
+            "backup_confirm": {
+                "title": "备份 {{name}} 的数据？",
+                "warning": "请先关闭设备上的该应用，否则无法备份其数据。备份保存在本机，可多次备份，还原时可选择其中一份。"
+            },
+            "restore_confirm": {
+                "title": "还原 {{name}} 的数据？",
+                "warning": "所选备份将覆盖该应用当前的数据；应用不会被重新安装。"
+            },
+            "restore_pick": {
+                "title": "选择要还原的 {{name}} 备份",
+                "warning": "选择要还原的备份，该应用当前的数据将被覆盖。",
+                "empty": "暂无可用备份。"
+            },
+            "backup_restore": {
+                "title": "{{name}} 的备份与还原",
+                "manage": "管理",
+                "manage_warning": "管理已保存的备份，可以删除不再需要的备份。",
+                "download": "下载"
+            },
+            "operation": {
+                "backup_title": "正在备份 {{name}}",
+                "restore_title": "正在还原 {{name}}",
+                "queued": "排队中…",
+                "success": "操作完成",
+                "failed": "操作失败",
+                "execute": "执行",
+                "canceled": "已中断",
+                "cancel": "中断",
+                "canceling": "正在中断…",
+                "close": "关闭",
+                "step": {
+                    "prepare": "准备",
+                    "backup": "备份数据",
+                    "pack": "打包备份",
+                    "restore": "还原数据"
+                }
             }
         },
         "toast": {
             "refresh_app_started": "已启动刷新 {{name}}",
             "installing_app": "{{name}} 安装中...",
             "reinstall_app_started": "已开始重新安装 {{name}}",
+            "backup_failed": "备份失败，请查看日志了解详情。",
+            "restore_failed": "还原失败，请查看日志了解详情。",
             "update_started": "已开始将 {{name}} 更新到 {{version}}",
             "updates_available": "可用更新：{{count}}",
             "check_errors": "无法检查的来源：{{count}}",
@@ -148,6 +187,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "安装中...",
+                "backing_up_tips": "备份中...",
+                "restoring_tips": "还原中...",
                 "seconds_one": "{{num}} 秒前",
                 "seconds": "{{num}} 秒前",
                 "miniutes_one": "{{num}} 分钟前",
@@ -163,7 +204,9 @@
                 "reinstall": "重新安装",
                 "update": "更新",
                 "more": "更多",
-                "confirm_delete": "确认删除"
+                "confirm_delete": "确认删除",
+                "backup": "备份",
+                "restore": "还原"
             },
             "tips": {
                 "view_log": "点击查看安装日志",

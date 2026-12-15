@@ -90,12 +90,51 @@
                     "cancel": "Cancel",
                     "confirm": "Confirm"
                 }
+            },
+            "backup_confirm": {
+                "title": "Back up {{name}}?",
+                "warning": "Close the app on the device first, or its data cannot be backed up. The backup is saved on this host; you can back up multiple times and choose one when restoring."
+            },
+            "restore_confirm": {
+                "title": "Restore the data of {{name}}?",
+                "warning": "The selected backup will overwrite the app's current data. The app is not reinstalled."
+            },
+            "restore_pick": {
+                "title": "Choose a backup for {{name}}",
+                "warning": "Choose the backup to restore. The app's current data will be overwritten.",
+                "empty": "No backups available."
+            },
+            "backup_restore": {
+                "title": "Backup and restore for {{name}}",
+                "manage": "Manage",
+                "manage_warning": "Manage saved backups. Delete backups you no longer need.",
+                "download": "Download"
+            },
+            "operation": {
+                "backup_title": "Backing up {{name}}",
+                "restore_title": "Restoring {{name}}",
+                "queued": "Queued...",
+                "success": "Done",
+                "failed": "Operation failed",
+                "execute": "Execute",
+                "canceled": "Interrupted",
+                "cancel": "Interrupt",
+                "canceling": "Interrupting…",
+                "close": "Close",
+                "step": {
+                    "prepare": "Prepare",
+                    "backup": "Back up data",
+                    "pack": "Pack backup",
+                    "restore": "Restore data"
+                }
             }
         },
         "toast": {
             "refresh_app_started": "Refresh of {{name}} started",
             "installing_app": "Installing {{name}}…",
             "reinstall_app_started": "Reinstall of {{name}} started",
+            "backup_failed": "Backup failed. Check the log for details.",
+            "restore_failed": "Restore failed. Check the log for details.",
             "update_started": "Update of {{name}} to {{version}} started",
             "updates_available": "Updates available: {{count}}",
             "check_errors": "Sources that could not be checked: {{count}}",
@@ -148,6 +187,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Installing...",
+                "backing_up_tips": "Backing up...",
+                "restoring_tips": "Restoring...",
                 "seconds_one": "{{num}} second ago",
                 "seconds": "{{num}} seconds ago",
                 "miniutes_one": "{{num}} minute ago",
@@ -163,7 +204,9 @@
                 "reinstall": "Reinstall",
                 "update": "Update",
                 "more": "More",
-                "confirm_delete": "Confirm delete"
+                "confirm_delete": "Confirm delete",
+                "backup": "Back up",
+                "restore": "Restore"
             },
             "tips": {
                 "view_log": "Click to view installation log",

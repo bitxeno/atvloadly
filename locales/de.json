@@ -90,12 +90,51 @@
                     "cancel": "Abbrechen",
                     "confirm": "Bestätigen"
                 }
+            },
+            "backup_confirm": {
+                "title": "{{name}} sichern?",
+                "warning": "Schließe die App zuerst auf dem Gerät, sonst können ihre Daten nicht gesichert werden. Die Sicherung bleibt auf diesem Rechner; du kannst mehrfach sichern und beim Wiederherstellen eine davon wählen."
+            },
+            "restore_confirm": {
+                "title": "Daten von {{name}} wiederherstellen?",
+                "warning": "Die gewählte Sicherung überschreibt die aktuellen Daten der App. Die App wird nicht neu installiert."
+            },
+            "restore_pick": {
+                "title": "Sicherung für {{name}} wählen",
+                "warning": "Wähle die wiederherzustellende Sicherung. Die aktuellen Daten der App werden überschrieben.",
+                "empty": "Keine Sicherungen verfügbar."
+            },
+            "backup_restore": {
+                "title": "Sicherung und Wiederherstellung für {{name}}",
+                "manage": "Verwalten",
+                "manage_warning": "Verwalte gespeicherte Sicherungen. Lösche Sicherungen, die du nicht mehr brauchst.",
+                "download": "Herunterladen"
+            },
+            "operation": {
+                "backup_title": "{{name}} wird gesichert",
+                "restore_title": "{{name}} wird wiederhergestellt",
+                "queued": "In der Warteschlange…",
+                "success": "Fertig",
+                "failed": "Vorgang fehlgeschlagen",
+                "execute": "Ausführen",
+                "canceled": "Abgebrochen",
+                "cancel": "Abbrechen",
+                "canceling": "Wird abgebrochen…",
+                "close": "Schließen",
+                "step": {
+                    "prepare": "Vorbereiten",
+                    "backup": "Daten sichern",
+                    "pack": "Sicherung verpacken",
+                    "restore": "Daten wiederherstellen"
+                }
             }
         },
         "toast": {
             "refresh_app_started": "Auffrischen von {{name}} wurde gestartet",
             "installing_app": "{{name}} wird installiert…",
             "reinstall_app_started": "Neuinstallation von {{name}} wurde gestartet",
+            "backup_failed": "Sicherung fehlgeschlagen. Details findest du im Protokoll.",
+            "restore_failed": "Wiederherstellung fehlgeschlagen. Details findest du im Protokoll.",
             "update_started": "Update von {{name}} auf {{version}} wurde gestartet",
             "updates_available": "Verfügbare Updates: {{count}}",
             "check_errors": "Quellen, die nicht geprüft werden konnten: {{count}}",
@@ -148,6 +187,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Wird installiert...",
+                "backing_up_tips": "Wird gesichert...",
+                "restoring_tips": "Wird wiederhergestellt...",
                 "seconds_one": "vor {{num}} Sekunde",
                 "seconds": "vor {{num}} Sekunden",
                 "miniutes_one": "vor {{num}} Minute",
@@ -163,7 +204,9 @@
                 "reinstall": "Neu installieren",
                 "update": "Aktualisieren",
                 "more": "Mehr",
-                "confirm_delete": "Löschen bestätigen"
+                "confirm_delete": "Löschen bestätigen",
+                "backup": "Sichern",
+                "restore": "Wiederherstellen"
             },
             "tips": {
                 "view_log": "Klicke hier, um das Installationsprotokoll anzuzeigen",

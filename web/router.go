@@ -970,6 +970,145 @@ func route(fi *fiber.App) {
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))
 	})
 
+	// /apps/:id/operation-progress returns the live progress of the app's
+	// backup or restore operation, polled by the operation dialog.
+	api.Get("/apps/:id/operation-progress", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if progress, ok := task.GetOperationProgress(uint(id)); ok {
+			return c.Status(http.StatusOK).JSON(apiSuccess(progress))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(nil))
+	})
+
+	// /apps/:id/operation-cancel interrupts a cancelable backup operation
+	// (queued, preparing, backing up or packing). A restore is never
+	// cancelable.
+	api.Post("/apps/:id/operation-cancel", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if !task.CancelOperation(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("the operation is not cancelable"))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	// /apps/:id/backups lists the saved data backups of the app, newest
+	// first, so the restore dialog can pick one.
+	api.Get("/apps/:id/backups", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if _, err := service.GetApp(uint(id)); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		backups, err := service.GetAppBackups(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(backups))
+	})
+
+	// /apps/:id/backups/:backupId/delete removes one saved backup: its record
+	// and its archive file in the app's backup directory.
+	api.Post("/apps/:id/backups/:backupId/delete", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		backupID := utils.MustParseInt(c.Params("backupId"))
+		if task.IsInstalling(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("app is installing"))
+		}
+		app, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		backup, err := service.GetAppBackup(uint(backupID))
+		if err != nil || backup.AppID != uint(id) {
+			return c.Status(http.StatusOK).JSON(apiError("backup not found"))
+		}
+		if err := service.DeleteAppBackup(uint(id), uint(backupID)); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if err := os.Remove(filepath.Join(manager.AppBackupDir(app.IpaPath), backup.FileName)); err != nil && !os.IsNotExist(err) {
+			log.Err(err).Msgf("Failed to remove backup file %s", backup.FileName)
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	// /apps/:id/backups/:backupId/download serves one saved backup archive as
+	// a file attachment.
+	api.Get("/apps/:id/backups/:backupId/download", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		backupID := utils.MustParseInt(c.Params("backupId"))
+		app, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusNotFound).SendString(err.Error())
+		}
+		backup, err := service.GetAppBackup(uint(backupID))
+		if err != nil || backup.AppID != uint(id) {
+			return c.Status(http.StatusNotFound).SendString("backup not found")
+		}
+		if filepath.Base(backup.FileName) != backup.FileName {
+			return c.Status(http.StatusBadRequest).SendString("invalid backup file name")
+		}
+		path := filepath.Join(manager.AppBackupDir(app.IpaPath), backup.FileName)
+		if _, err := os.Stat(path); err != nil {
+			return c.Status(http.StatusNotFound).SendString("backup file not found")
+		}
+		c.Set("Content-Type", "application/zip")
+		c.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, backup.FileName))
+		c.Set("Cache-Control", "no-store")
+		return c.Status(http.StatusOK).SendFile(path, false)
+	})
+
+	api.Post("/apps/:id/backup", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if task.IsInstalling(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("app is installing"))
+		}
+
+		t, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+
+		if task.BackupApp(*t) == 0 {
+			return c.Status(http.StatusOK).JSON(apiError("app is already being operated on"))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	api.Post("/apps/:id/restore", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		if task.IsInstalling(uint(id)) {
+			return c.Status(http.StatusOK).JSON(apiError("app is installing"))
+		}
+
+		var req struct {
+			BackupID uint `json:"backup_id"`
+		}
+		if len(c.Body()) > 0 {
+			if err := c.BodyParser(&req); err != nil {
+				return c.Status(http.StatusOK).JSON(apiError("invalid request body"))
+			}
+		}
+		if req.BackupID == 0 {
+			return c.Status(http.StatusOK).JSON(apiError("backup_id is required"))
+		}
+
+		t, err := service.GetApp(uint(id))
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		backup, err := service.GetAppBackup(req.BackupID)
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("backup not found"))
+		}
+		if backup.AppID != uint(id) {
+			return c.Status(http.StatusOK).JSON(apiError("backup does not belong to this app"))
+		}
+
+		if task.RestoreApp(*t, req.BackupID) == 0 {
+			return c.Status(http.StatusOK).JSON(apiError("app is already being operated on"))
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
 	api.Post("/apps/:id/source", func(c *fiber.Ctx) error {
 		id := utils.MustParseInt(c.Params("id"))
 		// A running update saves the source settings it was queued with.

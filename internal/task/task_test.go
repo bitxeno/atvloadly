@@ -1,12 +1,14 @@
 package task
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/bitxeno/atvloadly/internal/ipa"
+	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
 	"github.com/robfig/cron/v3"
 )
@@ -314,6 +316,144 @@ func appIDs(apps []model.InstalledApp) []uint {
 		ids = append(ids, v.ID)
 	}
 	return ids
+}
+
+// Backing up an installed app queues a single OpBackup item.
+func TestBackupAppQueues(t *testing.T) {
+	tk := new()
+	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
+	v.ID = 12
+
+	n := tk.startAppDataApps([]model.InstalledApp{v}, OpBackup, 0)
+	if n != 1 {
+		t.Fatalf("queued %d backup items, want 1", n)
+	}
+	if len(tk.InstallAppQueue) != 1 {
+		t.Fatalf("%d channel items, want 1", len(tk.InstallAppQueue))
+	}
+	item := <-tk.InstallAppQueue
+	if item.Operation != OpBackup {
+		t.Fatalf("operation = %v, want OpBackup", item.Operation)
+	}
+	if !tk.isInstalling(v.ID) {
+		t.Fatal("app should be marked installing while queued")
+	}
+	progress, ok := tk.operationProgressOf(v.ID)
+	if !ok || progress.Operation != OperationBackup || progress.State != OperationStateQueued || progress.Step != OperationStepQueued {
+		t.Fatalf("queued backup progress = %+v (ok=%v)", progress, ok)
+	}
+}
+
+// Restoring an app carries the selected backup ID through the queue.
+func TestRestoreAppQueuesWithBackupID(t *testing.T) {
+	tk := new()
+	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
+	v.ID = 13
+
+	n := tk.startAppDataApps([]model.InstalledApp{v}, OpRestore, 42)
+	if n != 1 {
+		t.Fatalf("queued %d restore items, want 1", n)
+	}
+	item := <-tk.InstallAppQueue
+	if item.Operation != OpRestore {
+		t.Fatalf("operation = %v, want OpRestore", item.Operation)
+	}
+	if item.BackupID != 42 {
+		t.Fatalf("backup ID = %d, want 42", item.BackupID)
+	}
+	progress, ok := tk.operationProgressOf(v.ID)
+	if !ok || progress.Operation != OperationRestore || progress.State != OperationStateQueued {
+		t.Fatalf("queued restore progress = %+v (ok=%v)", progress, ok)
+	}
+}
+
+// failOperationProgress marks the operation as failed but keeps the step it
+// stopped at, so the dialog can show where it went wrong.
+func TestFailOperationProgressKeepsStep(t *testing.T) {
+	tk := new()
+	tk.setOperationProgress(7, OperationProgress{
+		Operation: OperationBackup,
+		State:     OperationStateRunning,
+		Step:      OperationStepBackup,
+		Percent:   42,
+		Detail:    "1/2 · 5 B / 15 B",
+	})
+	tk.failOperationProgress(7, errors.New("backup failed"))
+
+	progress, ok := tk.operationProgressOf(7)
+	if !ok {
+		t.Fatal("progress missing after failure")
+	}
+	if progress.State != OperationStateError || progress.Error != "backup failed" || progress.Step != OperationStepBackup || progress.Percent != -1 {
+		t.Fatalf("failed progress = %+v", progress)
+	}
+}
+
+func TestAppProgressDetail(t *testing.T) {
+	if got := appProgressDetail(manager.AppProgress{Stage: "copy", DoneFiles: 1, TotalFiles: 2, DoneBytes: 5, TotalBytes: 15}); got != "1/2 · 5 B / 15 B" {
+		t.Fatalf("copy detail = %q", got)
+	}
+	if got := appProgressDetail(manager.AppProgress{Stage: "scan", TotalFiles: 3, TotalBytes: 2048}); got != "3 · 2.0 KB" {
+		t.Fatalf("scan detail = %q", got)
+	}
+}
+
+// A queued backup operation is cancelable: CancelOperation marks it
+// canceled so the worker skips it when it reaches the queue head.
+func TestCancelOperationQueued(t *testing.T) {
+	tk := new()
+	v := model.InstalledApp{IpaName: "app", BundleIdentifier: "com.example.app", UDID: "DEVICE", Account: "user@example.com"}
+	v.ID = 21
+	if n := tk.startAppDataApps([]model.InstalledApp{v}, OpBackup, 0); n != 1 {
+		t.Fatalf("queued %d, want 1", n)
+	}
+	if p, _ := tk.operationProgressOf(v.ID); !p.Cancelable || p.State != OperationStateQueued {
+		t.Fatalf("queued progress = %+v, want cancelable", p)
+	}
+	if !tk.cancelOperation(v.ID) {
+		t.Fatal("cancelOperation(queued) = false, want true")
+	}
+	if p, _ := tk.operationProgressOf(v.ID); p.State != OperationStateCanceled || p.Cancelable {
+		t.Fatalf("after cancel progress = %+v", p)
+	}
+}
+
+// A restore operation is never cancelable.
+func TestCancelOperationRefusedForRestore(t *testing.T) {
+	tk := new()
+	tk.setOperationProgress(23, OperationProgress{Operation: OperationRestore, State: OperationStateRunning, Step: OperationStepRestore, Percent: -1})
+	if tk.cancelOperation(23) {
+		t.Fatal("cancelOperation for restore = true, want false")
+	}
+}
+
+// A running cancelable backup is stopped by canceling its context.
+func TestCancelOperationRunningCancelsContext(t *testing.T) {
+	tk := new()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	tk.operationCancels.Store(uint(24), context.CancelFunc(cancel))
+	tk.setOperationProgress(24, OperationProgress{Operation: OperationBackup, State: OperationStateRunning, Step: OperationStepBackup, Percent: 40, Cancelable: true})
+
+	if !tk.cancelOperation(24) {
+		t.Fatal("cancelOperation(running backup) = false, want true")
+	}
+	if ctx.Err() != context.Canceled {
+		t.Fatalf("ctx.Err() = %v, want context.Canceled", ctx.Err())
+	}
+}
+
+// runBackup returns at once with context.Canceled when its context was
+// already canceled (the operation was interrupted before it began).
+func TestRunBackupCanceledContext(t *testing.T) {
+	tk := new()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	v := model.InstalledApp{UDID: "DEVICE"}
+	v.ID = 1
+	if _, err := tk.runBackup(ctx, v, nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("runBackup(canceled ctx) err = %v, want context.Canceled", err)
+	}
 }
 
 // The same IPA installed with and without a custom bundle identifier installs

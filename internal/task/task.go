@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,14 @@ type Task struct {
 	batchMu        sync.Mutex
 	currentBatch   *BatchInfo
 	pendingBatches []*BatchInfo
+
+	// operationProgress holds the live OperationProgress of the last backup
+	// or restore operation of an app, keyed by app ID, for the dialog to poll.
+	operationProgress sync.Map
+
+	// operationCancels holds the context.CancelFunc of a running backup
+	// operation, keyed by app ID, so CancelOperation can stop it.
+	operationCancels sync.Map
 }
 
 type TaskItem struct {
@@ -51,10 +60,32 @@ type TaskItem struct {
 	Notify          bool
 	BatchID         string
 	Key             installOperationKey
-	// Reinstall runs the full install flow for an existing app instead of
-	// the refresh flow: the stored IPA is signed and installed from scratch.
-	Reinstall bool
+	// Operation selects what runs for this item: a normal or full install, or
+	// the app data backup/restore flow.
+	Operation ItemOperation
+	// RevokeCertificateSerial authorizes revoking one certificate when an
+	// installation hits the account's signing-certificate limit.
+	RevokeCertificateSerial string
+	// BackupID selects the saved backup to restore (OpRestore only).
+	BackupID uint
 }
+
+// ItemOperation is the kind of work a queued item performs. A full reinstall
+// uses OpReinstall so the stored IPA is signed and installed from scratch
+// rather than refreshed; the app-data operations back up an installed app's
+// data container to an archive, or restore one of its backups.
+type ItemOperation int
+
+const (
+	// OpInstall is a normal install or refresh of an app.
+	OpInstall ItemOperation = iota
+	// OpReinstall signs and installs the stored IPA from scratch.
+	OpReinstall
+	// OpBackup backs up the app's data container to a new archive.
+	OpBackup
+	// OpRestore restores one of the app's saved data backups.
+	OpRestore
+)
 
 // installOperationKey identifies one queued installation. Installed apps have
 // a database ID, while new apps have ID zero until the installation succeeds.
@@ -256,6 +287,20 @@ func (t *Task) StartInstallApps(apps []model.InstalledApp, notify bool) int {
 }
 
 func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstall bool) int {
+	op := OpInstall
+	if reinstall {
+		op = OpReinstall
+	}
+	return t.enqueueOps(apps, notify, op, "", 0)
+}
+
+// startAppDataApps queues backup/restore operations (one app each) and
+// returns how many were queued. backupID is used by OpRestore only.
+func (t *Task) startAppDataApps(apps []model.InstalledApp, op ItemOperation, backupID uint) int {
+	return t.enqueueOps(apps, false, op, "", backupID)
+}
+
+func (t *Task) enqueueOps(apps []model.InstalledApp, notify bool, op ItemOperation, revokeSerial string, backupID uint) int {
 	if len(apps) == 0 {
 		return 0
 	}
@@ -269,7 +314,7 @@ func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstal
 	invalidAccounts := make(map[string]bool)
 	queued := 0
 	for _, v := range apps {
-		if t.startInstallAppInternal(v, notify, batchID, reinstall, invalidAccounts) {
+		if t.startInstallAppInternal(v, notify, batchID, op, revokeSerial, backupID, invalidAccounts) {
 			queued++
 		}
 	}
@@ -295,17 +340,26 @@ func (t *Task) startInstallApps(apps []model.InstalledApp, notify bool, reinstal
 	return queued
 }
 
-func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, reinstall bool, invalidAccounts map[string]bool) bool {
+func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchID string, op ItemOperation, revokeSerial string, backupID uint, invalidAccounts map[string]bool) bool {
 	key := installKey(v)
 	if _, loaded := t.InstallingApps.LoadOrStore(key, v); loaded {
 		return false
 	}
 	select {
-	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Reinstall: reinstall, invalidAccounts: invalidAccounts}:
-		// The queued upload waits in the upload temp directory until its
-		// turn; mark it so the stale-file sweep keeps it until the task
-		// is done.
-		manager.ReserveUploadTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
+	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Operation: op, RevokeCertificateSerial: revokeSerial, BackupID: backupID, invalidAccounts: invalidAccounts}:
+		switch op {
+		case OpBackup:
+			t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateQueued, Step: OperationStepQueued, Percent: -1, Cancelable: true})
+		case OpRestore:
+			t.setOperationProgress(v.ID, OperationProgress{Operation: OperationRestore, State: OperationStateQueued, Step: OperationStepQueued, Percent: -1})
+		}
+		if op == OpInstall || op == OpReinstall {
+			// The queued upload waits in the upload temp directory until its
+			// turn; mark it so the stale-file sweep keeps it until the task
+			// is done. App-state operations reuse the record's saved files and
+			// never touch upload temp files.
+			manager.ReserveUploadTempFiles(v.IpaPath, v.Icon, v.CustomIconPath)
+		}
 		return true
 	default:
 		t.InstallingApps.Delete(key)
@@ -360,8 +414,17 @@ func (t *Task) runQueue() {
 }
 
 func (t *Task) tryInstallApp(item TaskItem) {
+	switch item.Operation {
+	case OpBackup:
+		t.tryBackupApp(item)
+		return
+	case OpRestore:
+		t.tryRestoreApp(item)
+		return
+	}
+
 	// Decide before resolveIPA replaces a remote IpaPath with the downloaded file.
-	refresh := usesRefreshMode(item.App, item.Reinstall)
+	refresh := usesRefreshMode(item.App, item.Operation == OpReinstall)
 	update := isSourceUpdate(item.App)
 
 	resolvedApp, err := t.resolveIPA(item.App)
@@ -475,6 +538,221 @@ func (t *Task) handleInstallFailure(item TaskItem, v model.InstalledApp, err err
 
 	// Track batch progress and send aggregated notification
 	t.trackBatchProgress(item, false, err)
+}
+
+// installedBundleIDOf returns the main bundle identifier the app is installed
+// under on the device: the one recorded from its plan, else the custom
+// identifier, else the bundle identifier of the IPA.
+func installedBundleIDOf(v model.InstalledApp) string {
+	switch {
+	case v.SignedBundleIdentifier != "":
+		return v.SignedBundleIdentifier
+	case v.CustomIdentifier != "":
+		return v.CustomIdentifier
+	default:
+		return v.BundleIdentifier
+	}
+}
+
+// tryBackupApp backs up the app's data container into a new archive in the
+// app's backup directory. The app stays installed and its record is not
+// marked; every backup adds a new entry so several can coexist and the user
+// can choose one to restore later.
+func (t *Task) tryBackupApp(item TaskItem) {
+	v := item.App
+	// A queued operation the user interrupted is skipped before it starts.
+	if p, ok := t.operationProgressOf(v.ID); ok && p.State == OperationStateCanceled {
+		t.trackBatchProgress(item, false, context.Canceled)
+		return
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.operationCancels.Store(v.ID, cancel)
+	defer func() {
+		t.operationCancels.Delete(v.ID)
+		cancel()
+	}()
+
+	t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateRunning, Step: OperationStepPrepare, Percent: -1, Cancelable: true})
+	_, err := t.runBackup(ctx, v, func(step string, percent int, detail string) {
+		t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateRunning, Step: step, Percent: percent, Detail: detail, Cancelable: backupStepCancelable(step)})
+	})
+	if err != nil {
+		if errors.Is(ctx.Err(), context.Canceled) {
+			log.Infof("Backup of %s canceled by the user", v.IpaName)
+			manager.CleanupBackupStaging(installedBundleIDOf(v))
+			t.markOperationCanceled(v.ID)
+			t.trackBatchProgress(item, false, err)
+			return
+		}
+		log.Err(err).Msgf("Backing up app failed: %s", v.IpaName)
+		if setErr := service.SetAppOperationError(v.ID, err.Error()); setErr != nil {
+			log.Err(setErr).Msgf("Save backup error failed: %s", v.IpaName)
+		}
+		t.failOperationProgress(v.ID, err)
+		t.trackBatchProgress(item, false, err)
+		return
+	}
+	if setErr := service.SetAppOperationError(v.ID, ""); setErr != nil {
+		log.Err(setErr).Msgf("Clear backup error failed: %s", v.IpaName)
+	}
+	t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateSuccess, Step: OperationStepDone, Percent: 100})
+	t.trackBatchProgress(item, true, nil)
+}
+
+// runBackup packs the data container into a new zip archive in the app's
+// backup directory and records it. onStep receives the step updates of the
+// operation (may be nil). Canceling ctx stops the backup: the partial staging
+// directory and archive are removed and no backup record is created.
+func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(step string, percent int, detail string)) (*model.AppBackup, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if v.ID == 0 || v.UDID == "" {
+		return nil, fmt.Errorf("app is not installed, nothing to back up")
+	}
+	bundleID := installedBundleIDOf(v)
+	if bundleID == "" {
+		return nil, fmt.Errorf("app has no bundle identifier")
+	}
+	dev, found := manager.GetDeviceByUDID(v.UDID)
+	if !found || dev == nil {
+		return nil, fmt.Errorf("device not found for UDID: %s", v.UDID)
+	}
+	if err := manager.PrepareManualDevice(ctx, dev); err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	backupDir := manager.AppBackupDir(v.IpaPath)
+	if err := os.MkdirAll(backupDir, 0o755); err != nil {
+		return nil, fmt.Errorf("create backup directory: %w", err)
+	}
+	stagingDir, err := os.MkdirTemp(backupDir, ".staging-")
+	if err != nil {
+		return nil, fmt.Errorf("create backup staging directory: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(stagingDir) }()
+
+	if onStep != nil {
+		onStep(OperationStepBackup, -1, "")
+	}
+	backupProgress := func(p manager.AppProgress) {
+		if onStep != nil {
+			onStep(OperationStepBackup, p.Percent(), appProgressDetail(p))
+		}
+	}
+	if err := manager.BackupApp(ctx, dev, bundleID, stagingDir, backupProgress); err != nil {
+		return nil, fmt.Errorf("backup failed (close the app on the device first, then retry): %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	if onStep != nil {
+		onStep(OperationStepPack, -1, "")
+	}
+	name := manager.NewBackupArchiveName(backupDir)
+	archivePath := filepath.Join(backupDir, name)
+	if err := manager.PackBackupDir(ctx, stagingDir, archivePath); err != nil {
+		_ = os.Remove(archivePath)
+		return nil, fmt.Errorf("pack backup failed: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		_ = os.Remove(archivePath)
+		return nil, err
+	}
+	info, err := os.Stat(archivePath)
+	if err != nil {
+		_ = os.Remove(archivePath)
+		return nil, err
+	}
+	backup := &model.AppBackup{AppID: v.ID, FileName: name, Size: info.Size()}
+	if err := service.CreateAppBackup(backup); err != nil {
+		_ = os.Remove(archivePath)
+		return nil, fmt.Errorf("save backup record: %w", err)
+	}
+	return backup, nil
+}
+
+// tryRestoreApp restores one saved data backup into the installed app's data
+// container. The app stays installed.
+func (t *Task) tryRestoreApp(item TaskItem) {
+	v := item.App
+	t.setOperationProgress(v.ID, OperationProgress{Operation: OperationRestore, State: OperationStateRunning, Step: OperationStepPrepare, Percent: -1})
+	if err := t.runRestore(item, func(step string, percent int, detail string) {
+		t.setOperationProgress(v.ID, OperationProgress{Operation: OperationRestore, State: OperationStateRunning, Step: step, Percent: percent, Detail: detail})
+	}); err != nil {
+		log.Err(err).Msgf("Restoring app data failed: %s", v.IpaName)
+		if setErr := service.SetAppOperationError(v.ID, err.Error()); setErr != nil {
+			log.Err(setErr).Msgf("Save restore error failed: %s", v.IpaName)
+		}
+		t.failOperationProgress(v.ID, err)
+		t.trackBatchProgress(item, false, err)
+		return
+	}
+	if setErr := service.SetAppOperationError(v.ID, ""); setErr != nil {
+		log.Err(setErr).Msgf("Clear restore error failed: %s", v.IpaName)
+	}
+	t.setOperationProgress(v.ID, OperationProgress{Operation: OperationRestore, State: OperationStateSuccess, Step: OperationStepDone, Percent: 100})
+	t.trackBatchProgress(item, true, nil)
+}
+
+// runRestore unpacks the selected backup archive and writes it into the app's
+// data container, replacing its current contents (--clean).
+func (t *Task) runRestore(item TaskItem, onStep func(step string, percent int, detail string)) error {
+	v := item.App
+	if v.ID == 0 || v.UDID == "" {
+		return fmt.Errorf("app is not installed, nothing to restore")
+	}
+	if item.BackupID == 0 {
+		return fmt.Errorf("no backup selected to restore")
+	}
+	backup, err := service.GetAppBackup(item.BackupID)
+	if err != nil {
+		return fmt.Errorf("backup not found: %w", err)
+	}
+	if backup.AppID != v.ID {
+		return fmt.Errorf("backup %d does not belong to %s", backup.ID, v.DisplayName())
+	}
+	bundleID := installedBundleIDOf(v)
+	if bundleID == "" {
+		return fmt.Errorf("app has no bundle identifier")
+	}
+	dev, found := manager.GetDeviceByUDID(v.UDID)
+	if !found || dev == nil {
+		return fmt.Errorf("device not found for UDID: %s", v.UDID)
+	}
+	if err := manager.PrepareManualDevice(context.Background(), dev); err != nil {
+		return err
+	}
+
+	archivePath := filepath.Join(manager.AppBackupDir(v.IpaPath), backup.FileName)
+	if _, err := os.Stat(archivePath); err != nil {
+		return fmt.Errorf("backup file %s is missing: %w", backup.FileName, err)
+	}
+	stagingDir, err := os.MkdirTemp("", "atvloadly-restore-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(stagingDir) }()
+	if err := manager.ExtractBackupArchive(context.Background(), archivePath, stagingDir); err != nil {
+		return fmt.Errorf("unpack backup failed: %w", err)
+	}
+	if onStep != nil {
+		onStep(OperationStepRestore, -1, "")
+	}
+	restoreProgress := func(p manager.AppProgress) {
+		if onStep != nil {
+			onStep(OperationStepRestore, p.Percent(), appProgressDetail(p))
+		}
+	}
+	if err := manager.RestoreApp(context.Background(), dev, bundleID, stagingDir, restoreProgress); err != nil {
+		return err
+	}
+	return nil
 }
 
 func (t *Task) resolveIPA(v model.InstalledApp) (*model.InstalledApp, error) {
@@ -700,7 +978,7 @@ func (t *Task) runExternal(v model.InstalledApp, installMgr *manager.InstallMana
 
 // shouldUseRefreshMode reports whether v is a refresh of an installed app,
 // which re-uses its stored IPA and only renews the provisioning profiles.
-// An explicit reinstall (item.Reinstall) runs the full install flow instead.
+// An explicit reinstall (OpReinstall) runs the full install flow instead.
 func shouldUseRefreshMode(v model.InstalledApp, reinstall bool) bool {
 	return v.ID != 0 && !reinstall && !ipa.IsRemoteURL(v.IpaPath)
 }
@@ -831,6 +1109,16 @@ func RefreshApp(v model.InstalledApp) {
 // IPA is signed and installed from scratch instead of the refresh flow.
 func ReinstallApp(v model.InstalledApp) {
 	instance.startInstallApps([]model.InstalledApp{v}, true, true)
+}
+
+// BackupApp queues packing the app's data container into a new backup archive.
+func BackupApp(v model.InstalledApp) int {
+	return instance.startAppDataApps([]model.InstalledApp{v}, OpBackup, 0)
+}
+
+// RestoreApp queues restoring the selected backup of the app's data container.
+func RestoreApp(v model.InstalledApp, backupID uint) int {
+	return instance.startAppDataApps([]model.InstalledApp{v}, OpRestore, backupID)
 }
 
 // StartInstallApps queues apps for installation and returns how many were queued.

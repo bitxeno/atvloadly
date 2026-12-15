@@ -24,7 +24,7 @@ func openTestStore(t *testing.T) {
 	t.Cleanup(func() { app.Config = previousConfig })
 
 	store := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"})
-	if err := store.AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}); err != nil {
+	if err := store.AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}, &model.AppBackup{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	sqlDB, err := db.Store().DB()

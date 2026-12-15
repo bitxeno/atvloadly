@@ -307,6 +307,17 @@ func UpdateAppRefreshResult(app model.InstalledApp) error {
 	return nil
 }
 
+// SetAppOperationError records why a background backup or restore operation
+// failed, so the home page can show it instead of leaving the failure silent.
+// It is cleared by the next successful operation.
+func SetAppOperationError(id uint, message string) error {
+	if result := db.Store().Model(&model.InstalledApp{}).Where("id = ?", id).
+		Update("operation_error", message); result.Error != nil {
+		return result.Error
+	}
+	return nil
+}
+
 func DeleteApp(id uint) (bool, error) {
 	if _, err := GetApp(id); err == nil {
 		// Refuse deletion when storage ownership cannot be established.
@@ -317,6 +328,9 @@ func DeleteApp(id uint) (bool, error) {
 		}
 		if result := db.Store().Delete(&model.InstalledApp{}, id); result.Error != nil {
 			return false, result.Error
+		}
+		if err := DeleteAppBackups(id); err != nil {
+			return false, err
 		}
 		// Only the app's own storage directory is ours to remove. The saved
 		// IPA path may be empty, remote or point to an unrelated file.
