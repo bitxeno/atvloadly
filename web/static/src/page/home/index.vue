@@ -111,7 +111,7 @@
                     </div>
 
                     <div class="flex flex-col justify-start prose atv-app-text">
-                      <div>{{ appName(item) }}</div>
+                      <div class="atv-app-name">{{ appName(item) }}</div>
                       <div class="stat-title text-sm">{{ item.version }}</div>
                       <!-- The same IPA installed with and without a custom bundle
                            identifier is two different apps on the device: show the
@@ -271,6 +271,14 @@
                               {{ $t("home.table.button.reinstall") }}
                             </a>
                           </li>
+                          <li v-if="canBackupRestore(item)">
+                            <a @click="openBackupRestoreDialog(item)">
+                              <span class="w-4 h-4 shrink-0">
+                                <DownloadIcon />
+                              </span>
+                              {{ $t("home.dialog.operation.step.backup") }}
+                            </a>
+                          </li>
                           <li v-if="confirmDeleteId !== item.ID">
                             <a class="atv-menu-danger" @click="confirmDelete(item)">
                               <span class="w-4 h-4 shrink-0">
@@ -321,6 +329,12 @@
       @close="closeCertificateRevoke"
     />
 
+    <AppBackupRestoreDialog
+      ref="backupRestoreDialog"
+      @started="onOperationStarted"
+      @settled="onOperationSettled"
+    />
+
     <SourceDialog
       ref="sourceDialog"
       @saved="fetchAppList"
@@ -340,12 +354,13 @@ import SourceDialog from "@/components/SourceDialog.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import RowMenu from "@/components/RowMenu.vue";
 import CertificateRevokeDialog from "@/components/CertificateRevokeDialog.vue";
+import AppBackupRestoreDialog from "@/components/AppBackupRestoreDialog.vue";
 import { takePendingCertificateReset } from "@/utils/install-error-feedback.mjs";
 import { updateFailed } from "@/utils/source.mjs";
 
 export default {
   name: "Home",
-  components: { CertificateRevokeDialog, SourceDialog, AppSidebar, RowMenu },
+  components: { CertificateRevokeDialog, AppBackupRestoreDialog, SourceDialog, AppSidebar, RowMenu },
   data() {
     return {
       list: [],
@@ -371,6 +386,9 @@ export default {
       // ID of the app armed for deletion in the row dropdown menu. Clicking
       // delete once arms it, clicking again confirms.
       confirmDeleteId: null,
+      // IDs of apps whose backup/restore request is pending. The polled
+      // installing list does not include them yet.
+      pendingStateIds: {},
       // Shared sidebar store: devices/services/forget state live here so the
       // desktop left column and the global phone drawer stay in sync.
       homeShell,
@@ -448,37 +466,80 @@ export default {
     checkInstallingApp() {
       let _this = this;
 
-      api.getInstallingApps().then((res) => {
-        // res.data returns empty, indicating that the installation has been completed.
-        if (_this.installingApps && (res.data || []).length == 0) {
-          _this.fetchAppList().then(() => {
-            _this.offerPendingCertificateReset();
-          });
+      api
+        .getInstallingApps()
+        .then((res) => {
+          _this.installingApps = res.data || [];
 
-          if (_this.newInstallToastId) {
-            toast.remove(_this.newInstallToastId);
-            _this.newInstallToastId = null;
+          // An empty list means every queued install finished. Reload the app
+          // list, report how the backup/restore operations we followed ended,
+          // then offer the certificate dialog for a limit stop.
+          if (_this.installingApps.length == 0) {
+            _this
+              .fetchAppList()
+              .then(() => {
+                _this.settlePendingStates();
+                _this.offerPendingCertificateReset();
+              })
+              .catch(() => {
+                // Reloading failed: keep the pending operations for the next
+                // poll instead of reporting an outcome from stale data.
+              });
+
+            if (_this.newInstallToastId) {
+              toast.remove(_this.newInstallToastId);
+              _this.newInstallToastId = null;
+            }
           }
-        }
 
-        _this.installingApps = res.data || [];
-
-        // Show persistent toast for new installs triggered via REST API (ID == 0)
-        let newInstall = (_this.installingApps || []).find(a => a.ID == 0);
-        if (newInstall) {
-          if (!_this.newInstallToastId) {
-            _this.newInstallToastId = toast.loading(
-              _this.$t("home.toast.installing_app", { name: newInstall.ipa_name }),
-              { autoClose: false }
-            );
+          // Show persistent toast for new installs triggered via REST API (ID == 0)
+          let newInstall = _this.installingApps.find((a) => a.ID == 0);
+          if (newInstall) {
+            if (!_this.newInstallToastId) {
+              _this.newInstallToastId = toast.loading(
+                _this.$t("home.toast.installing_app", { name: newInstall.ipa_name }),
+                { autoClose: false }
+              );
+            }
           }
-        }
 
-        if (_this.installingApps && _this.installingApps.length > 0) {
-          // Repeat the detection until it is completed.
+          if (_this.installingApps.length > 0) {
+            // Repeat the detection until it is completed.
+            _this.checkInstallingAppDelay();
+          }
+        })
+        .catch(() => {
+          // A single failed poll must not leave the app stuck on "installing":
+          // keep polling until the installing list can be read again.
           _this.checkInstallingAppDelay();
+        });
+    },
+    // settlePendingStates reports failures of the backup/restore operations
+    // this page is following. Once an app leaves the installing list, read its
+    // last operation progress: an error shows the recorded message.
+    async settlePendingStates() {
+      for (const idStr of Object.keys(this.pendingStateIds)) {
+        const id = Number(idStr);
+        const kind = this.pendingStateIds[id];
+
+        // Still queued or running: wait for a later poll.
+        if ((this.installingApps || []).some((app) => app.ID === id)) continue;
+
+        try {
+          const res = await api.getOperationProgress(id);
+          const progress = res.data;
+          if (progress && progress.state === "error") {
+            const fallback =
+              kind === "backup"
+                ? this.$t("home.toast.backup_failed")
+                : this.$t("home.toast.restore_failed");
+            toast.error(progress.error || fallback);
+          }
+        } catch (_) {
+          // The dialog already reports the result it saw.
         }
-      });
+        delete this.pendingStateIds[id];
+      }
     },
     checkInstallingAppDelay() {
       let _this = this;
@@ -496,6 +557,34 @@ export default {
     },
     resetConfirmDelete() {
       this.confirmDeleteId = null;
+    },
+    // canBackupRestore shows the backup/restore item for an installed app that
+    // is not busy.
+    canBackupRestore(item) {
+      return !this.isInstalling(item);
+    },
+    // openBackupRestoreDialog opens the tabbed backup/restore dialog.
+    openBackupRestoreDialog(item) {
+      this.$refs.backupRestoreDialog.open({
+        appID: item.ID,
+        appName: this.appName(item),
+      });
+    },
+    // onOperationStarted records a backup/restore operation the dialog has
+    // started so the row shows the running state while it is queued.
+    onOperationStarted({ appID, operation }) {
+      this.pendingStateIds[appID] = operation;
+      const item = this.list.find((app) => app.ID === appID);
+      if (item && !this.isInstalling(item)) this.installingApps.push(item);
+      this.checkInstallingAppDelay();
+    },
+    // onOperationSettled clears the running state once the dialog saw the
+    // operation finish and reloads the list.
+    onOperationSettled({ appID }) {
+      this.installingApps = this.installingApps.filter((app) => app.ID !== appID);
+      this.fetchAppList().then(() => {
+        delete this.pendingStateIds[appID];
+      });
     },
     deleteApp(item, closePopper) {
       let _this = this;
@@ -553,8 +642,7 @@ export default {
         });
     },
     // openCertificateRevocation asks which certificate may be revoked for
-    // item. The dialog only collects the choice; startRefresh retries after
-    // the user confirms it.
+    // item. The dialog only collects the choice for the refresh retry.
     openCertificateRevocation(item) {
       if (!item || !item.account || this.certificateRevokeApp) return;
       this.certificateRevokeApp = item;
@@ -771,10 +859,23 @@ export default {
       const deviceClass = item.device_class.toLowerCase();
       return deviceClass === "iphone" || deviceClass === "ipad";
     },
+    // refreshActivityKey picks the label shown under the app name while an
+    // operation runs. Backup and restore are not installs, so they get their
+    // own wording instead of "Installing...".
+    refreshActivityKey(item) {
+      const kind = this.pendingStateIds[item.ID];
+      if (kind === "backup") {
+        return "home.table.refresh_date_format.backing_up_tips";
+      }
+      if (kind === "restore") {
+        return "home.table.refresh_date_format.restoring_tips";
+      }
+      return "home.table.refresh_date_format.installing_tips";
+    },
     formatRefreshDate(item) {
       let _this = this;
       if (_this.isInstalling(item)) {
-        return _this.$t("home.table.refresh_date_format.installing_tips");
+        return _this.$t(_this.refreshActivityKey(item));
       }
 
       if (!item.refreshed_date) return "-";

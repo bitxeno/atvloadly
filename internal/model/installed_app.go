@@ -34,8 +34,13 @@ type InstalledApp struct {
 	// Unlike Icon (the display icon extracted from the IPA), this is a user
 	// choice: it is stored with the record and reused on every reinstallation
 	// or source update so the custom icon persists.
-	CustomIconPath string    `gorm:"column:custom_icon_path" json:"custom_icon_path,omitempty"`
-	Enabled        bool      `json:"enabled,omitempty"`
+	CustomIconPath string `gorm:"column:custom_icon_path" json:"custom_icon_path,omitempty"`
+	Enabled        bool   `json:"enabled,omitempty"`
+	// OperationError is the reason the last backup or restore operation
+	// failed. These operations run in the background, so without this the
+	// failure would be silent; the home page shows it as a toast when the
+	// operation finishes. It is cleared when an operation succeeds.
+	OperationError string    `gorm:"column:operation_error" json:"operation_error,omitempty"`
 	Source         AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
 
 	// SigningMode is empty for records created before signing modes existed;

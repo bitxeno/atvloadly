@@ -49,7 +49,7 @@ func TestInteractiveInstallSavesItsOwnLogAndCleansUploads(t *testing.T) {
 	previousSettings := conf.Settings
 	conf.Settings = &conf.SettingsConfiguration{}
 	t.Cleanup(func() { conf.Settings = previousSettings })
-	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}, &model.SavedSource{}, &model.AccountProfile{}); err != nil {
+	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}, &model.SavedSource{}, &model.AccountProfile{}, &model.AppBackup{}); err != nil {
 		t.Fatal(err)
 	}
 	fakeEngine(t)

@@ -90,12 +90,51 @@
                     "cancel": "Annuler",
                     "confirm": "Confirmer"
                 }
+            },
+            "backup_confirm": {
+                "title": "Sauvegarder {{name}} ?",
+                "warning": "Fermez d'abord l'app sur l'appareil, sinon ses données ne pourront pas être sauvegardées. La sauvegarde reste sur cet hôte ; vous pouvez en faire plusieurs et en choisir une lors de la restauration."
+            },
+            "restore_confirm": {
+                "title": "Restaurer les données de {{name}} ?",
+                "warning": "La sauvegarde choisie écrasera les données actuelles de l'app. L'app n'est pas réinstallée."
+            },
+            "restore_pick": {
+                "title": "Choisir une sauvegarde pour {{name}}",
+                "warning": "Choisissez la sauvegarde à restaurer. Les données actuelles de l'app seront écrasées.",
+                "empty": "Aucune sauvegarde disponible."
+            },
+            "backup_restore": {
+                "title": "Sauvegarde et restauration de {{name}}",
+                "manage": "Gérer",
+                "manage_warning": "Gérez les sauvegardes enregistrées. Supprimez celles dont vous n'avez plus besoin.",
+                "download": "Télécharger"
+            },
+            "operation": {
+                "backup_title": "Sauvegarde de {{name}} en cours",
+                "restore_title": "Restauration de {{name}} en cours",
+                "queued": "En file d'attente…",
+                "success": "Terminé",
+                "failed": "Échec de l'opération",
+                "execute": "Exécuter",
+                "canceled": "Interrompu",
+                "cancel": "Interrompre",
+                "canceling": "Interruption…",
+                "close": "Fermer",
+                "step": {
+                    "prepare": "Préparation",
+                    "backup": "Sauvegarde des données",
+                    "pack": "Empaqueter la sauvegarde",
+                    "restore": "Restauration des données"
+                }
             }
         },
         "toast": {
             "refresh_app_started": "Renouvellement de {{name}} démarré",
             "installing_app": "Installation de {{name}}…",
             "reinstall_app_started": "Réinstallation de {{name}} démarrée",
+            "backup_failed": "La sauvegarde a échoué. Consultez le journal pour plus de détails.",
+            "restore_failed": "La restauration a échoué. Consultez le journal pour plus de détails.",
             "update_started": "Mise à jour de {{name}} vers {{version}} démarrée",
             "updates_available": "Mises à jour disponibles : {{count}}",
             "check_errors": "Sources qui n'ont pas pu être vérifiées : {{count}}",
@@ -148,6 +187,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Installation…",
+                "backing_up_tips": "Sauvegarde...",
+                "restoring_tips": "Restauration...",
                 "seconds_one": "il y a {{num}} seconde",
                 "seconds": "il y a {{num}} secondes",
                 "miniutes_one": "il y a {{num}} minute",
@@ -163,7 +204,9 @@
                 "reinstall": "Réinstaller",
                 "update": "Mettre à jour",
                 "more": "Plus",
-                "confirm_delete": "Confirmer la suppression"
+                "confirm_delete": "Confirmer la suppression",
+                "backup": "Sauvegarder",
+                "restore": "Restaurer"
             },
             "tips": {
                 "view_log": "Cliquez pour voir le log d'installation",

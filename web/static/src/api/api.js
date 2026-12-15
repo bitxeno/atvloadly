@@ -339,6 +339,49 @@ export default {
     });
   },
 
+  backupApp: (id) => {
+    return request({
+      url: `/api/apps/${id}/backup`,
+      method: "post",
+    });
+  },
+
+  restoreApp: (id, backupId) => {
+    return request({
+      url: `/api/apps/${id}/restore`,
+      method: "post",
+      data: { backup_id: backupId },
+    });
+  },
+
+  getAppBackups: (id) => {
+    return request({
+      url: `/api/apps/${id}/backups`,
+      method: "get",
+    });
+  },
+
+  deleteAppBackup: (id, backupId) => {
+    return request({
+      url: `/api/apps/${id}/backups/${backupId}/delete`,
+      method: "post",
+    });
+  },
+
+  getOperationProgress: (id) => {
+    return request({
+      url: `/api/apps/${id}/operation-progress`,
+      method: "get",
+    });
+  },
+
+  cancelOperation: (id) => {
+    return request({
+      url: `/api/apps/${id}/operation-cancel`,
+      method: "post",
+    });
+  },
+
   previewSource: (params) => {
     return request({
       url: "/api/sources/preview",

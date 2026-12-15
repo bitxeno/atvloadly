@@ -90,12 +90,51 @@
                     "cancel": "Annulla",
                     "confirm": "Conferma"
                 }
+            },
+            "backup_confirm": {
+                "title": "Eseguire il backup di {{name}}?",
+                "warning": "Chiudi prima l'app sul dispositivo, altrimenti i suoi dati non possono essere salvati. Il backup resta su questo host; puoi eseguirne più di uno e sceglierne uno quando ripristini."
+            },
+            "restore_confirm": {
+                "title": "Ripristinare i dati di {{name}}?",
+                "warning": "Il backup selezionato sovrascriverà i dati attuali dell'app. L'app non viene reinstallata."
+            },
+            "restore_pick": {
+                "title": "Scegli un backup per {{name}}",
+                "warning": "Scegli il backup da ripristinare. I dati attuali dell'app verranno sovrascritti.",
+                "empty": "Nessun backup disponibile."
+            },
+            "backup_restore": {
+                "title": "Backup e ripristino di {{name}}",
+                "manage": "Gestisci",
+                "manage_warning": "Gestisci i backup salvati. Elimina i backup che non ti servono più.",
+                "download": "Scarica"
+            },
+            "operation": {
+                "backup_title": "Backup di {{name}} in corso",
+                "restore_title": "Ripristino di {{name}} in corso",
+                "queued": "In coda…",
+                "success": "Completato",
+                "failed": "Operazione non riuscita",
+                "execute": "Esegui",
+                "canceled": "Interrotto",
+                "cancel": "Interrompi",
+                "canceling": "Interruzione…",
+                "close": "Chiudi",
+                "step": {
+                    "prepare": "Preparazione",
+                    "backup": "Backup dei dati",
+                    "pack": "Compatta backup",
+                    "restore": "Ripristino dei dati"
+                }
             }
         },
         "toast": {
             "refresh_app_started": "Aggiornamento di {{name}} avviato",
             "installing_app": "Installazione di {{name}}…",
             "reinstall_app_started": "Reinstallazione di {{name}} avviata",
+            "backup_failed": "Backup non riuscito. Controlla il log per i dettagli.",
+            "restore_failed": "Ripristino non riuscito. Controlla il log per i dettagli.",
             "update_started": "Aggiornamento di {{name}} alla versione {{version}} avviato",
             "updates_available": "Aggiornamenti disponibili: {{count}}",
             "check_errors": "Sorgenti che non è stato possibile controllare: {{count}}",
@@ -148,6 +187,8 @@
             },
             "refresh_date_format": {
                 "installing_tips": "Installazione...",
+                "backing_up_tips": "Backup...",
+                "restoring_tips": "Ripristino...",
                 "seconds_one": "{{num}} secondo fa",
                 "seconds": "{{num}} secondi fa",
                 "miniutes_one": "{{num}} minuto fa",
@@ -163,7 +204,9 @@
                 "reinstall": "Reinstalla",
                 "update": "Aggiorna",
                 "more": "Altro",
-                "confirm_delete": "Conferma l'eliminazione"
+                "confirm_delete": "Conferma l'eliminazione",
+                "backup": "Esegui backup",
+                "restore": "Ripristina"
             },
             "tips": {
                 "view_log": "Fai clic per vedere il log di installazione",

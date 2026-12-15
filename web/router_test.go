@@ -37,8 +37,16 @@ func newTestServer(t *testing.T) (*fiber.App, string) {
 	app.Config.Server.DataDir = dataDir
 	t.Cleanup(func() { app.Config = previous })
 
+	// manager.GetRunEnvs (probed by the capabilities route) reads app.Settings.
+	// Only provide a default when a test has not set its own, so tests that
+	// configure settings before calling newTestServer keep them.
+	if app.Settings == nil {
+		app.Settings = &app.SettingsConfiguration{}
+		t.Cleanup(func() { app.Settings = nil })
+	}
+
 	store := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"})
-	if err := store.AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}); err != nil {
+	if err := store.AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}, &model.AppBackup{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	sqlDB, err := db.Store().DB()
@@ -380,6 +388,377 @@ func TestDeleteRefusesInstallingApp(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("installed app record count = %d, want 1", count)
+	}
+}
+
+// The operation progress route reports the queued backup operation, and
+// returns a null data payload for an app that has no operation.
+func TestAppOperationProgressRoute(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900105
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/backup", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+
+	resp, err = server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/operation-progress", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int `json:"code"`
+		Data struct {
+			Operation string `json:"operation"`
+			State     string `json:"state"`
+			Step      string `json:"step"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != 200 || result.Data.Operation != "backup" || result.Data.State != "queued" || result.Data.Step != "queued" {
+		t.Fatalf("progress = %+v", result)
+	}
+
+	resp2, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/1/operation-progress", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp2.Body.Close() }()
+	var empty struct {
+		Code int             `json:"code"`
+		Data json.RawMessage `json:"data"`
+	}
+	if err := json.NewDecoder(resp2.Body).Decode(&empty); err != nil {
+		t.Fatal(err)
+	}
+	if empty.Code != 200 || string(empty.Data) != "null" {
+		t.Fatalf("unknown app progress = %+v", empty)
+	}
+}
+
+// A queued backup operation can be interrupted through the cancel route:
+// its progress turns canceled and a second cancel is refused.
+func TestAppOperationCancelRoute(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900106
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/backup", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+
+	resp, err = server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/operation-cancel", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Code int  `json:"code"`
+		Data bool `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if result.Code != 200 || !result.Data {
+		t.Fatalf("cancel = %+v, want success", result)
+	}
+
+	resp, err = server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/operation-progress", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var progress struct {
+		Data struct {
+			State string `json:"state"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&progress); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if progress.Data.State != "canceled" {
+		t.Fatalf("state = %q, want canceled", progress.Data.State)
+	}
+
+	resp, err = server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/operation-cancel", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var again struct {
+		Code int `json:"code"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&again); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if again.Code != -1 {
+		t.Fatalf("second cancel code = %d, want -1", again.Code)
+	}
+}
+
+// Backing up an app that is currently installing is refused, so a row cannot
+// change state under a running install.
+func TestBackupRefusesInstallingApp(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	// A unique app ID: the task's InstallingApps map is process-global and the
+	// queued item is never drained in tests.
+	const appID uint = 900103
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if task.StartInstallApps([]model.InstalledApp{record}, false) != 1 {
+		t.Fatal("failed to queue test app")
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(record.ID), 10)+"/backup", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int `json:"code"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != -1 {
+		t.Fatalf("code = %d, want -1", result.Code)
+	}
+}
+
+// A backup is data-only and needs no signing: an external-certificate app can
+// be backed up too.
+func TestBackupAllowsExternalApp(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	// A unique app ID: the task's InstallingApps map is process-global and the
+	// queued item is never drained in tests.
+	const appID uint = 900104
+	record := model.InstalledApp{
+		Model:                  gorm.Model{ID: appID},
+		IpaName:                "Test",
+		IpaPath:                writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier:       "com.example.test",
+		SignedBundleIdentifier: "com.example.test",
+		UDID:                   "device",
+		SigningMode:            model.SigningModeExternalCertificate,
+		SigningIdentityID:      1,
+		Enabled:                true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(record.ID), 10)+"/backup", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var result struct {
+		Code int  `json:"code"`
+		Data bool `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Code != 200 || !result.Data {
+		t.Fatalf("backup external app = %+v, want success", result)
+	}
+}
+
+// The backups route lists an app's saved backups and the restore route queues
+// the chosen backup.
+func TestAppBackupsRouteAndRestoreSelection(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900107
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	first := &model.AppBackup{AppID: appID, FileName: "backup-1.zip", Size: 100}
+	if err := service.CreateAppBackup(first); err != nil {
+		t.Fatal(err)
+	}
+	second := &model.AppBackup{AppID: appID, FileName: "backup-2.zip", Size: 200}
+	if err := service.CreateAppBackup(second); err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/backups", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var list struct {
+		Code int `json:"code"`
+		Data []struct {
+			ID       uint   `json:"id"`
+			FileName string `json:"file_name"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if list.Code != 200 || len(list.Data) != 2 || list.Data[0].FileName != "backup-2.zip" {
+		t.Fatalf("backups list = %+v", list)
+	}
+
+	body := strings.NewReader(`{"backup_id":` + strconv.FormatUint(uint64(list.Data[1].ID), 10) + `}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/restore", body)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err = server.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&restored); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if restored.Code != 200 {
+		t.Fatalf("restore = %+v, want success", restored)
+	}
+}
+
+// Restore requires a backup id that belongs to the app.
+func TestRestoreRequiresOwnBackup(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900108
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := service.CreateAppBackup(&model.AppBackup{AppID: 900999, FileName: "other.zip"}); err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/restore", strings.NewReader(`{}`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var missing struct {
+		Code int `json:"code"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&missing)
+	_ = resp.Body.Close()
+	if missing.Code != -1 {
+		t.Fatalf("restore without backup_id = %+v, want error", missing)
+	}
+
+	resp, err = server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/restore", strings.NewReader(`{"backup_id":1}`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var other struct {
+		Code int `json:"code"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&other)
+	_ = resp.Body.Close()
+	if other.Code != -1 {
+		t.Fatalf("restore with foreign backup = %+v, want error", other)
+	}
+}
+
+// Deleting a backup removes both its record and its archive file.
+func TestDeleteBackupDeletesRecordAndFile(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900109
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.test",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	backupDir := filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "backup")
+	archive := writeFile(t, filepath.Join(backupDir, "backup-1.zip"), "zip")
+	backup := &model.AppBackup{AppID: appID, FileName: "backup-1.zip", Size: 3}
+	if err := service.CreateAppBackup(backup); err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/apps/"+strconv.FormatUint(uint64(appID), 10)+"/backups/"+strconv.FormatUint(uint64(backup.ID), 10)+"/delete", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Code int `json:"code"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if result.Code != 200 {
+		t.Fatalf("delete backup = %+v, want success", result)
+	}
+	if _, err := os.Stat(archive); !os.IsNotExist(err) {
+		t.Fatalf("backup file still exists: %v", err)
+	}
+	if backups, _ := service.GetAppBackups(appID); len(backups) != 0 {
+		t.Fatalf("backup record not deleted: %+v", backups)
 	}
 }
 

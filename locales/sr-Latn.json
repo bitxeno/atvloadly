@@ -90,12 +90,51 @@
           "cancel": "Otkaži",
           "confirm": "Potvrdi"
         }
+      },
+      "backup_confirm": {
+          "title": "Napraviti rezervnu kopiju aplikacije {{name}}?",
+          "warning": "Prvo zatvorite aplikaciju na uređaju, inače se njeni podaci ne mogu sačuvati. Kopija ostaje na ovom računaru; možete napraviti više kopija i izabrati jednu pri vraćanju."
+      },
+      "restore_confirm": {
+          "title": "Vratiti podatke aplikacije {{name}}?",
+          "warning": "Izabrana rezervna kopija prepisaće trenutne podatke aplikacije. Aplikacija se ne reinstalira."
+      },
+      "restore_pick": {
+          "title": "Izaberite rezervnu kopiju za {{name}}",
+          "warning": "Izaberite kopiju za vraćanje. Trenutni podaci aplikacije biće prepisani.",
+          "empty": "Nema dostupnih rezervnih kopija."
+      },
+      "backup_restore": {
+          "title": "Rezervna kopija i vraćanje za {{name}}",
+                "manage": "Upravljanje",
+                "manage_warning": "Upravljajte sačuvanim kopijama. Obrišite nepotrebne.",
+                "download": "Preuzmi"
+      },
+      "operation": {
+          "backup_title": "Pravi se rezervna kopija aplikacije {{name}}",
+          "restore_title": "Vraćaju se podaci aplikacije {{name}}",
+          "queued": "Na čekanju…",
+          "success": "Gotovo",
+          "failed": "Operacija nije uspela",
+          "execute": "Izvrši",
+          "canceled": "Prekinuto",
+          "cancel": "Prekini",
+          "canceling": "Prekidanje…",
+          "close": "Zatvori",
+          "step": {
+              "prepare": "Priprema",
+              "backup": "Rezervna kopija podataka",
+              "pack": "Pakuje se rezervna kopija",
+              "restore": "Vraćanje podataka"
+          }
       }
     },
     "toast": {
       "refresh_app_started": "Pokrenuto je osvežavanje aplikacije {{name}}",
       "installing_app": "Instaliranje aplikacije {{name}}…",
       "reinstall_app_started": "Pokrenuta je ponovna instalacija aplikacije {{name}}",
+      "backup_failed": "Pravljenje rezervne kopije nije uspelo. Pogledajte dnevnik za detalje.",
+      "restore_failed": "Vraćanje nije uspelo. Pogledajte dnevnik za detalje.",
       "update_started": "Pokrenuto je ažuriranje aplikacije {{name}} na verziju {{version}}",
       "updates_available": "Dostupna ažuriranja: {{count}}",
       "check_errors": "Izvori koje nije bilo moguće proveriti: {{count}}",
@@ -148,6 +187,8 @@
       },
       "refresh_date_format": {
         "installing_tips": "Instaliranje...",
+        "backing_up_tips": "Pravljenje rezervne kopije...",
+        "restoring_tips": "Vraćanje...",
         "seconds_one": "pre {{num}} s",
         "seconds": "pre {{num}} s",
         "miniutes_one": "pre {{num}} min",
@@ -163,7 +204,9 @@
         "reinstall": "Ponovo instaliraj",
         "update": "Ažuriraj",
         "more": "Više",
-        "confirm_delete": "Potvrdi brisanje"
+        "confirm_delete": "Potvrdi brisanje",
+        "backup": "Napravi kopiju",
+        "restore": "Vrati"
       },
       "tips": {
         "view_log": "Kliknite da biste videli dnevnik instalacije",
