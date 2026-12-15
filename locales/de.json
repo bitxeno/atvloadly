@@ -40,6 +40,7 @@
     },
     "nav": {
         "settings": "Einstellungen",
+        "activity": "Aktivität",
         "tools": "Werkzeuge",
         "laboratory": "Labor",
         "language": "Deutsch",
@@ -736,6 +737,37 @@
             "delete_success": "Gerät erfolgreich gelöscht",
             "delete_failed": "Gerät konnte nicht gelöscht werden"
         }
+    },
+    "activity": {
+      "title": "Installationsaktivität",
+      "description": "Verfolge laufende Installationen und sieh dir gespeicherte Installationsprotokolle an.",
+      "running": "Läuft: {{count}}",
+      "idle": "Nichts läuft",
+      "filters": "Filter für Installationsprotokolle",
+      "live": "Live",
+      "recent": "Zuletzt",
+      "all": "Alle Installationsprotokolle",
+      "search": "Installationen suchen",
+      "refresh": "Aktivität aktualisieren",
+      "installations": "Installationen",
+      "no_matches": "Keine Installationen entsprechen dieser Suche.",
+      "no_live": "Keine Installationen laufen.",
+      "no_history": "Noch keine Installationsprotokolle vorhanden.",
+      "unknown_app": "Unbekannte App",
+      "unknown_device": "Unbekanntes Gerät",
+      "installing": "Wird installiert",
+      "selected_log": "Ausgewähltes Installationsprotokoll",
+      "choose_log": "Wähle eine Installation aus",
+      "choose_log_hint": "Die Live-Ausgabe erscheint hier, während eine Installation läuft.",
+      "follow": "Ausgabe folgen",
+      "loading": "Protokoll wird geladen…",
+      "load_more": "Weitere Protokolle laden",
+      "no_log": "Kein gespeichertes Protokoll für diese Installation verfügbar.",
+      "new_install_log": "Für diese neue Installation ist noch kein App-Eintrag gespeichert. Ihre Live-Ausgabe wird auf der Installationsseite angezeigt.",
+      "success": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen",
+      "unknown_status": "Unbekanntes Ergebnis"
     },
     "tools": {
         "ssdp": {
