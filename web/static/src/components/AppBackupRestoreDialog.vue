@@ -47,7 +47,7 @@
 
       <div v-if="tab === 'backup'">
         <p class="py-2 text-sm opacity-80">{{ $t("home.dialog.backup_confirm.warning") }}</p>
-        <ul v-if="phase !== 'idle'" class="atv-operation-steps">
+        <ul v-if="phase !== 'idle' && operation === 'backup'" class="atv-operation-steps">
           <li
             v-for="(step, i) in backupSteps"
             :key="step"
@@ -100,7 +100,7 @@
             </label>
           </li>
         </ul>
-        <ul v-if="phase !== 'idle'" class="atv-operation-steps">
+        <ul v-if="phase !== 'idle' && operation === 'restore'" class="atv-operation-steps">
           <li
             v-for="(step, i) in restoreSteps"
             :key="step"
@@ -159,7 +159,7 @@
         </ul>
       </div>
 
-      <template v-if="phase !== 'idle'">
+      <template v-if="phase !== 'idle' && operation === tab">
         <div v-if="phase === 'done'" class="alert alert-success atv-operation-result">
           <span>{{ $t("home.dialog.operation.success") }}</span>
         </div>
