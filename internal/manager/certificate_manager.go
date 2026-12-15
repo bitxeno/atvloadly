@@ -67,10 +67,11 @@ func (m *CertificateManager) RevokeCertificate(email string, serialNumber string
 }
 
 func (m *CertificateManager) ExportCertificate(email, password, path string) (string, error) {
-	output, err := exec.NewCommand("plumesign", "certificate", "export", "-u", email, "-p", password, "-o", path).
+	output, err := exec.NewCommand("plumesign", "certificate", "export", "-u", email, "-o", path).
 		WithDir(app.Config.Server.DataDir).
 		WithEnv(GetRunEnvs()).
-		WithSecret(password).
+		// The password travels on stdin, so it stays out of the process list.
+		WithStdin(strings.NewReader(password + "\n")).
 		CombinedOutput()
 	if err != nil {
 		log.Err(err).Msgf("Error exporting certificate for %s", email)
@@ -88,8 +89,8 @@ func (m *CertificateManager) ExportCertificate(email, password, path string) (st
 // holding no private key.
 //
 // password only decodes the input here: the engine is handed the throwaway
-// password of the re-wrapped file, so the password of the user never reaches
-// the command line or the debug log. The input is never written to disk; only
+// password of the re-wrapped file on stdin, so the password of the user
+// never reaches the command line. The input is never written to disk; only
 // the re-wrapped copy is, for the duration of the engine run.
 func (m *CertificateManager) ImportCertificate(email, password string, p12 []byte) error {
 	rewrapped, rewrapPassword, err := signing.RewrapP12(p12, password)
@@ -103,10 +104,10 @@ func (m *CertificateManager) ImportCertificate(email, password string, p12 []byt
 	}
 	defer cleanup()
 
-	output, err := exec.NewCommand("plumesign", "certificate", "import", "-u", email, "-p", rewrapPassword, "-i", path).
+	output, err := exec.NewCommand("plumesign", "certificate", "import", "-u", email, "-i", path).
 		WithDir(app.Config.Server.DataDir).
 		WithEnv(GetRunEnvs()).
-		WithSecret(rewrapPassword).
+		WithStdin(strings.NewReader(rewrapPassword + "\n")).
 		CombinedOutput()
 	if err != nil {
 		log.Err(err).Msgf("Error importing certificate for %s: %s", email, string(output))
