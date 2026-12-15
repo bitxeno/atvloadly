@@ -22,12 +22,6 @@
       </div>
       <div class="flex-none">
         <nav class="navbar w-full"> 
-          <router-link :to="{ name: 'activity' }" class="btn btn-ghost rounded-btn px-2 md:px-4" :aria-label="$t('nav.activity')">
-            <span class="w-5" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            <span class="hidden sm:inline">{{ $t("nav.activity") }}</span>
-          </router-link>
           <div class="dropdown" :class="{ 'dropdown-hover': !isMobile, 'dropdown-open': isMobile && openMobileMenu === 'preferences' }" @click="closeMobileMenu">
             <label tabindex="0" class="btn btn-ghost rounded-btn px-2 md:px-4"
               @click.stop="toggleMobileMenu('preferences')"
@@ -53,6 +47,14 @@
                   </router-link>
               </li>
               <li>
+                <router-link :to="{ name: 'activity' }">
+                    <span class="w-5" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    {{ $t("nav.activity") }}
+                </router-link>
+              </li>
+              <li>
                 <router-link :to="{ name: 'tools' }">
                     <span class="w-5">
                       <ToolsIcon />
@@ -60,7 +62,7 @@
                     {{ $t("nav.tools") }}
                 </router-link>
               </li>
-              <li>
+              <li style="display:none">
                 <router-link :to="{ name: 'laboratory' }">
                     <span class="w-5">
                       <FlaskIcon />
