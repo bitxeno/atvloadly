@@ -195,9 +195,15 @@ func RevokeCertificate(email string, serialNumber string) error {
 }
 
 func ExportCertificate(email, password string) ([]byte, error) {
-	tempDir := os.TempDir()
-	fileName := fmt.Sprintf("cert_%d.p12", time.Now().Unix())
-	tempFile := filepath.Join(tempDir, fileName)
+	// The file holds the private key: write it in a private folder of its own,
+	// removed whatever happens. A name from the clock was shared by two
+	// exports in the same second and left behind when reading failed.
+	tempDir, err := os.MkdirTemp("", "atvloadly-cert-export-*")
+	if err != nil {
+		return nil, fmt.Errorf("failed to create a temporary folder: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(tempDir) }()
+	tempFile := filepath.Join(tempDir, "cert.p12")
 
 	if _, err := certificateManager.ExportCertificate(email, password, tempFile); err != nil {
 		return nil, err
@@ -211,7 +217,6 @@ func ExportCertificate(email, password string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("failed to read generated file")
 	}
-	_ = os.Remove(tempFile)
 	return content, nil
 }
 
