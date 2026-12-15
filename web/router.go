@@ -34,9 +34,11 @@ import (
 )
 
 func route(fi *fiber.App) {
-	mcpHandler := adaptor.HTTPHandler(mcpserver.NewHTTPHandler())
-	fi.All("/mcp", mcpHandler)
-	fi.All("/mcp/*", mcpHandler)
+	if app.MCPEnabled() {
+		mcpHandler := requireBearerToken(app.MCPToken(), adaptor.HTTPHandler(mcpserver.NewHTTPHandler()))
+		fi.All("/mcp", mcpHandler)
+		fi.All("/mcp/*", mcpHandler)
+	}
 
 	fi.Use("/", preventDocumentCaching)
 	fi.Use("/", filesystem.New(filesystem.Config{

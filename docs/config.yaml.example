@@ -7,6 +7,12 @@ log:
 # IP address over Tailscale. Can also be set with ZEROCONF_ENABLED=false or
 # the --zeroconf=false command-line flag. Default: true
 # zeroconf: true
+# MCP endpoint (/mcp) for AI agents. With a token set, requests need
+# "Authorization: Bearer <token>". Can also be set with MCP_ENABLED and
+# MCP_TOKEN. Default: enabled, no token
+# mcp:
+#   enabled: true
+#   token: ""
 # signing:
 #   # Deployment key sealing the private keys of imported signing identities
 #   # (external certificate mode). Default: <work_dir>/keys/signing-identity.key
