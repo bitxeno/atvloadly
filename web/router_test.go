@@ -578,3 +578,21 @@ func TestCertificateImportRefusesUnusableP12(t *testing.T) {
 		})
 	}
 }
+
+// A request without a multipart body is refused instead of crashing the
+// handler on the missing form.
+func TestUploadWithoutFormIsRefused(t *testing.T) {
+	server, _ := newTestServer(t)
+	resp, err := server.Test(httptest.NewRequest(http.MethodPost, "/api/upload", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var result ApiResult
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("status %d, decode: %v", resp.StatusCode, err)
+	}
+	if resp.StatusCode != http.StatusOK || result.Code != -1 {
+		t.Fatalf("upload without form = (%d, %+v), want a refused request", resp.StatusCode, result)
+	}
+}
