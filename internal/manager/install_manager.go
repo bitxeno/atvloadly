@@ -2,6 +2,8 @@ package manager
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -504,23 +506,47 @@ func (t *InstallManager) ResetLog() {
 	t.outputStdout.Reset()
 }
 
-func (t *InstallManager) SaveLog(id uint) {
+// SaveLog stores the captured output as the latest log of app id and as a
+// run in the activity history labelled by details; RunID, AppID and
+// FinishedAt of details are filled in.
+func (t *InstallManager) SaveLog(id uint, details ActivityLogEntry) {
 	data := t.OutputLog()
 
 	// Hide log password string
 	// data = strings.Replace(data, v.Password, "******", -1)
 
+	// Install output can hold Apple account and device details: keep the log
+	// folder and files private, also when an earlier build made them 0755/0644.
+	// Some file systems refuse chmod; the logs still work there.
 	saveDir := filepath.Join(app.Config.Server.DataDir, "log")
-	if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
+	if err := os.MkdirAll(saveDir, 0o700); err != nil {
 		log.Error("failed to create directory :" + saveDir)
 		return
 	}
+	_ = os.Chmod(saveDir, 0o700)
 
-	path := filepath.Join(saveDir, fmt.Sprintf("task_%d.log", id))
-	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
-		log.Error("write log failed :" + path)
+	// The history is an extra copy: failing to write it must not lose the
+	// latest log the rest of the application reads.
+	if err := saveActivityLog(id, details, data); err != nil {
+		log.Err(err).Msg("save activity log failed")
+	}
+	// A new install that failed has no app record, so no latest log either.
+	if id == 0 {
 		return
 	}
+	path := filepath.Join(saveDir, fmt.Sprintf("task_%d.log", id))
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		log.Error("write log failed :" + path)
+	}
+	_ = os.Chmod(path, 0o600)
+}
+
+func newActivityLogID() (string, error) {
+	var value [16]byte
+	if _, err := rand.Read(value[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(value[:]), nil
 }
 
 // outputWriter captures the install output, keeping only the most recent

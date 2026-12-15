@@ -40,6 +40,7 @@
     },
     "nav": {
         "settings": "设置",
+        "activity": "活动",
         "tools": "工具",
         "laboratory": "实验室",
         "language": "中文",
@@ -738,6 +739,37 @@
         }
     }
     ,
+    "activity": {
+      "title": "安装活动",
+      "description": "跟踪正在进行的安装并查看已保存的日志。",
+      "running": "正在运行：{{count}}",
+      "idle": "当前没有任务",
+      "filters": "安装日志筛选",
+      "live": "实时",
+      "recent": "最近",
+      "all": "所有安装日志",
+      "search": "搜索安装",
+      "refresh": "刷新活动",
+      "installations": "安装",
+      "no_matches": "没有符合搜索条件的安装。",
+      "no_live": "当前没有正在进行的安装。",
+      "no_history": "暂无安装日志。",
+      "unknown_app": "未知应用",
+      "unknown_device": "未知设备",
+      "installing": "正在安装",
+      "selected_log": "所选安装日志",
+      "choose_log": "选择一项安装",
+      "choose_log_hint": "安装期间，实时输出会显示在这里。",
+      "follow": "跟随输出",
+      "loading": "正在加载日志…",
+      "load_more": "加载更多日志",
+      "no_log": "此安装没有已保存的日志。",
+      "new_install_log": "此新安装尚无已保存的应用记录。实时输出请在安装页面查看。",
+      "success": "成功",
+      "failed": "失败",
+      "cancelled": "已取消",
+      "unknown_status": "结果未知"
+    },
     "tools": {
         "ssdp": {
             "title": "SSDP 扫描器",

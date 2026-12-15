@@ -302,6 +302,14 @@ export default {
     });
   },
 
+  getActivityLogs: (params) => {
+    return request({
+      url: "/api/activity/logs",
+      method: "get",
+      params,
+    });
+  },
+
   deleteApp: (id) => {
     return request({
       url: `/api/apps/${id}/delete`,

@@ -40,6 +40,7 @@
   },
   "nav": {
     "settings": "Podešavanja",
+    "activity": "Aktivnost",
     "tools": "Alatke",
     "laboratory": "Laboratorija",
     "language": "Srpski",
@@ -736,6 +737,37 @@
       "delete_success": "Uređaj je uspešno obrisan",
       "delete_failed": "Brisanje uređaja nije uspelo"
     }
+  },
+  "activity": {
+    "title": "Aktivnost instalacija",
+    "description": "Pratite instalacije u toku i pregledajte sačuvane zapise.",
+    "running": "U toku: {{count}}",
+    "idle": "Nema aktivnih zadataka",
+    "filters": "Filteri zapisa instalacija",
+    "live": "Uživo",
+    "recent": "Nedavne",
+    "all": "Svi zapisi instalacija",
+    "search": "Pretraži instalacije",
+    "refresh": "Osveži aktivnost",
+    "installations": "Instalacije",
+    "no_matches": "Nema instalacija koje odgovaraju pretrazi.",
+    "no_live": "Nema instalacija u toku.",
+    "no_history": "Zapisi instalacija još nisu dostupni.",
+    "unknown_app": "Nepoznata aplikacija",
+    "unknown_device": "Nepoznat uređaj",
+    "installing": "Instalacija u toku",
+    "selected_log": "Izabrani zapis instalacije",
+    "choose_log": "Izaberite instalaciju",
+    "choose_log_hint": "Izlaz uživo će se prikazati ovde dok traje instalacija.",
+    "follow": "Prati izlaz",
+    "loading": "Učitavanje zapisa…",
+    "load_more": "Učitaj još zapisa",
+    "no_log": "Nema sačuvanog zapisa za ovu instalaciju.",
+    "new_install_log": "Ova nova instalacija još nema sačuvan zapis. Izlaz uživo je dostupan na stranici za instalaciju.",
+    "success": "Uspešno",
+    "failed": "Neuspešno",
+    "cancelled": "Otkazano",
+    "unknown_status": "Nepoznat ishod"
   },
   "tools": {
     "ssdp": {

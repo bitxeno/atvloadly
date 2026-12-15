@@ -16,6 +16,7 @@ import (
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/i18n"
 	"github.com/bitxeno/atvloadly/internal/ipa"
+	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/bitxeno/atvloadly/internal/manager"
 	mcpserver "github.com/bitxeno/atvloadly/internal/mcp"
 	"github.com/bitxeno/atvloadly/internal/model"
@@ -112,6 +113,17 @@ func route(fi *fiber.App) {
 	})
 	fi.Get("/apps/:id/log", func(c *fiber.Ctx) error {
 		id := utils.MustParseInt(c.Params("id"))
+		if output, active := manager.ActiveInstallLog(uint(id)); active {
+			c.Set("Cache-Control", "no-cache, no-store, must-revalidate;")
+			c.Set("Content-Type", "text/plain; charset=utf-8")
+			return c.Status(http.StatusOK).SendString(output)
+		}
+		// Queued but not started yet: the saved log is the previous run's.
+		if task.IsInstalling(uint(id)) {
+			c.Set("Cache-Control", "no-cache, no-store, must-revalidate;")
+			c.Set("Content-Type", "text/plain; charset=utf-8")
+			return c.Status(http.StatusOK).SendString("")
+		}
 
 		path := filepath.Join(app.Config.Server.DataDir, "log", fmt.Sprintf("task_%d.log", id))
 		c.Set("Cache-Control", "no-cache, no-store, must-revalidate;")
@@ -747,6 +759,56 @@ func route(fi *fiber.App) {
 		}
 	})
 
+	api.Get("/activity/logs", func(c *fiber.Ctx) error {
+		apps, err := service.GetAppList()
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("failed to list installed apps"))
+		}
+		labels := make(map[uint]manager.ActivityLogEntry, len(apps))
+		for _, installed := range apps {
+			labels[installed.ID] = manager.ActivityLogEntry{
+				AppName: installed.IpaName, CustomName: installed.CustomName,
+				Device: manager.ActivityDeviceLabel(installed.UDID, installed.Device), Version: installed.Version,
+			}
+		}
+		if err := manager.PreserveLegacyActivityLogs(labels); err != nil {
+			log.Err(err).Msg("preserve pre-history activity logs failed")
+		}
+		entries, err := manager.ListActivityLogs()
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("failed to list activity logs"))
+		}
+		offset, _ := strconv.Atoi(c.Query("offset", "0"))
+		limit, _ := strconv.Atoi(c.Query("limit", "100"))
+		if offset < 0 {
+			offset = 0
+		}
+		if limit < 1 {
+			limit = 100
+		} else if limit > 200 {
+			limit = 200
+		}
+		total := len(entries)
+		if offset > total {
+			offset = total
+		}
+		end := min(offset+limit, total)
+		return c.Status(http.StatusOK).JSON(apiSuccess(fiber.Map{
+			"entries": entries[offset:end], "total": total, "offset": offset, "limit": limit,
+		}))
+	})
+
+	api.Get("/activity/logs/:runID", func(c *fiber.Ctx) error {
+		runID := c.Params("runID")
+		output, err := manager.ReadActivityLog(runID)
+		if err != nil {
+			return c.SendStatus(http.StatusNotFound)
+		}
+		c.Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		c.Set("Content-Type", "text/plain; charset=utf-8")
+		return c.Status(http.StatusOK).SendString(output)
+	})
+
 	api.Get("/sources/preview", func(c *fiber.Ctx) error {
 		preview, err := service.PreviewSource(c.Query("kind"), c.Query("url"), c.Query("device_class"), c.Query("prerelease") == "true")
 		if err != nil {
@@ -827,7 +889,12 @@ func route(fi *fiber.App) {
 	})
 
 	api.Get("/apps/installing", func(c *fiber.Ctx) error {
-		return c.Status(http.StatusOK).JSON(apiSuccess(task.GetCurrentInstallingApps()))
+		// The record's Device is a MAC address or empty for most apps.
+		apps := task.GetCurrentInstallingApps()
+		for i := range apps {
+			apps[i].DeviceName = manager.ActivityDeviceLabel(apps[i].UDID, apps[i].Device)
+		}
+		return c.Status(http.StatusOK).JSON(apiSuccess(apps))
 	})
 
 	api.Get("/apps/refresh", func(c *fiber.Ctx) error {

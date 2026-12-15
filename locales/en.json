@@ -40,6 +40,7 @@
     },
     "nav": {
         "settings": "Settings",
+        "activity": "Activity",
         "tools": "Tools",
         "laboratory": "Laboratory",
         "language": "English",
@@ -738,6 +739,37 @@
         }
     }
     ,
+    "activity": {
+      "title": "Install activity",
+      "description": "Follow running installs and inspect saved install logs.",
+      "running": "{{count}} running",
+      "idle": "Nothing running",
+      "filters": "Install log filters",
+      "live": "Live",
+      "recent": "Recent",
+      "all": "All install logs",
+      "search": "Search installs",
+      "refresh": "Refresh activity",
+      "installations": "Installations",
+      "no_matches": "No installs match this search.",
+      "no_live": "No installs are running.",
+      "no_history": "No install logs are available yet.",
+      "unknown_app": "Unknown app",
+      "unknown_device": "Unknown device",
+      "installing": "Installing",
+      "selected_log": "Selected install log",
+      "choose_log": "Choose an install",
+      "choose_log_hint": "Live output appears here while an install runs.",
+      "follow": "Follow output",
+      "loading": "Loading log…",
+      "load_more": "Load more logs",
+      "no_log": "No saved log is available for this install.",
+      "new_install_log": "This new install has no saved app record yet. Its live output is shown on the install page.",
+      "success": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "unknown_status": "Unknown result"
+    },
     "tools": {
         "ssdp": {
             "title": "SSDP Scanner",

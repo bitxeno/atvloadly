@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -12,10 +13,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/db"
+	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
 	"github.com/bitxeno/atvloadly/internal/service"
 	"github.com/bitxeno/atvloadly/internal/signing"
@@ -103,9 +106,235 @@ func TestAppIconServesOnlyStoredIcons(t *testing.T) {
 	}
 }
 
+func TestActivityLogAPIListsLegacyAndArchivedRuns(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	installed := model.InstalledApp{IpaName: "Sample app", Device: "Apple TV", Version: "1.0", RefreshedResult: true}
+	if err := db.Store().Create(&installed).Error; err != nil {
+		t.Fatal(err)
+	}
+	legacyPath := filepath.Join(dataDir, "log", "task_"+strconv.FormatUint(uint64(installed.ID), 10)+".log")
+	writeFile(t, legacyPath, "legacy run output")
+
+	legacyEntries := requestActivityEntries(t, server)
+	if len(legacyEntries) != 1 || legacyEntries[0].AppID != installed.ID {
+		t.Fatalf("legacy activity entries = %#v, want the pre-history log as one entry", legacyEntries)
+	}
+	if again := requestActivityEntries(t, server); len(again) != 1 || again[0].RunID != legacyEntries[0].RunID {
+		t.Fatalf("activity entries on the next list = %#v, want the same preserved entry", again)
+	}
+	legacyResponse, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs/"+legacyEntries[0].RunID, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyBody, _ := io.ReadAll(legacyResponse.Body)
+	_ = legacyResponse.Body.Close()
+	if legacyResponse.StatusCode != http.StatusOK || string(legacyBody) != "legacy run output" {
+		t.Fatalf("legacy log response = (%d, %q), want saved legacy output", legacyResponse.StatusCode, legacyBody)
+	}
+
+	install := manager.NewInstallManager()
+	install.WriteLog("archived run output")
+	install.SaveLog(installed.ID, manager.ActivityLogEntry{AppName: installed.IpaName, Device: installed.Device, Version: installed.Version, Status: "success"})
+	entries := requestActivityEntries(t, server)
+	if len(entries) != 2 {
+		t.Fatalf("activity entries after a run = %d, want legacy plus archived run", len(entries))
+	}
+	pageResponse, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs?offset=1&limit=1", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page struct {
+		Data struct {
+			Entries []manager.ActivityLogEntry `json:"entries"`
+			Total   int                        `json:"total"`
+			Offset  int                        `json:"offset"`
+			Limit   int                        `json:"limit"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(pageResponse.Body).Decode(&page); err != nil {
+		t.Fatal(err)
+	}
+	_ = pageResponse.Body.Close()
+	if page.Data.Total != 2 || page.Data.Offset != 1 || page.Data.Limit != 1 || len(page.Data.Entries) != 1 {
+		t.Fatalf("paginated activity response = %#v, want one row at offset 1 of 2", page.Data)
+	}
+	if entries[0].RunID == legacyEntries[0].RunID || entries[0].Status != "success" {
+		t.Fatalf("newest activity entry = %#v, want the successful archived run", entries[0])
+	}
+
+	archiveResponse, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs/"+entries[0].RunID, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	archiveBody, _ := io.ReadAll(archiveResponse.Body)
+	_ = archiveResponse.Body.Close()
+	if archiveResponse.StatusCode != http.StatusOK || string(archiveBody) != "archived run output" {
+		t.Fatalf("archived log response = (%d, %q), want archived run output", archiveResponse.StatusCode, archiveBody)
+	}
+	// Escaped slashes reach the handler as one run ID; a plain "../" would be
+	// cleaned by the router and never test the ID check.
+	writeFile(t, filepath.Join(dataDir, "log", "history", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz.log"), "not a run")
+	for _, runID := range []string{"..%2F..%2Fapp.db", "..%2Ftask_" + strconv.FormatUint(uint64(installed.ID), 10), "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"} {
+		badResponse, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs/"+runID, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = badResponse.Body.Close()
+		if badResponse.StatusCode != http.StatusNotFound {
+			t.Fatalf("invalid run ID %q status = %d, want 404", runID, badResponse.StatusCode)
+		}
+	}
+}
+
+func TestActivityLogAPIClampsPaging(t *testing.T) {
+	server, _ := newTestServer(t)
+	for i := 0; i < 3; i++ {
+		install := manager.NewInstallManager()
+		install.WriteLog("run output")
+		install.SaveLog(uint(900200+i), manager.ActivityLogEntry{AppName: "Sample", Status: "success"})
+	}
+	tests := []struct {
+		query                    string
+		wantOffset, wantLimit, n int
+	}{
+		{"offset=-1&limit=2", 0, 2, 2},
+		{"offset=abc", 0, 100, 3},
+		{"offset=10", 3, 100, 0},
+		{"limit=0", 0, 100, 3},
+		{"limit=1000", 0, 200, 3},
+		{"offset=2&limit=5", 2, 5, 1},
+	}
+	for _, tt := range tests {
+		resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs?"+tt.query, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var page struct {
+			Data struct {
+				Entries []manager.ActivityLogEntry `json:"entries"`
+				Total   int                        `json:"total"`
+				Offset  int                        `json:"offset"`
+				Limit   int                        `json:"limit"`
+			} `json:"data"`
+		}
+		err = json.NewDecoder(resp.Body).Decode(&page)
+		_ = resp.Body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.Data.Total != 3 || page.Data.Offset != tt.wantOffset || page.Data.Limit != tt.wantLimit || len(page.Data.Entries) != tt.n {
+			t.Errorf("%s: total=%d offset=%d limit=%d rows=%d, want 3/%d/%d/%d", tt.query,
+				page.Data.Total, page.Data.Offset, page.Data.Limit, len(page.Data.Entries), tt.wantOffset, tt.wantLimit, tt.n)
+		}
+	}
+}
+
+func requestActivityEntries(t *testing.T, server *fiber.App) []manager.ActivityLogEntry {
+	t.Helper()
+	response, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/activity/logs", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	var result struct {
+		Code int `json:"code"`
+		Data struct {
+			Entries []manager.ActivityLogEntry `json:"entries"`
+			Total   int                        `json:"total"`
+			Offset  int                        `json:"offset"`
+			Limit   int                        `json:"limit"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || result.Code != http.StatusOK {
+		t.Fatalf("activity list response = (%d, %d)", response.StatusCode, result.Code)
+	}
+	return result.Data.Entries
+}
+
 // Deleting an app while it is queued for refresh/reinstall would remove its
 // stored IPA directory out from under the worker. Refuse the delete until the
 // operation has finished, matching the source-edit guards.
+// A queued app has not started its run yet, so the saved log on disk belongs
+// to the previous run and must not be shown as the current one.
+func TestAppLogOfQueuedAppIsEmpty(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900101
+	writeFile(t, filepath.Join(dataDir, "log", fmt.Sprintf("task_%d.log", appID)), "previous run output")
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Test",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.queued",
+		UDID:             "device",
+		Account:          "user@example.com",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if task.StartInstallApps([]model.InstalledApp{record}, false) != 1 {
+		t.Fatal("failed to queue test app")
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, fmt.Sprintf("/apps/%d/log", appID), nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(resp.Body)
+	if strings.Contains(string(body), "previous run output") {
+		t.Fatalf("queued app log = %q, want no output from the previous run", body)
+	}
+}
+
+// The live list keeps every app field and adds device_name for the Activity
+// page; an unknown device falls back to the record's Device.
+func TestInstallingAppsCarryDeviceName(t *testing.T) {
+	server, dataDir := newTestServer(t)
+	const appID uint = 900102
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: appID},
+		IpaName:          "Live",
+		IpaPath:          writeFile(t, filepath.Join(dataDir, "ipa", strconv.FormatUint(uint64(appID), 10), "app.ipa"), "ipa"),
+		BundleIdentifier: "com.example.live",
+		UDID:             "device-not-discovered",
+		Device:           "aa:bb:cc:dd:ee:ff",
+		Account:          "user@example.com",
+		Password:         "secret",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if task.StartInstallApps([]model.InstalledApp{record}, false) != 1 {
+		t.Fatal("failed to queue test app")
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/apps/installing", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var result struct {
+		Data []map[string]any `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range result.Data {
+		if item["ID"] == float64(appID) {
+			if item["ipa_name"] != "Live" || item["device_name"] != "aa:bb:cc:dd:ee:ff" || item["password"] != "" {
+				t.Fatalf("installing app = %v, want its fields plus device_name", item)
+			}
+			return
+		}
+	}
+	t.Fatalf("installing apps = %v, want app %d", result.Data, appID)
+}
+
 func TestDeleteRefusesInstallingApp(t *testing.T) {
 	server, dataDir := newTestServer(t)
 	const appID uint = 900001

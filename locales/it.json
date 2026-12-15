@@ -40,6 +40,7 @@
     },
     "nav": {
         "settings": "Impostazioni",
+        "activity": "Attività",
         "tools": "Strumenti",
         "laboratory": "Laboratorio",
         "language": "Italiano",
@@ -736,6 +737,37 @@
             "delete_success": "Dispositivo eliminato correttamente",
             "delete_failed": "Eliminazione del dispositivo non riuscita"
         }
+    },
+    "activity": {
+      "title": "Attività installazioni",
+      "description": "Segui le installazioni in corso e consulta i registri salvati.",
+      "running": "{{count}} in corso",
+      "idle": "Nessuna operazione in corso",
+      "filters": "Filtri registri installazione",
+      "live": "In diretta",
+      "recent": "Recenti",
+      "all": "Tutti i registri",
+      "search": "Cerca installazioni",
+      "refresh": "Aggiorna attività",
+      "installations": "Installazioni",
+      "no_matches": "Nessuna installazione corrisponde alla ricerca.",
+      "no_live": "Nessuna installazione in corso.",
+      "no_history": "Nessun registro di installazione disponibile.",
+      "unknown_app": "App sconosciuta",
+      "unknown_device": "Dispositivo sconosciuto",
+      "installing": "Installazione in corso",
+      "selected_log": "Registro selezionato",
+      "choose_log": "Seleziona un’installazione",
+      "choose_log_hint": "L’output in diretta apparirà qui durante l’installazione.",
+      "follow": "Segui output",
+      "loading": "Caricamento registro…",
+      "load_more": "Carica altri registri",
+      "no_log": "Nessun registro salvato per questa installazione.",
+      "new_install_log": "Questa nuova installazione non ha ancora un record salvato. L’output in diretta è nella pagina di installazione.",
+      "success": "Riuscita",
+      "failed": "Non riuscita",
+      "cancelled": "Annullata",
+      "unknown_status": "Esito sconosciuto"
     },
     "tools": {
         "ssdp": {

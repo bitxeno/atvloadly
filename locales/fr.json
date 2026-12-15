@@ -40,6 +40,7 @@
     },
     "nav": {
         "settings": "Réglages",
+        "activity": "Activité",
         "tools": "Outils",
         "laboratory": "Laboratoire",
         "language": "Français",
@@ -733,6 +734,37 @@
             "delete_success": "Appareil supprimé avec succès",
             "delete_failed": "Échec de la suppression de l'appareil"
         }
+    },
+    "activity": {
+      "title": "Activité des installations",
+      "description": "Suivez les installations en cours et consultez les journaux enregistrés.",
+      "running": "{{count}} en cours",
+      "idle": "Aucune opération en cours",
+      "filters": "Filtres des journaux d’installation",
+      "live": "En direct",
+      "recent": "Récents",
+      "all": "Tous les journaux",
+      "search": "Rechercher des installations",
+      "refresh": "Actualiser l’activité",
+      "installations": "Installations",
+      "no_matches": "Aucune installation ne correspond à cette recherche.",
+      "no_live": "Aucune installation en cours.",
+      "no_history": "Aucun journal d’installation disponible.",
+      "unknown_app": "App inconnue",
+      "unknown_device": "Appareil inconnu",
+      "installing": "Installation en cours",
+      "selected_log": "Journal sélectionné",
+      "choose_log": "Choisissez une installation",
+      "choose_log_hint": "La sortie en direct s’affiche ici pendant l’installation.",
+      "follow": "Suivre la sortie",
+      "loading": "Chargement du journal…",
+      "load_more": "Charger plus de journaux",
+      "no_log": "Aucun journal enregistré pour cette installation.",
+      "new_install_log": "Cette nouvelle installation n’a pas encore d’enregistrement. Sa sortie en direct apparaît sur la page d’installation.",
+      "success": "Réussie",
+      "failed": "Échec",
+      "cancelled": "Annulée",
+      "unknown_status": "Résultat inconnu"
     },
     "tools": {
         "ssdp": {

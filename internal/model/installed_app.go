@@ -15,6 +15,7 @@ type InstalledApp struct {
 	IpaPath          string         `json:"ipa_path"`
 	Description      string         `json:"description,omitempty"`
 	Device           string         `json:"device"`
+	DeviceName       string         `gorm:"-" json:"device_name,omitempty"` // labels a running install on the Activity page; not stored
 	DeviceClass      string         `json:"device_class"`
 	UDID             string         `gorm:"column:udid" json:"udid"`
 	Account          string         `json:"account"`
