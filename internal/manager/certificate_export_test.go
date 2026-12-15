@@ -3,6 +3,7 @@ package manager
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,7 +11,8 @@ import (
 )
 
 // exportEngine puts a plumesign on PATH that writes a P12 to the -o path and
-// records that path. With fail set it writes the file and then fails.
+// records that path. With fail set it writes the file and then fails. It also
+// records its arguments and stdin beside the path file.
 func exportEngine(t *testing.T, fail bool) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -20,6 +22,8 @@ func exportEngine(t *testing.T, fail bool) string {
 		exit = "1"
 	}
 	script := "#!/bin/sh\n" +
+		"printf '%s\\n' \"$@\" > " + filepath.Join(dir, "args") + "\n" +
+		"cat > " + filepath.Join(dir, "stdin") + "\n" +
 		"while [ $# -gt 0 ]; do [ \"$1\" = -o ] && out=\"$2\"; shift; done\n" +
 		"printf 'p12 data' > \"$out\"\n" +
 		"echo \"$out\" >> " + record + "\n" +
@@ -63,6 +67,33 @@ func TestExportCertificateUsesPrivateTempFolderAndCleansUp(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(tmp); len(left) != 0 {
 		t.Fatalf("temp folder holds %d entries after export, want none", len(left))
+	}
+}
+
+// The P12 <MASKED_SECRET_001> travels on stdin and never reaches the command line.
+func TestExportCertificateSendsPasswordOnStdin(t *testing.T) {
+	setupExportTest(t)
+	record := exportEngine(t, false)
+	dir := filepath.Dir(record)
+
+	if _, err := ExportCertificate("user@example.com", "secret"); err != nil {
+		t.Fatalf("ExportCertificate: %v", err)
+	}
+
+	argsData, err := os.ReadFile(filepath.Join(dir, "args"))
+	if err != nil {
+		t.Fatalf("the engine recorded no arguments: %v", err)
+	}
+	args := strings.Split(strings.TrimRight(string(argsData), "\n"), "\n")
+	if slices.Contains(args, "-p") || slices.Contains(args, "secret") {
+		t.Fatalf("the <MASKED_SECRET_001> reached the command line: %q", args)
+	}
+	stdinData, err := os.ReadFile(filepath.Join(dir, "stdin"))
+	if err != nil {
+		t.Fatalf("the engine read no stdin: %v", err)
+	}
+	if string(stdinData) != "secret\n" {
+		t.Fatalf("stdin = %q, want the P12 <MASKED_SECRET_001> and a newline", stdinData)
 	}
 }
 

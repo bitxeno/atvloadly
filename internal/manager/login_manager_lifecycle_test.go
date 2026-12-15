@@ -4,9 +4,13 @@ import (
 	"context"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/bitxeno/atvloadly/internal/app"
 )
 
 func TestLoginWriteWithoutActiveProcess(t *testing.T) {
@@ -70,6 +74,72 @@ func TestLoginConcurrentStartIsRejected(t *testing.T) {
 	err := mgr.Start(context.Background(), "user", "password")
 	if err == nil || !strings.Contains(err.Error(), "already in progress") {
 		t.Fatalf("expected busy error, got %v", err)
+	}
+}
+
+// The login <MASKED_SECRET_001> is the first line on stdin, ahead of the 2FA code, and
+// never reaches the command line. The fake engine reads one line for the
+// <MASKED_SECRET_001> prompt and a second line for the 2FA prompt, mirroring plumesign.
+func TestLoginSendsPasswordBeforeTwoFactorCode(t *testing.T) {
+	previousConfig, previousSettings := app.Config, app.Settings
+	app.Config = &app.Configuration{}
+	app.Config.Server.DataDir = t.TempDir()
+	app.Settings = &app.SettingsConfiguration{}
+	t.Cleanup(func() { app.Config, app.Settings = previousConfig, previousSettings })
+
+	dir := t.TempDir()
+	record := filepath.Join(dir, "args")
+	stdinRecord := filepath.Join(dir, "stdin")
+	script := "#!/bin/sh\n" +
+		"printf '%s\\n' \"$@\" > " + record + "\n" +
+		"IFS= read -r first\n" +
+		"IFS= read -r second\n" +
+		"printf '%s\\n%s\\n' \"$first\" \"$second\" > " + stdinRecord + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "plumesign"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	mgr := NewLoginManager()
+	done := make(chan error, 1)
+	go func() {
+		done <- mgr.Start(context.Background(), "user@example.com", "s3cret!")
+	}()
+	// The 2FA code arrives after the <MASKED_SECRET_001> line, like a user typing it in.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		mgr.stateMu.Lock()
+		ready := mgr.stdin != nil
+		mgr.stateMu.Unlock()
+		if ready {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("login never opened its stdin pipe")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mgr.Write([]byte("123456\n"))
+	if err := <-done; err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+
+	argsData, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatalf("the engine recorded no arguments: %v", err)
+	}
+	args := strings.Split(strings.TrimRight(string(argsData), "\n"), "\n")
+	for _, arg := range args {
+		if arg == "-p" || arg == "s3cret!" {
+			t.Fatalf("the <MASKED_SECRET_001> reached the command line: %q", args)
+		}
+	}
+	stdinData, err := os.ReadFile(stdinRecord)
+	if err != nil {
+		t.Fatalf("the engine read no stdin: %v", err)
+	}
+	if string(stdinData) != "s3cret!\n123456\n" {
+		t.Fatalf("stdin lines = %q, want the <MASKED_SECRET_001> first, then the 2FA code", stdinData)
 	}
 }
 

@@ -78,14 +78,22 @@ func (t *LoginManager) Start(ctx context.Context, account, password string) erro
 		_ = stdinReader.Close()
 	}()
 
-	err = execx.CommandContext(ctx, "plumesign", "account", "login", "-u", account, "-p", password).
+	// The password is the first line on stdin, ahead of any 2FA code the user
+	// sends later, so it never appears in the process list during the wait. It
+	// goes through the pipe itself rather than io.MultiReader: exec would copy
+	// a MultiReader into the child and block forever reading this pipe after
+	// the child exits, while a pipe passed as an *os.File is inherited as-is.
+	if _, err := stdinWriter.WriteString(password + "\n"); err != nil {
+		log.Err(err).Msg("Error writing login <MASKED_SECRET_001> to stdin pipe: ")
+		return err
+	}
+	err = execx.CommandContext(ctx, "plumesign", "account", "login", "-u", account).
 		WithTimeout(timeout).
 		WithDir(app.Config.Server.DataDir).
 		WithEnv(GetRunEnvs()).
 		WithStdout(t.outputStdout).
 		WithStderr(t.outputStdout).
 		WithStdin(stdinReader).
-		WithSecret(password).
 		Run()
 	if err != nil {
 		if errors.Is(err, execx.ErrCommandTimeout) {

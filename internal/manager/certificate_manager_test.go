@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -55,16 +56,19 @@ func testP12(t *testing.T, password string) ([]byte, *rsa.PrivateKey) {
 }
 
 // fakeEngine puts a plumesign on PATH that records its arguments, copies the
-// file given to -i and succeeds. It returns the recorded argument path and the
-// captured input path. The copy is taken while the engine runs, because the
-// caller removes the input as soon as it returns.
-func fakeEngine(t *testing.T) (record, captured string) {
+// file given to -i, records its stdin, and succeeds. It returns the recorded
+// argument path, the captured input path, and the captured stdin path. The
+// copy is taken while the engine runs, because the caller removes the input
+// as soon as it returns.
+func fakeEngine(t *testing.T) (record, captured, stdinRecord string) {
 	t.Helper()
 	dir := t.TempDir()
 	record = filepath.Join(dir, "args")
 	captured = filepath.Join(dir, "input.p12")
+	stdinRecord = filepath.Join(dir, "stdin")
 	script := "#!/bin/sh\n" +
 		"printf '%s\\n' \"$@\" > " + record + "\n" +
+		"cat > " + stdinRecord + "\n" +
 		"prev=''\n" +
 		"for a in \"$@\"; do\n" +
 		"  if [ \"$prev\" = '-i' ]; then cp \"$a\" " + captured + "; fi\n" +
@@ -74,7 +78,7 @@ func fakeEngine(t *testing.T) (record, captured string) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return record, captured
+	return record, captured, stdinRecord
 }
 
 // setupImport prepares the configuration the import path reads.
@@ -113,7 +117,7 @@ func argValue(t *testing.T, args []string, flag string) string {
 // throwaway password rather than by the (empty) password of the user.
 func TestImportCertificateConvertsSideStoreExport(t *testing.T) {
 	setupImport(t)
-	record, captured := fakeEngine(t)
+	record, captured, stdinRecord := fakeEngine(t)
 
 	p12, _ := testP12(t, "")
 	if err := ImportCertificate("user@example.com", "", p12); err != nil {
@@ -124,9 +128,16 @@ func TestImportCertificateConvertsSideStoreExport(t *testing.T) {
 	if got := argValue(t, args, "-u"); got != "user@example.com" {
 		t.Fatalf("-u = %q, want the account", got)
 	}
-	password := argValue(t, args, "-p")
-	if password == "" {
-		t.Fatal("the engine was handed an empty password")
+	if slices.Contains(args, "-p") {
+		t.Fatalf("-p reached the command line: %q", args)
+	}
+	stdinData, err := os.ReadFile(stdinRecord)
+	if err != nil {
+		t.Fatalf("the engine read no stdin: %v", err)
+	}
+	password := strings.TrimSuffix(string(stdinData), "\n")
+	if password == "" || string(stdinData) != password+"\n" {
+		t.Fatalf("stdin = %q, want exactly the throwaway password and a newline", stdinData)
 	}
 	path := argValue(t, args, "-i")
 
@@ -155,7 +166,7 @@ func TestImportCertificateConvertsSideStoreExport(t *testing.T) {
 // The password of the user never reaches the command line.
 func TestImportCertificateHidesTheUserPassword(t *testing.T) {
 	setupImport(t)
-	record, _ := fakeEngine(t)
+	record, _, stdinRecord := fakeEngine(t)
 
 	const userPassword = "S3cret-Pässwörd"
 	p12, _ := testP12(t, userPassword)
@@ -169,8 +180,15 @@ func TestImportCertificateHidesTheUserPassword(t *testing.T) {
 			t.Fatalf("the password of the user reached the command line: %q", args)
 		}
 	}
-	if password := argValue(t, args, "-p"); password == userPassword {
-		t.Fatal("the engine was handed the password of the user")
+	if slices.Contains(args, "-p") {
+		t.Fatalf("-p reached the command line: %q", args)
+	}
+	stdinData, err := os.ReadFile(stdinRecord)
+	if err != nil {
+		t.Fatalf("the engine read no stdin: %v", err)
+	}
+	if strings.Contains(string(stdinData), userPassword) {
+		t.Fatal("the engine was handed the password of the user on stdin")
 	}
 }
 
@@ -178,7 +196,7 @@ func TestImportCertificateHidesTheUserPassword(t *testing.T) {
 // never run.
 func TestImportCertificateRefusesInvalidP12(t *testing.T) {
 	setupImport(t)
-	record, _ := fakeEngine(t)
+	record, _, _ := fakeEngine(t)
 
 	err := ImportCertificate("user@example.com", "", []byte("not a PKCS#12 file"))
 	if got := signing.CodeOf(err); got != signing.CodeP12Invalid {
