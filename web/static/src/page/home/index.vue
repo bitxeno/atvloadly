@@ -276,7 +276,7 @@
                               <span class="w-4 h-4 shrink-0">
                                 <DownloadIcon />
                               </span>
-                              {{ $t("home.table.button.backup") }}
+                              {{ $t("home.dialog.operation.step.backup") }}
                             </a>
                           </li>
                           <li v-if="confirmDeleteId !== item.ID">
