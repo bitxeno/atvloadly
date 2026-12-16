@@ -124,7 +124,7 @@
           "close": "Stäng",
           "step": {
               "prepare": "Förbereder",
-              "scan": "Skannar filer",
+              "scan": "Räknar filer",
               "backup": "Säkerhetskopierar data",
               "pack": "Packa säkerhetskopian",
               "restore": "Återställer data"

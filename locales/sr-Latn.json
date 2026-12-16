@@ -124,7 +124,7 @@
           "close": "Zatvori",
           "step": {
               "prepare": "Priprema",
-              "scan": "Skeniranje datoteka",
+              "scan": "Brojanje datoteka",
               "backup": "Rezervna kopija podataka",
               "pack": "Pakuje se rezervna kopija",
               "restore": "Vraćanje podataka"

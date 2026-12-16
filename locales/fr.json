@@ -124,7 +124,7 @@
                 "close": "Fermer",
                 "step": {
                     "prepare": "Préparation",
-                    "scan": "Analyse des fichiers",
+                    "scan": "Comptage des fichiers",
                     "backup": "Sauvegarde des données",
                     "pack": "Empaqueter la sauvegarde",
                     "restore": "Restauration des données"

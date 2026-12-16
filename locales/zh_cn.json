@@ -124,7 +124,7 @@
                 "close": "关闭",
                 "step": {
                     "prepare": "准备",
-                    "scan": "扫描文件",
+                    "scan": "统计文件",
                     "backup": "备份数据",
                     "pack": "打包备份",
                     "restore": "还原数据"
