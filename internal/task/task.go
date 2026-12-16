@@ -671,7 +671,7 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 		_ = os.Remove(archivePath)
 		return nil, err
 	}
-	backup := &model.AppBackup{AppID: v.ID, FileName: name, Size: info.Size()}
+	backup := &model.AppBackup{AppID: v.ID, FileName: name, Size: info.Size(), AppVersion: v.Version}
 	if err := service.CreateAppBackup(backup); err != nil {
 		_ = os.Remove(archivePath)
 		return nil, fmt.Errorf("save backup record: %w", err)

@@ -53,7 +53,8 @@ func TestAppBackupRecords(t *testing.T) {
 	}
 
 	for _, name := range []string{"backup-1.zip", "backup-2.zip"} {
-		if err := CreateAppBackup(&model.AppBackup{AppID: app.ID, FileName: name, Size: 100}); err != nil {
+		backup := &model.AppBackup{AppID: app.ID, FileName: name, Size: 100, AppVersion: "1.2.3"}
+		if err := CreateAppBackup(backup); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -70,6 +71,10 @@ func TestAppBackupRecords(t *testing.T) {
 	}
 	if backups[0].FileName != "backup-2.zip" {
 		t.Fatalf("newest backup first: got %q", backups[0].FileName)
+	}
+	// The version the data was taken from is kept with the backup.
+	if backups[0].AppVersion != "1.2.3" {
+		t.Fatalf("backup app version = %q, want 1.2.3", backups[0].AppVersion)
 	}
 	if _, err := GetAppBackup(backups[0].ID); err != nil {
 		t.Fatalf("GetAppBackup: %v", err)

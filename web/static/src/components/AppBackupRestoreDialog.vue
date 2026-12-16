@@ -96,6 +96,7 @@
                 :value="b.id"
               />
               <span>{{ formatDate(b.created_at) }}</span>
+              <span v-if="b.app_version" class="text-xs opacity-60">· v{{ b.app_version }}</span>
               <span class="text-xs opacity-60">· {{ formatSize(b.size) }}</span>
             </label>
           </li>
@@ -143,6 +144,7 @@
         <ul v-else class="atv-restore-list">
           <li v-for="b in backups" :key="b.id" class="flex items-center gap-2">
             <span>{{ formatDate(b.created_at) }}</span>
+            <span v-if="b.app_version" class="text-xs opacity-60">· v{{ b.app_version }}</span>
             <span class="text-xs opacity-60">· {{ formatSize(b.size) }}</span>
             <span class="flex-1"></span>
             <a class="btn btn-ghost btn-xs" :href="downloadUrl(b)" :download="b.file_name">

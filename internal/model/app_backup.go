@@ -11,4 +11,9 @@ type AppBackup struct {
 	AppID     uint      `gorm:"index;not null" json:"app_id"`
 	FileName  string    `gorm:"not null" json:"file_name"`
 	Size      int64     `json:"size"`
+	// AppVersion is the version of the app the data was taken from. A data
+	// container belongs to one app version: restoring it into a later version
+	// may leave the app with data it cannot read, so the backups of an app can
+	// hold data of several versions and the user needs to see which.
+	AppVersion string `json:"app_version,omitempty"`
 }
