@@ -636,8 +636,10 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 	}
 	defer func() { _ = os.RemoveAll(stagingDir) }()
 
+	// The engine's first event is the scan of the container, so start on that
+	// step: announcing the copy step here would show it and then jump back.
 	if onStep != nil {
-		onStep(OperationStepBackup, -1, "")
+		onStep(OperationStepScan, -1, "")
 	}
 	backupProgress := func(p manager.AppProgress) {
 		if onStep != nil {
@@ -741,8 +743,10 @@ func (t *Task) runRestore(item TaskItem, onStep func(step string, percent int, d
 	if err := manager.ExtractBackupArchive(context.Background(), archivePath, stagingDir); err != nil {
 		return fmt.Errorf("unpack backup failed: %w", err)
 	}
+	// The engine's first event is the scan of the container, so start on that
+	// step: announcing the restore step here would show it and then jump back.
 	if onStep != nil {
-		onStep(OperationStepRestore, -1, "")
+		onStep(OperationStepScan, -1, "")
 	}
 	restoreProgress := func(p manager.AppProgress) {
 		if onStep != nil {
