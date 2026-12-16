@@ -15,12 +15,13 @@ import (
 	"github.com/bitxeno/atvloadly/internal/model"
 )
 
-// Timeouts for the app backup/restore commands. Copying a data container can
-// be slow on a large app; the commands themselves are quick compared to a
-// signing run.
+// Timeouts for the app backup/restore commands. A data container is copied
+// file by file over house_arrest, so a container of many small files (a
+// gigabyte of caches, say) takes far longer than its size suggests: budget
+// hours, not the minutes a signing run needs.
 const (
-	backupTimeout  = 30 * time.Minute
-	restoreTimeout = 30 * time.Minute
+	backupTimeout  = 3 * time.Hour
+	restoreTimeout = 3 * time.Hour
 )
 
 // appDeviceArgs builds the --ip/--port/--udid options of an `app` subcommand.
