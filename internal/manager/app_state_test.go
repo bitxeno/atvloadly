@@ -123,6 +123,11 @@ func TestDefaultBackupExcludesCoverCommonCaches(t *testing.T) {
 		"Library/Caches/**/com.onevcat.Kingfisher.ImageCache.*",
 		"Library/Caches/**/com.hackemist.SDWebImageCache.*",
 		"Library/Caches/**/com.github.kean.Nuke.*",
+		// WebKit's stores and the cache of a bundled web app are rebuilt from
+		// the network.
+		"Library/WebKit",
+		"Documents/WebApplet",
+		"Library/SplashBoard",
 	} {
 		if !strings.Contains(joined, pattern) {
 			t.Errorf("default backup excludes missing %q", pattern)
