@@ -407,6 +407,28 @@ func TestAppProgressDetail(t *testing.T) {
 	}
 }
 
+func TestShortScanPathKeepsOneLine(t *testing.T) {
+	cases := map[string]string{
+		"":                                "",
+		"Documents":                       "Documents",
+		"Library/Caches/WebKit":           "Library/Caches/WebKit",
+		"Library/Caches/WebKit/x":         "Library/Caches/WebKit/…",
+		"Library/Caches/WebKit/Records/a": "Library/Caches/WebKit/…",
+		// A single long segment is cut by length so it cannot wrap.
+		"Documents/com.onevcat.Kingfisher.ImageCache.default": "Documents/com.onevcat.Kingfisher.ImageC…",
+	}
+	for in, want := range cases {
+		if got := shortScanPath(in); got != want {
+			t.Errorf("shortScanPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+	for in := range cases {
+		if n := len([]rune(shortScanPath(in))); n > maxScanPathLength {
+			t.Errorf("shortScanPath(%q) is %d runes, over %d", in, n, maxScanPathLength)
+		}
+	}
+}
+
 // A queued backup operation is cancelable: CancelOperation marks it
 // canceled so the worker skips it when it reaches the queue head.
 func TestCancelOperationQueued(t *testing.T) {

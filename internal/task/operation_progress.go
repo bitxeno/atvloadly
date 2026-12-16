@@ -176,23 +176,38 @@ func appProgressDetail(p manager.AppProgress) string {
 	}
 }
 
-// maxScanPathSegments bounds how much of the path the scan step shows: the
-// dialog is narrow and a container path can be a hundred characters of cache
-// directory names.
-const maxScanPathSegments = 3
+// Bounds of the path the scan step shows. The dialog is narrow and a container
+// path can be a hundred characters of cache directory names, so the path is cut
+// both by segment count and by length: it must stay on one line.
+const (
+	maxScanPathSegments = 3
+	maxScanPathLength   = 40
+)
 
 // shortScanPath shortens a container-relative path to its first segments plus
 // an ellipsis, e.g. "Library/Caches/WebKit/…". The entry's own name is dropped
-// first, so a deep cache directory still names the folders the user knows.
+// first, so a deep cache directory still names the folders the user knows. A
+// single long segment is cut by length so the result always fits one line.
 func shortScanPath(path string) string {
 	if path == "" {
 		return ""
 	}
 	segments := strings.Split(path, "/")
-	if len(segments) <= maxScanPathSegments {
-		return path
+	if len(segments) > maxScanPathSegments {
+		path = strings.Join(segments[:maxScanPathSegments], "/") + "/…"
 	}
-	return strings.Join(segments[:maxScanPathSegments], "/") + "/…"
+	return truncateRunes(path, maxScanPathLength)
+}
+
+// truncateRunes cuts s to at most max runes, ending with an ellipsis when
+// something was removed. It counts runes, not bytes, so a path of non-ASCII
+// names is not cut mid-character.
+func truncateRunes(s string, max int) string {
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max-1]) + "…"
 }
 
 func formatByteCount(n int64) string {

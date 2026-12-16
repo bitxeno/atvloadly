@@ -73,7 +73,9 @@
                   ></progress>
                   <span v-if="progress.percent >= 0" class="text-xs">{{ progress.percent }}%</span>
                 </div>
-                <div v-if="progress.detail" class="text-xs opacity-70">{{ progress.detail }}</div>
+                <div v-if="progress.detail" class="atv-operation-detail text-xs opacity-70">
+                  {{ progress.detail }}
+                </div>
               </template>
             </div>
           </li>
@@ -132,7 +134,9 @@
                   ></progress>
                   <span v-if="progress.percent >= 0" class="text-xs">{{ progress.percent }}%</span>
                 </div>
-                <div v-if="progress.detail" class="text-xs opacity-70">{{ progress.detail }}</div>
+                <div v-if="progress.detail" class="atv-operation-detail text-xs opacity-70">
+                  {{ progress.detail }}
+                </div>
               </template>
             </div>
           </li>
@@ -464,6 +468,13 @@ export default {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+/* One line: a scan path is shortened on the host, and this keeps any other
+   detail from wrapping the step. */
+.atv-operation-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .atv-operation-result {
   margin-top: 0.5rem;
