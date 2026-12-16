@@ -23,6 +23,7 @@ var defaultBackupExcludes = []string{
 	"Library/Caches/**/Cache.db*",    // CFNetwork URL cache
 	"Library/Caches/**/com.apple.dyld",
 	"Library/Caches/**/Logs",
+	"Library/Caches/WebKit", // WebKit network cache (http cache, disposable)
 
 	// Launch screen snapshots kept by the system.
 	"Library/SplashBoard",
