@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -85,7 +86,7 @@ func BackupApp(ctx context.Context, dev *model.Device, bundleID, backupDir strin
 	out, err := runAppCommandProgress(ctx, args, backupTimeout, onProgress)
 	if err != nil {
 		log.Err(err).Msgf("Error backing up app %s", bundleID)
-		return fmt.Errorf("%s: %w", out, err)
+		return appCommandError(out, err)
 	}
 	return nil
 }
@@ -107,9 +108,16 @@ func RestoreApp(ctx context.Context, dev *model.Device, bundleID, backupDir stri
 	out, err := runAppCommandProgress(ctx, args, restoreTimeout, onProgress)
 	if err != nil {
 		log.Err(err).Msgf("Error restoring app %s", bundleID)
-		return fmt.Errorf("%s: %w", out, err)
+		return appCommandError(out, err)
 	}
 	return nil
+}
+
+// appCommandError returns the error to report for a failed `plumesign app ...`
+// command. The command output is mostly its log lines (timestamps, modules),
+// so only the engine's own "Error:" message is kept for the dialog.
+func appCommandError(output string, err error) error {
+	return errors.New(engineErrorSummary(output, err))
 }
 
 // CleanupBackupStaging removes the staging directory a canceled `app backup`

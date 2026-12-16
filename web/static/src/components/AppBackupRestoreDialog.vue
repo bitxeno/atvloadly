@@ -164,7 +164,7 @@
           <span>{{ $t("home.dialog.operation.success") }}</span>
         </div>
         <div v-if="phase === 'error'" class="alert alert-error atv-operation-result">
-          <span class="whitespace-normal break-words">{{
+          <span class="atv-operation-error whitespace-normal break-words">{{
             progress.error || $t("home.dialog.operation.failed")
           }}</span>
         </div>
@@ -449,5 +449,15 @@ export default {
 }
 .atv-operation-result {
   margin-top: 0.5rem;
+}
+.atv-operation-error {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 </style>

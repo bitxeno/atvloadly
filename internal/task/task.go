@@ -645,7 +645,7 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 		}
 	}
 	if err := manager.BackupApp(ctx, dev, bundleID, stagingDir, backupProgress); err != nil {
-		return nil, fmt.Errorf("backup failed (close the app on the device first, then retry): %w", err)
+		return nil, fmt.Errorf("backup failed: %w", err)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
