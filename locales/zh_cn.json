@@ -102,7 +102,8 @@
             "restore_pick": {
                 "title": "选择要还原的 {{name}} 备份",
                 "warning": "选择要还原的备份，该应用当前的数据将被覆盖。",
-                "empty": "暂无可用备份。"
+                "empty": "暂无可用备份。",
+                "version_mismatch": "此备份来自 {from} 版本，当前安装的是 {to}。还原后 app 可能无法读取这些数据。"
             },
             "backup_restore": {
                 "title": "{{name}} 的备份与还原",

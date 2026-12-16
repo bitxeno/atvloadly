@@ -102,7 +102,8 @@
       "restore_pick": {
           "title": "Izaberite rezervnu kopiju za {{name}}",
           "warning": "Izaberite kopiju za vraćanje. Trenutni podaci aplikacije biće prepisani.",
-          "empty": "Nema dostupnih rezervnih kopija."
+          "empty": "Nema dostupnih rezervnih kopija.",
+          "version_mismatch": "Ova rezervna kopija je napravljena u verziji {from}, a instalirana je {to}. Nakon vraćanja aplikacija možda neće moći da pročita te podatke."
       },
       "backup_restore": {
           "title": "Rezervna kopija i vraćanje za {{name}}",

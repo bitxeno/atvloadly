@@ -102,7 +102,8 @@
             "restore_pick": {
                 "title": "Choose a backup for {{name}}",
                 "warning": "Choose the backup to restore. The app's current data will be overwritten.",
-                "empty": "No backups available."
+                "empty": "No backups available.",
+                "version_mismatch": "This backup was taken from version {from} and the installed app is {to}. Restoring it may leave the app unable to read its data."
             },
             "backup_restore": {
                 "title": "Backup and restore for {{name}}",

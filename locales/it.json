@@ -102,7 +102,8 @@
             "restore_pick": {
                 "title": "Scegli un backup per {{name}}",
                 "warning": "Scegli il backup da ripristinare. I dati attuali dell'app verranno sovrascritti.",
-                "empty": "Nessun backup disponibile."
+                "empty": "Nessun backup disponibile.",
+                "version_mismatch": "Questo backup proviene dalla versione {from} mentre l’app installata è la {to}. Dopo il ripristino l’app potrebbe non riuscire a leggere i dati."
             },
             "backup_restore": {
                 "title": "Backup e ripristino di {{name}}",

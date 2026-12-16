@@ -102,7 +102,8 @@
       "restore_pick": {
           "title": "Välj en säkerhetskopia för {{name}}",
           "warning": "Välj säkerhetskopian att återställa. Appens nuvarande data skrivs över.",
-          "empty": "Inga säkerhetskopior tillgängliga."
+          "empty": "Inga säkerhetskopior tillgängliga.",
+          "version_mismatch": "Den här säkerhetskopian skapades i version {from} men version {to} är installerad. Efter återställningen kan appen inte kunna läsa sina data."
       },
       "backup_restore": {
           "title": "Säkerhetskopiering och återställning för {{name}}",

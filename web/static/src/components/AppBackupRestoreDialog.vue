@@ -101,6 +101,11 @@
             </label>
           </li>
         </ul>
+        <div v-if="selectedVersionMismatch" class="alert alert-warning atv-restore-warning">
+          <span class="whitespace-normal break-words">{{
+            $t("home.dialog.restore_pick.version_mismatch", selectedVersionMismatch)
+          }}</span>
+        </div>
         <ul v-if="phase !== 'idle' && operation === 'restore'" class="atv-operation-steps">
           <li
             v-for="(step, i) in restoreSteps"
@@ -230,6 +235,7 @@ export default {
       operation: "backup",
       appID: 0,
       appName: "",
+      appVersion: "",
       tab: "backup",
       backups: [],
       selectedID: 0,
@@ -249,6 +255,15 @@ export default {
     restoreSteps() {
       return ["prepare", "restore"];
     },
+    // selectedVersionMismatch reports whether the picked backup was taken from
+    // a different version of the app than the one installed now. Restoring
+    // such data can leave the app unable to read it.
+    selectedVersionMismatch() {
+      const backup = this.backups.find((b) => b.id === this.selectedID);
+      if (!backup || !backup.app_version || !this.appVersion) return null;
+      if (backup.app_version === this.appVersion) return null;
+      return { from: backup.app_version, to: this.appVersion };
+    },
     runningTitle() {
       if (this.operation === "backup") {
         return this.$t("home.dialog.operation.backup_title", { name: this.appName });
@@ -263,6 +278,7 @@ export default {
     open(options) {
       this.appID = options.appID;
       this.appName = options.appName || "";
+      this.appVersion = options.appVersion || "";
       this.phase = "idle";
       this.operation = "backup";
       this.tab = "backup";
@@ -451,6 +467,10 @@ export default {
 }
 .atv-operation-result {
   margin-top: 0.5rem;
+}
+.atv-restore-warning {
+  margin: 0.5rem 0;
+  font-size: 0.8125rem;
 }
 .atv-operation-error {
   display: block;

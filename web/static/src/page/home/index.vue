@@ -568,6 +568,7 @@ export default {
       this.$refs.backupRestoreDialog.open({
         appID: item.ID,
         appName: this.appName(item),
+        appVersion: item.version || "",
       });
     },
     // onOperationStarted records a backup/restore operation the dialog has
