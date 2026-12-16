@@ -123,6 +123,7 @@
           "close": "Stäng",
           "step": {
               "prepare": "Förbereder",
+              "scan": "Skannar filer",
               "backup": "Säkerhetskopierar data",
               "pack": "Packa säkerhetskopian",
               "restore": "Återställer data"

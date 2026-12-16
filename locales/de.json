@@ -123,6 +123,7 @@
                 "close": "Schließen",
                 "step": {
                     "prepare": "Vorbereiten",
+                    "scan": "Dateien werden gescannt",
                     "backup": "Daten sichern",
                     "pack": "Sicherung verpacken",
                     "restore": "Daten wiederherstellen"

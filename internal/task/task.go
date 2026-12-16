@@ -641,7 +641,7 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 	}
 	backupProgress := func(p manager.AppProgress) {
 		if onStep != nil {
-			onStep(OperationStepBackup, p.Percent(), appProgressDetail(p))
+			onStep(appProgressStep(OperationStepBackup, p), p.Percent(), appProgressDetail(p))
 		}
 	}
 	if err := manager.BackupApp(ctx, dev, bundleID, stagingDir, backupProgress); err != nil {
@@ -746,7 +746,7 @@ func (t *Task) runRestore(item TaskItem, onStep func(step string, percent int, d
 	}
 	restoreProgress := func(p manager.AppProgress) {
 		if onStep != nil {
-			onStep(OperationStepRestore, p.Percent(), appProgressDetail(p))
+			onStep(appProgressStep(OperationStepRestore, p), p.Percent(), appProgressDetail(p))
 		}
 	}
 	if err := manager.RestoreApp(context.Background(), dev, bundleID, stagingDir, restoreProgress); err != nil {

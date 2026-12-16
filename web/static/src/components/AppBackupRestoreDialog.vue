@@ -242,10 +242,10 @@ export default {
       return this.phase === "running";
     },
     backupSteps() {
-      return ["prepare", "backup", "pack"];
+      return ["prepare", "scan", "backup", "pack"];
     },
     restoreSteps() {
-      return ["prepare", "restore"];
+      return ["prepare", "scan", "restore"];
     },
     runningTitle() {
       if (this.operation === "backup") {

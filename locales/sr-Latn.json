@@ -123,6 +123,7 @@
           "close": "Zatvori",
           "step": {
               "prepare": "Priprema",
+              "scan": "Skeniranje datoteka",
               "backup": "Rezervna kopija podataka",
               "pack": "Pakuje se rezervna kopija",
               "restore": "Vraćanje podataka"

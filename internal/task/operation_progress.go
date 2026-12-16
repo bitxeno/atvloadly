@@ -3,6 +3,7 @@ package task
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/bitxeno/atvloadly/internal/manager"
 )
@@ -28,6 +29,7 @@ const (
 const (
 	OperationStepQueued  = "queued"
 	OperationStepPrepare = "prepare"
+	OperationStepScan    = "scan"
 	OperationStepBackup  = "backup"
 	OperationStepPack    = "pack"
 	OperationStepRestore = "restore"
@@ -85,7 +87,8 @@ func GetOperationProgress(appID uint) (OperationProgress, bool) {
 // app on the device is never changed by a backup, so every backup step is
 // cancelable; a restore never is.
 func backupStepCancelable(step string) bool {
-	return step == OperationStepQueued || step == OperationStepPrepare || step == OperationStepBackup || step == OperationStepPack
+	return step == OperationStepQueued || step == OperationStepPrepare || step == OperationStepScan ||
+		step == OperationStepBackup || step == OperationStepPack
 }
 
 // CancelOperation interrupts the app's dequeued or running backup operation
@@ -134,6 +137,17 @@ func (t *Task) markOperationCanceled(appID uint) {
 	t.setOperationProgress(appID, p)
 }
 
+// appProgressStep returns the operation step an engine progress event belongs
+// to. The engine scans the container before copying it, which is its own step
+// in the dialog: scanning only reads metadata, so it can take minutes on a
+// container of many small files and deserves a step of its own.
+func appProgressStep(copyStep string, p manager.AppProgress) string {
+	if p.Stage == "scan" {
+		return OperationStepScan
+	}
+	return copyStep
+}
+
 // appProgressDetail formats the counters of a plumesign progress event for
 // the dialog, e.g. "123/456 · 12.3 MB / 45.6 MB".
 func appProgressDetail(p manager.AppProgress) string {
@@ -145,7 +159,11 @@ func appProgressDetail(p manager.AppProgress) string {
 			return fmt.Sprintf("%d · %s", p.TotalFiles, formatByteCount(p.TotalBytes))
 		}
 		if p.DoneFiles > 0 {
-			return fmt.Sprintf("%d · %s", p.DoneFiles, formatByteCount(p.DoneBytes))
+			detail := fmt.Sprintf("%d · %s", p.DoneFiles, formatByteCount(p.DoneBytes))
+			if dir := shortScanPath(p.Path); dir != "" {
+				detail += " · " + dir
+			}
+			return detail
 		}
 		return ""
 	case "clean":
@@ -155,6 +173,25 @@ func appProgressDetail(p manager.AppProgress) string {
 	default:
 		return ""
 	}
+}
+
+// maxScanPathSegments bounds how much of the path the scan step shows: the
+// dialog is narrow and a container path can be a hundred characters of cache
+// directory names.
+const maxScanPathSegments = 3
+
+// shortScanPath shortens a container-relative path to its first segments plus
+// an ellipsis, e.g. "Library/Caches/WebKit/…". The entry's own name is dropped
+// first, so a deep cache directory still names the folders the user knows.
+func shortScanPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	segments := strings.Split(path, "/")
+	if len(segments) <= maxScanPathSegments {
+		return path
+	}
+	return strings.Join(segments[:maxScanPathSegments], "/") + "/…"
 }
 
 func formatByteCount(n int64) string {

@@ -396,6 +396,15 @@ func TestAppProgressDetail(t *testing.T) {
 	if got := appProgressDetail(manager.AppProgress{Stage: "scan", TotalFiles: 3, TotalBytes: 2048}); got != "3 · 2.0 KB" {
 		t.Fatalf("scan detail = %q", got)
 	}
+	// While the pre-walk runs it reports what it has counted so far and which
+	// entry it is on, shortened to the leading segments.
+	scan := manager.AppProgress{Stage: "scan", DoneFiles: 7, DoneBytes: 1536, Path: "Library/Caches/WebKit/NetworkCache/Records/abc-blob"}
+	if got := appProgressDetail(scan); got != "7 · 1.5 KB · Library/Caches/WebKit/…" {
+		t.Fatalf("scanning detail = %q", got)
+	}
+	if got := appProgressDetail(manager.AppProgress{Stage: "scan", DoneFiles: 7, Path: "Documents"}); got != "7 · 0 B · Documents" {
+		t.Fatalf("shallow scan detail = %q", got)
+	}
 }
 
 // A queued backup operation is cancelable: CancelOperation marks it
