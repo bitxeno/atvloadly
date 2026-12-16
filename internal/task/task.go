@@ -643,7 +643,7 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 	}
 	backupProgress := func(p manager.AppProgress) {
 		if onStep != nil {
-			onStep(appProgressStep(OperationStepBackup, p), p.Percent(), appProgressDetail(p))
+			onStep(backupProgressStep(p), p.Percent(), appProgressDetail(p))
 		}
 	}
 	if err := manager.BackupApp(ctx, dev, bundleID, stagingDir, backupProgress); err != nil {
@@ -743,14 +743,14 @@ func (t *Task) runRestore(item TaskItem, onStep func(step string, percent int, d
 	if err := manager.ExtractBackupArchive(context.Background(), archivePath, stagingDir); err != nil {
 		return fmt.Errorf("unpack backup failed: %w", err)
 	}
-	// The engine's first event is the scan of the container, so start on that
-	// step: announcing the restore step here would show it and then jump back.
+	// A restore has no scan step: it counts the unpacked local tree, which is
+	// instant, so its only step is the copy back into the container.
 	if onStep != nil {
-		onStep(OperationStepScan, -1, "")
+		onStep(OperationStepRestore, -1, "")
 	}
 	restoreProgress := func(p manager.AppProgress) {
 		if onStep != nil {
-			onStep(appProgressStep(OperationStepRestore, p), p.Percent(), appProgressDetail(p))
+			onStep(OperationStepRestore, p.Percent(), appProgressDetail(p))
 		}
 	}
 	if err := manager.RestoreApp(context.Background(), dev, bundleID, stagingDir, restoreProgress); err != nil {

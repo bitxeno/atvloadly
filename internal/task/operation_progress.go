@@ -137,15 +137,16 @@ func (t *Task) markOperationCanceled(appID uint) {
 	t.setOperationProgress(appID, p)
 }
 
-// appProgressStep returns the operation step an engine progress event belongs
-// to. The engine scans the container before copying it, which is its own step
-// in the dialog: scanning only reads metadata, so it can take minutes on a
-// container of many small files and deserves a step of its own.
-func appProgressStep(copyStep string, p manager.AppProgress) string {
+// backupProgressStep returns the step a backup engine event belongs to. A
+// backup scans the container before copying it, which is its own step in the
+// dialog: scanning only reads metadata, so it can take minutes on a container
+// of many small files. A restore has no such step, because it counts the
+// unpacked local tree instead.
+func backupProgressStep(p manager.AppProgress) string {
 	if p.Stage == "scan" {
 		return OperationStepScan
 	}
-	return copyStep
+	return OperationStepBackup
 }
 
 // appProgressDetail formats the counters of a plumesign progress event for

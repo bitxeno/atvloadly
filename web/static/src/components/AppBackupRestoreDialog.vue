@@ -245,7 +245,7 @@ export default {
       return ["prepare", "scan", "backup", "pack"];
     },
     restoreSteps() {
-      return ["prepare", "scan", "restore"];
+      return ["prepare", "restore"];
     },
     runningTitle() {
       if (this.operation === "backup") {
