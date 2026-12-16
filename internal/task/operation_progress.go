@@ -139,8 +139,13 @@ func (t *Task) markOperationCanceled(appID uint) {
 func appProgressDetail(p manager.AppProgress) string {
 	switch p.Stage {
 	case "scan":
+		// The pre-walk reports the counters it has counted so far and only
+		// knows the totals once it finishes.
 		if p.TotalFiles > 0 {
 			return fmt.Sprintf("%d · %s", p.TotalFiles, formatByteCount(p.TotalBytes))
+		}
+		if p.DoneFiles > 0 {
+			return fmt.Sprintf("%d · %s", p.DoneFiles, formatByteCount(p.DoneBytes))
 		}
 		return ""
 	case "clean":
