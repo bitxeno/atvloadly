@@ -1,3 +1,4 @@
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/preview/logo_dark.svg">
@@ -5,14 +6,14 @@
   </picture>
 </p>
 
-
 <div align="center">
 
-[![platform](https://img.shields.io/badge/platform-linux%20%7C%20openwrt%20%7C%20macos%20%7C%20windows-989898)](https://github.com/bitxeno/atvloadly/releases)
+[![platform](https://img.shields.io/badge/platform-linux%20%7C%20openwrt%20%7C%20macos%20%7C%20windows%20%7C%20home%20assistant-989898)](https://github.com/bitxeno/atvloadly/releases)
 [![release](https://img.shields.io/docker/v/bitxeno/atvloadly?label=docker%20latest&sort=semver)](https://hub.docker.com/r/bitxeno/atvloadly)
 [![Docker Image Size](https://img.shields.io/docker/image-size/bitxeno/atvloadly)](https://hub.docker.com/r/bitxeno/atvloadly)
 [![Docker Pulls](https://img.shields.io/docker/pulls/bitxeno/atvloadly)](https://hub.docker.com/r/bitxeno/atvloadly)
 [![license](https://img.shields.io/github/license/bitxeno/atvloadly)](https://github.com/bitxeno/atvloadly/blob/master/LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-community%20maintained-18BCF2?logo=homeassistant&logoColor=white)](https://github.com/MrAlexJRoberts/ha-atvloadly)
 
 </div>
 
@@ -23,6 +24,8 @@ English | [Deutsch](docs/readme/README_de.md) | [Français](docs/readme/README_f
 </div>
 
 atvloadly is a web service that supports sideloading app on Apple TV. It uses [Impactor](https://github.com/claration/Impactor) as the underlying technology for sideloading and automatically refreshes the app to ensure its long-term availability. It runs as a Docker service on Linux/OpenWrt or as a native desktop app on macOS and Windows.
+
+A community-maintained [Home Assistant OS app](https://github.com/MrAlexJRoberts/ha-atvloadly) is also available.
 
 ## Features
 
@@ -45,6 +48,24 @@ atvloadly is a web service that supports sideloading app on Apple TV. It uses [I
 </p>
 
 ## Installation
+
+**Home Assistant OS (Community-maintained)**
+
+atvloadly is also available as a community-maintained Home Assistant app, allowing users to install, manage and update atvloadly directly through Home Assistant OS.
+
+The app uses the upstream atvloadly images and provides:
+
+* Home Assistant Ingress integration
+* Installation and updates through the Home Assistant app store
+* Persistent storage and Home Assistant backup support
+* Dedicated mDNS/Avahi discovery handling
+* Prebuilt amd64 and aarch64 container images
+* Automated upstream release monitoring and container builds
+
+- [GitHub repository (ha-atvloadly)](https://github.com/MrAlexJRoberts/ha-atvloadly)
+- [Installation and setup guide](https://mralexjroberts.github.io/ha-atvloadly/)
+
+The Home Assistant app is independently maintained by [MrAlexJRoberts](https://github.com/MrAlexJRoberts). Home Assistant-specific support and packaging issues should be directed to the [community repository](https://github.com/MrAlexJRoberts/ha-atvloadly/issues).
 
 ### Docker (Linux/OpenWrt)
 
@@ -95,8 +116,6 @@ brew install --cask bitxeno/tap/atvloadly
 **Windows 10/11 (x64 / arm64):**
 
 Download and run the installer (`.exe`) from [Releases](https://github.com/bitxeno/atvloadly/releases).
-
-
 
 ## Getting Started
 
@@ -162,7 +181,6 @@ The private keys are stored encrypted with a deployment key file (`signing.key_f
 
 - `/mcp`: MCP service api, streamable http transport, can connect to AI Agent to install or refresh apps. Set `mcp.enabled: false` (or `MCP_ENABLED=false`) to turn it off, or `mcp.token` (`MCP_TOKEN`) to require `Authorization: Bearer <token>`.
 
-
 ## How to build
 
 [>> wiki](https://github.com/bitxeno/atvloadly/wiki/How-to-build)
@@ -176,6 +194,8 @@ The private keys are stored encrypted with a deployment key file (`signing.key_f
 [usbmuxd2](https://github.com/tihmstar/usbmuxd2): usbmuxd implementation for linux
 
 [frida-core:](https://github.com/frida/frida-core): remote pairing connection reference
+
+[ha-atvloadly](https://github.com/MrAlexJRoberts/ha-atvloadly): Home Assistant OS integration and packaging, maintained by [MrAlexJRoberts](https://github.com/MrAlexJRoberts)
 
 ## Disclaimer
 
