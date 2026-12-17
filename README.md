@@ -49,6 +49,24 @@ A community-maintained [Home Assistant OS app](https://github.com/MrAlexJRoberts
 
 ## Installation
 
+**Home Assistant OS (Community-maintained)**
+
+atvloadly is also available as a community-maintained Home Assistant app, allowing users to install, manage and update atvloadly directly through Home Assistant OS.
+
+The app uses the upstream atvloadly images and provides:
+
+* Home Assistant Ingress integration
+* Installation and updates through the Home Assistant app store
+* Persistent storage and Home Assistant backup support
+* Dedicated mDNS/Avahi discovery handling
+* Prebuilt amd64 and aarch64 container images
+* Automated upstream release monitoring and container builds
+
+- [GitHub repository (ha-atvloadly)](https://github.com/MrAlexJRoberts/ha-atvloadly)
+- [Installation and setup guide](https://mralexjroberts.github.io/ha-atvloadly/)
+
+The Home Assistant app is independently maintained by [MrAlexJRoberts](https://github.com/MrAlexJRoberts). Home Assistant-specific support and packaging issues should be directed to the [community repository](https://github.com/MrAlexJRoberts/ha-atvloadly/issues).
+
 ### Docker (Linux/OpenWrt)
 
 1. The Linux/OpenWrt host needs to install `avahi-daemon`.
@@ -98,24 +116,6 @@ brew install --cask bitxeno/tap/atvloadly
 **Windows 10/11 (x64 / arm64):**
 
 Download and run the installer (`.exe`) from [Releases](https://github.com/bitxeno/atvloadly/releases).
-
-### Home Assistant OS (Community-maintained)
-
-atvloadly is also available as a community-maintained Home Assistant app, allowing users to install, manage and update atvloadly directly through Home Assistant OS.
-
-The app uses the upstream atvloadly images and provides:
-
-* Home Assistant Ingress integration
-* Installation and updates through the Home Assistant app store
-* Persistent storage and Home Assistant backup support
-* Dedicated mDNS/Avahi discovery handling
-* Prebuilt amd64 and aarch64 container images
-* Automated upstream release monitoring and container builds
-
-- [GitHub repository (ha-atvloadly)](https://github.com/MrAlexJRoberts/ha-atvloadly)
-- [Installation and setup guide](https://mralexjroberts.github.io/ha-atvloadly/)
-
-The Home Assistant app is independently maintained by [MrAlexJRoberts](https://github.com/MrAlexJRoberts). Home Assistant-specific support and packaging issues should be directed to the [community repository](https://github.com/MrAlexJRoberts/ha-atvloadly/issues).
 
 ## Getting Started
 
