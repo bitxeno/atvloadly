@@ -53,13 +53,23 @@ func newServer() *fiber.App {
 	})
 }
 
+// skipHealthcheck keeps /healthcheck out of the access logs. Uptime monitors
+// and container health checks poll it every few seconds, which buries the
+// requests people actually make.
+func skipHealthcheck(c *fiber.Ctx) bool {
+	return c.Path() == "/healthcheck"
+}
+
 func setup(server *fiber.App) {
 
 	// set fiber web server access log
-	server.Use(logger.New())
+	server.Use(logger.New(logger.Config{
+		Next: skipHealthcheck,
+	}))
 	accessWriter := log.CreateRollingLogFile(app.Config.Log.AccessLog)
 	if accessWriter != nil {
 		server.Use(logger.New(logger.Config{
+			Next:   skipHealthcheck,
 			Output: accessWriter,
 		}))
 		log.Infof("Web access log file path: %s", app.Config.Log.AccessLog)
