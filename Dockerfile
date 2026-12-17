@@ -8,9 +8,10 @@ ARG TARGETOS
 ARG TARGETARCH
 RUN echo "I'm building for $TARGETPLATFORM"
 
-# Install dependencies
-RUN apt-get update && apt-get -y install \
-    wget unzip libavahi-compat-libdnssd-dev curl
+# Install dependencies. tzdata supports timezone updates.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y install \
+    wget unzip libavahi-compat-libdnssd-dev curl tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN case ${TARGETARCH} in \
          "amd64")  PKG_ARCH=x86_64  ;; \
@@ -58,9 +59,6 @@ RUN mkdir -p /keep \
     && mv DeveloperDiskImages-main /keep/DeveloperDiskImages \
     && rm -rf /keep/DeveloperDiskImages/iOS_DDI \
     && rm -rf /keep/DeveloperDiskImages/.gitignore
-
-# Install tzdata to support timezone updates.
-RUN DEBIAN_FRONTEND=noninteractive apt-get -y install tzdata
 
 # Clear apt cache and temporary data to reduce image size.
 RUN apt-get clean
