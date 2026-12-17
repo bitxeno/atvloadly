@@ -265,12 +265,6 @@ func (dm *DeviceManager) runDiscovery(ctx context.Context, server *avahi.Server)
 	}
 	log.Debugf("GetAPIVersion(): %v", i)
 
-	hn, err := server.ResolveHostName(avahi.InterfaceUnspec, avahi.ProtoUnspec, fqdn, avahi.ProtoUnspec, 0)
-	if err != nil {
-		log.Err(err).Msgf("ResolveHostName() failed: ")
-	}
-	log.Debugf("ResolveHostName: %v", hn)
-
 	sbAppleMobdev := browsers.newServiceBrowser(avahi.InterfaceUnspec, avahi.ProtoUnspec, mdnsServiceAppleMobdev2, mdnsServiceDomain)
 	if sbAppleMobdev == nil {
 		return fmt.Errorf("apple-mobdev2 browser unavailable")
