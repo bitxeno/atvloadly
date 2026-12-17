@@ -16,7 +16,8 @@ RUN case ${TARGETARCH} in \
          "amd64")  PKG_ARCH=x86_64  ;; \
          "arm64")  PKG_ARCH=aarch64  ;; \
     esac \
-    && cd /tmp \
+    && mkdir /tmp/usbmuxd2 \
+    && cd /tmp/usbmuxd2 \
     && wget https://github.com/bitxeno/usbmuxd2/releases/download/v0.0.4/usbmuxd2-ubuntu-${PKG_ARCH}.tar.gz \
     && tar zxf usbmuxd2-ubuntu-${PKG_ARCH}.tar.gz \
     && dpkg -i ./libusb_1.0.26-1_${PKG_ARCH}.deb \
@@ -26,7 +27,9 @@ RUN case ${TARGETARCH} in \
     && dpkg -i ./libimobiledevice-glue_1.3.0-1_${PKG_ARCH}.deb \
     && dpkg -i ./libusbmuxd_2.3.0-1_${PKG_ARCH}.deb \
     && dpkg -i ./libimobiledevice_1.3.1-1_${PKG_ARCH}.deb \
-    && dpkg -i ./usbmuxd2_1.0.0-1_${PKG_ARCH}.deb
+    && dpkg -i ./usbmuxd2_1.0.0-1_${PKG_ARCH}.deb \
+    && cd / \
+    && rm -rf /tmp/usbmuxd2
 
 # Install PlumeImpactor
 RUN case ${TARGETARCH} in \
