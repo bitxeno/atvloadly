@@ -45,8 +45,8 @@ func RunListener(ln net.Listener) error {
 // body of known length into a temporary file before the handler runs, so the
 // handler streams that file to its destination instead of holding the IPA in
 // memory. Staging the body in TMPDIR costs one extra write per upload; the
-// Docker image points TMPDIR at the data volume so the file is renamed rather
-// than copied onto it.
+// service points TMPDIR, TMP and TEMP at <work_dir>/tmp so the file is renamed
+// rather than copied onto the data volume.
 func newServer() *fiber.App {
 	return fiber.New(fiber.Config{
 		BodyLimit: math.MaxInt,

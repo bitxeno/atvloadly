@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	conf "github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
@@ -79,11 +78,11 @@ func CheckExternalInstall(req ExternalCheckRequest) (*appcheck.Plan, error) {
 
 // ResolveClientIPAPath resolves a client provided IPA path, following
 // symbolic links, and accepts it only when it designates a regular file
-// inside the upload directory (<DataDir>/tmp) or the installed apps directory
-// (<DataDir>/ipa). Other paths are a *signing.Error with CodeIPAPathRejected.
+// directly inside the upload directory (<DataDir>/tmp) or inside the installed
+// apps directory (<DataDir>/ipa). Other paths are a *signing.Error with
+// CodeIPAPathRejected.
 func ResolveClientIPAPath(path string) (string, error) {
-	dataDir := conf.Config.Server.DataDir
-	resolved, err := resolvePathWithin(path, filepath.Join(dataDir, "tmp"), filepath.Join(dataDir, "ipa"))
+	resolved, err := resolveUploadOrInstalledFile(path)
 	if err != nil {
 		return "", signing.Wrap(signing.ClassSigning, signing.CodeIPAPathRejected, err, "the IPA path is not an uploaded or installed IPA")
 	}
@@ -132,14 +131,13 @@ func resolvePathWithin(path string, roots ...string) (string, error) {
 
 // CleanExternalUpload removes the uploaded IPA, display icon and custom icon
 // consumed by an external certificate installation when they still are regular
-// files inside the upload directory (<DataDir>/tmp). Anything else is left
-// alone, notably the IPA and icons of an installed app, which SaveApp moved
-// into its record directory. Unlike InstallManager.CleanTempFiles, it never
-// removes files of other installations.
+// files directly inside the upload directory (<DataDir>/tmp). Anything else is
+// left alone, notably the IPA and icons of an installed app, which SaveApp
+// moved into its record directory. Unlike InstallManager.CleanTempFiles, it
+// never removes files of other installations or signing workspaces.
 func CleanExternalUpload(paths ...string) {
-	uploadDir := filepath.Join(conf.Config.Server.DataDir, "tmp")
 	for _, path := range paths {
-		resolved, err := resolvePathWithin(path, uploadDir)
+		resolved, err := resolveUploadFile(path)
 		if err != nil {
 			continue
 		}

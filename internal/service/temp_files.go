@@ -25,7 +25,10 @@ const staleTempFileAge = 24 * time.Hour
 // do. Files that cannot be removed are reported in the error, after the others
 // were removed.
 func RemoveStaleTempFiles() (int, error) {
-	dir := filepath.Join(conf.Config.Server.DataDir, "tmp")
+	dir := conf.TempDir()
+	if dir == "" {
+		return 0, errors.New("the temporary directory root is not configured")
+	}
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return 0, nil

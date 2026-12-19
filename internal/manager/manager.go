@@ -198,7 +198,11 @@ func ExportCertificate(email, password string) ([]byte, error) {
 	// The file holds the private key: write it in a private folder of its own,
 	// removed whatever happens. A name from the clock was shared by two
 	// exports in the same second and left behind when reading failed.
-	tempDir, err := os.MkdirTemp("", "atvloadly-cert-export-*")
+	tempRoot, err := app.EnsureInternalTempDir()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create a temporary folder: %w", err)
+	}
+	tempDir, err := os.MkdirTemp(tempRoot, "atvloadly-cert-export-*")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create a temporary folder: %w", err)
 	}

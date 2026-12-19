@@ -69,9 +69,9 @@ func SaveCustomIconUpload(data []byte) (string, error) {
 			"the normalized custom icon exceeds the maximum size of %d bytes", MaxCustomIconUploadSize)
 	}
 
-	dir := filepath.Join(conf.Config.Server.DataDir, "tmp")
-	if err := os.MkdirAll(dir, os.ModePerm); err != nil {
-		return "", fmt.Errorf("failed to create directory %s: %w", dir, err)
+	dir, err := conf.EnsureTempDir()
+	if err != nil {
+		return "", fmt.Errorf("failed to create directory %s: %w", conf.TempDir(), err)
 	}
 	dst := filepath.Join(dir, fmt.Sprintf("custom_icon_%d.png", time.Now().UnixMicro()))
 	if err := os.WriteFile(dst, buf.Bytes(), 0o644); err != nil {
@@ -128,15 +128,14 @@ func decodeCustomIcon(data []byte) (image.Image, error) {
 
 // ResolveCustomIconPath validates a client-supplied custom icon path and
 // returns its canonical form. Empty means no custom icon. Only a readable
-// image inside the upload directory (<DataDir>/tmp) or the installed apps
-// directory (<DataDir>/ipa) is accepted, so an install request cannot point
-// the engine at an arbitrary file on the server.
+// image directly inside the upload directory (<DataDir>/tmp) or inside the
+// installed apps directory (<DataDir>/ipa) is accepted, so an install request
+// cannot point the engine at an arbitrary file on the server.
 func ResolveCustomIconPath(path string) (string, error) {
 	if strings.TrimSpace(path) == "" {
 		return "", nil
 	}
-	dataDir := conf.Config.Server.DataDir
-	resolved, err := resolvePathWithin(path, filepath.Join(dataDir, "tmp"), filepath.Join(dataDir, "ipa"))
+	resolved, err := resolveUploadOrInstalledFile(path)
 	if err != nil {
 		return "", signing.Wrap(signing.ClassSigning, signing.CodeCustomIconInvalid, err,
 			"the custom icon is not an uploaded or stored icon")
@@ -184,8 +183,7 @@ func storeCustomIcon(icon, saveDir, current string) string {
 	if icon == "" {
 		return ""
 	}
-	dataDir := conf.Config.Server.DataDir
-	resolved, err := resolvePathWithin(icon, filepath.Join(dataDir, "tmp"), filepath.Join(dataDir, "ipa"))
+	resolved, err := resolveUploadOrInstalledFile(icon)
 	if err != nil {
 		log.Warnf("Ignoring the custom app icon %s: %s", icon, err)
 		return current

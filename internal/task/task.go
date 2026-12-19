@@ -735,7 +735,11 @@ func (t *Task) runRestore(item TaskItem, onStep func(step string, percent int, d
 	if _, err := os.Stat(archivePath); err != nil {
 		return fmt.Errorf("backup file %s is missing: %w", backup.FileName, err)
 	}
-	stagingDir, err := os.MkdirTemp("", "atvloadly-restore-*")
+	tempRoot, err := app.EnsureInternalTempDir()
+	if err != nil {
+		return err
+	}
+	stagingDir, err := os.MkdirTemp(tempRoot, "atvloadly-restore-*")
 	if err != nil {
 		return err
 	}

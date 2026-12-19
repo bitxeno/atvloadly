@@ -556,9 +556,9 @@ func route(fi *fiber.App) {
 		files := form.File["files"]
 
 		result := []model.IpaFile{}
-		saveDir := filepath.Join(app.Config.Server.DataDir, "tmp")
-		if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
-			return c.Status(http.StatusOK).JSON(apiError("failed to create directory :" + saveDir))
+		saveDir, err := app.EnsureTempDir()
+		if err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("failed to create directory :" + app.TempDir() + ": " + err.Error()))
 		}
 		for _, file := range files {
 			timestamp := time.Now().UnixMicro()
@@ -675,9 +675,9 @@ func route(fi *fiber.App) {
 
 		file, err := c.FormFile("file")
 		if err == nil {
-			saveDir := filepath.Join(app.Config.Server.DataDir, "tmp")
-			if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
-				return c.Status(http.StatusOK).JSON(apiError("failed to create directory: " + saveDir))
+			saveDir, err := app.EnsureTempDir()
+			if err != nil {
+				return c.Status(http.StatusOK).JSON(apiError("failed to create directory: " + app.TempDir() + ": " + err.Error()))
 			}
 			timestamp := time.Now().UnixMicro()
 			name := service.GetValidName(utils.FileNameWithoutExt(file.Filename))
