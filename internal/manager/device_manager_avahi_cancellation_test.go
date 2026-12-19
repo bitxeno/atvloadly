@@ -341,9 +341,6 @@ func TestAvahiDBusDiscoveryRestart(t *testing.T) {
 			"GetHostNameFqdn":        func() (string, *dbus.Error) { return "test.local", nil },
 			"GetAlternativeHostName": func(string) (string, *dbus.Error) { return "test2", nil },
 			"GetAPIVersion":          func() (uint32, *dbus.Error) { return 512, nil },
-			"ResolveHostName": func(int32, int32, string, int32, uint32) *dbus.Error {
-				return dbus.NewError("org.freedesktop.Avahi.Failure", nil)
-			},
 			"ServiceBrowserNew": func(_ int32, _ int32, serviceType, _ string, _ uint32) (dbus.ObjectPath, *dbus.Error) {
 				paths := map[string]dbus.ObjectPath{
 					mdnsServiceAppleMobdev2:        "/test/apple",
