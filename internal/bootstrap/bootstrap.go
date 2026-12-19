@@ -5,8 +5,6 @@
 package bootstrap
 
 import (
-	"fmt"
-	"net"
 	"os"
 	"path/filepath"
 
@@ -106,13 +104,13 @@ func Run(opts Options) (addr string, stop func(), err error) {
 	if opts.ListenAddr != "" {
 		listenAddr = opts.ListenAddr
 	}
-	addr = fmt.Sprintf("%s:%d", listenAddr, port)
+	network, address := listenTarget(listenAddr, port)
 	if opts.Port < 0 {
 		// A random free port on loopback: the desktop app is not a network
 		// service and must not collide with anything already listening.
-		addr = "127.0.0.1:0"
+		network, address = "tcp", "127.0.0.1:0"
 	}
-	listener, err := net.Listen("tcp", addr)
+	listener, err := listen(network, address)
 	if err != nil {
 		return "", nil, err
 	}
