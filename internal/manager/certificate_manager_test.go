@@ -140,6 +140,9 @@ func TestImportCertificateConvertsSideStoreExport(t *testing.T) {
 		t.Fatalf("stdin = %q, want exactly the throwaway password and a newline", stdinData)
 	}
 	path := argValue(t, args, "-i")
+	if tmp := filepath.Join(app.Config.Server.DataDir, "tmp") + string(os.PathSeparator); !strings.HasPrefix(path, tmp) {
+		t.Fatalf("temporary certificate %q is outside %s", path, tmp)
+	}
 
 	// The engine must receive a shrouded, MAC-protected file it can open with
 	// that password; the raw SideStore export is not that file.

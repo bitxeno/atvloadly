@@ -54,6 +54,8 @@ func TestResolveClientIPAPath(t *testing.T) {
 	installed := writeTestFile(t, filepath.Join(dataDir, "ipa", "3", "app.ipa"))
 	secret := writeTestFile(t, filepath.Join(outside, "secret.ipa"))
 	dataFile := writeTestFile(t, filepath.Join(dataDir, "atvloadly.db"))
+	nestedUpload := writeTestFile(t, filepath.Join(dataDir, "tmp", "sub", "nested.ipa"))
+	signingSecret := writeTestFile(t, filepath.Join(dataDir, "tmp", "plumesign", "signing-work", "ws-1", "tmp", "private-key.p12"))
 
 	symlinkInside := filepath.Join(dataDir, "tmp", "link_inside.ipa")
 	if err := os.Symlink(installed, symlinkInside); err != nil {
@@ -86,6 +88,8 @@ func TestResolveClientIPAPath(t *testing.T) {
 		{name: "traversal out of the data directory", path: dataDir + "/ipa/../../" + filepath.Base(outside) + "/secret.ipa"},
 		{name: "symlinked file escaping tmp", path: symlinkEscape},
 		{name: "symlinked directory escaping ipa", path: filepath.Join(dirEscape, "secret.ipa")},
+		{name: "nested file below tmp", path: nestedUpload},
+		{name: "file inside the signing workspace", path: signingSecret},
 		{name: "allowed directory itself", path: filepath.Join(dataDir, "tmp")},
 		{name: "missing file", path: filepath.Join(dataDir, "tmp", "missing.ipa")},
 	}
@@ -371,6 +375,7 @@ func TestCleanExternalUploadRemovesOnlyItsUploadFiles(t *testing.T) {
 	ipaPath := writeTestFile(t, filepath.Join(dataDir, "tmp", "app_1.ipa"))
 	iconPath := writeTestFile(t, filepath.Join(dataDir, "tmp", "app_1.png"))
 	sibling := writeTestFile(t, filepath.Join(dataDir, "tmp", "app_1_other.ipa"))
+	signingFile := writeTestFile(t, filepath.Join(dataDir, "tmp", "plumesign", "signing-work", "ws-1", "tmp", "private-key.p12"))
 	storedIPA := writeTestFile(t, filepath.Join(dataDir, "ipa", "1", "app.ipa"))
 	storedIcon := writeTestFile(t, filepath.Join(dataDir, "ipa", "1", "app.png"))
 	outside := writeTestFile(t, filepath.Join(t.TempDir(), "app_1.ipa"))
@@ -378,13 +383,14 @@ func TestCleanExternalUploadRemovesOnlyItsUploadFiles(t *testing.T) {
 	CleanExternalUpload(ipaPath, iconPath)
 	CleanExternalUpload(storedIPA, storedIcon)
 	CleanExternalUpload(outside, "")
+	CleanExternalUpload(signingFile)
 
 	for _, removed := range []string{ipaPath, iconPath} {
 		if _, err := os.Stat(removed); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s not removed: %v", removed, err)
 		}
 	}
-	for _, kept := range []string{sibling, storedIPA, storedIcon, outside} {
+	for _, kept := range []string{sibling, signingFile, storedIPA, storedIcon, outside} {
 		if _, err := os.Stat(kept); err != nil {
 			t.Errorf("%s removed: %v", kept, err)
 		}
@@ -398,6 +404,7 @@ func TestCleanExternalUploadRemovesOnlyItsUploadFiles(t *testing.T) {
 func TestValidateInstallRequest(t *testing.T) {
 	dataDir := setTestDataDir(t)
 	uploaded := writeTestFile(t, filepath.Join(dataDir, "tmp", "app_1.ipa"))
+	signingIPA := writeTestFile(t, filepath.Join(dataDir, "tmp", "plumesign", "appleid-run", "staging.ipa"))
 	outside := writeTestFile(t, filepath.Join(t.TempDir(), "app.ipa"))
 	// ResolveClientIPAPath returns the symlink-free path, which differs from
 	// the temp directory path on macOS (/var vs /private/var).
@@ -416,6 +423,8 @@ func TestValidateInstallRequest(t *testing.T) {
 		wantSerial string
 	}{
 		{name: "apple id upload path accepted", request: model.InstalledApp{UDID: "DEVICE", Account: "user@example.com", IpaPath: uploaded}, wantPath: resolvedUploaded},
+		{name: "apple id signing temp file rejected", request: model.InstalledApp{UDID: "DEVICE", Account: "user@example.com", IpaPath: signingIPA}, wantErr: true},
+		{name: "external signing temp file rejected", request: model.InstalledApp{UDID: "DEVICE", IpaPath: signingIPA, SigningMode: model.SigningModeExternalCertificate, SigningIdentityID: 1}, wantErr: true},
 		{name: "apple id custom identifier trimmed", request: model.InstalledApp{UDID: "DEVICE", Account: "user@example.com", IpaPath: uploaded, CustomIdentifier: " app.custom "}, wantPath: resolvedUploaded, wantID: "app.custom"},
 		{name: "apple id invalid custom identifier", request: model.InstalledApp{UDID: "DEVICE", Account: "user@example.com", IpaPath: uploaded, CustomIdentifier: "app/custom"}, wantErr: true},
 		{name: "external path outside the data directories", request: model.InstalledApp{UDID: "DEVICE", IpaPath: outside, SigningMode: model.SigningModeExternalCertificate, SigningIdentityID: 1}, wantErr: true},

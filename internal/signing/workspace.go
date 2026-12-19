@@ -19,7 +19,8 @@ const (
 )
 
 // Workspace is a private per-task directory holding the materialized signing
-// files and the isolated HOME and TMPDIR of the signing engine.
+// files and the isolated HOME and temp directory (TMPDIR, TMP, TEMP) of the
+// signing engine.
 //
 // While a workspace is open its lock file is held with flock(2), so a
 // RecoverWorkspaces run by any process never removes it.

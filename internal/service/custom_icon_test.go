@@ -139,6 +139,14 @@ func TestResolveCustomIconPath(t *testing.T) {
 	if err := os.WriteFile(outside, testPNG(t), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	signingDir := filepath.Join(uploadDir, "plumesign", "signing-work", "ws-1", "tmp")
+	if err := os.MkdirAll(signingDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	signingIcon := filepath.Join(signingDir, "icon.png")
+	if err := os.WriteFile(signingIcon, testPNG(t), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	for _, tt := range []struct {
 		name    string
@@ -150,6 +158,7 @@ func TestResolveCustomIconPath(t *testing.T) {
 		{name: "uploaded image", path: valid, wantOK: true},
 		{name: "unreadable image", path: invalid, wantErr: true},
 		{name: "outside the data directory", path: outside, wantErr: true},
+		{name: "signing workspace image", path: signingIcon, wantErr: true},
 		{name: "missing file", path: filepath.Join(uploadDir, "missing.png"), wantErr: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

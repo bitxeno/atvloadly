@@ -199,12 +199,17 @@ described above.
 
 ### Signing and verification
 
+All temporary work lives below `<work_dir>/tmp` on every platform. On startup
+atvloadly creates that root and points the process and its child processes at
+it through `TMPDIR`, `TMP` and `TEMP`.
+
 The signing engine (PlumeImpactor `plumesign`) runs with the certificate, the
 unencrypted private key and the profile written into a private per-task
-directory (`<work_dir>/signing-work`, directory mode 0700, files 0600, isolated
-`HOME` and `TMPDIR`). That directory is removed after success, failure or
-cancellation; directories left by a crash are removed at the next start. The
-engine runs without `--apple-id`, `-u` or `--refresh`.
+directory (`<work_dir>/tmp/plumesign/signing-work/ws-*`, directory mode 0700,
+files 0600, isolated `HOME` and temp directory
+`<work_dir>/tmp/plumesign/signing-work/ws-*/tmp`). That directory is removed
+after success, failure or cancellation; directories left by a crash are removed
+at the next start. The engine runs without `--apple-id`, `-u` or `--refresh`.
 
 After the engine run, atvloadly audits the signed IPA written by the engine:
 the set of bundles, and for every kept app and extension the planned bundle

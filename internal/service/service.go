@@ -206,8 +206,8 @@ func UpdateCoreADI() error {
 		return fmt.Errorf("download failed, status: %d", resp.StatusCode)
 	}
 
-	tmpDir := filepath.Join(app.Config.Server.DataDir, "tmp")
-	if err := os.MkdirAll(tmpDir, os.ModePerm); err != nil {
+	tmpDir, err := app.EnsureInternalTempDir()
+	if err != nil {
 		return fmt.Errorf("create tmp dir failed: %w", err)
 	}
 	tmpOut, err := os.CreateTemp(tmpDir, "applemusic-*.apk")

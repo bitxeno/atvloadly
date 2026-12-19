@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 
-	conf "github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/ipa"
 	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/bitxeno/atvloadly/internal/manager"
@@ -103,13 +101,13 @@ func ValidateRevokeCertificateSerial(serial string) error {
 	return nil
 }
 
-// resolveInteractiveUploadIPAPath accepts only a regular file that resolves
-// inside the upload directory. Interactive install requests must not borrow an
+// resolveInteractiveUploadIPAPath accepts only a regular file directly inside
+// the upload directory. Interactive install requests must not borrow an
 // installed app's persistent IPA: SaveApp moves the successful request's IPA
 // into its own record, which would otherwise remove or overwrite another
-// record's stored package.
+// record's stored package. Nested temporary paths are not uploads.
 func resolveInteractiveUploadIPAPath(p string) (string, error) {
-	resolved, err := resolvePathWithin(p, filepath.Join(conf.Config.Server.DataDir, "tmp"))
+	resolved, err := resolveUploadFile(p)
 	if err != nil {
 		return "", signing.Wrap(signing.ClassSigning, signing.CodeIPAPathRejected, err, "the IPA path is not an uploaded IPA")
 	}

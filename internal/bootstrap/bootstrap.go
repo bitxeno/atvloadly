@@ -7,6 +7,7 @@ package bootstrap
 import (
 	"fmt"
 	"net"
+	"os"
 	"path/filepath"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -51,6 +52,9 @@ func Run(opts Options) (addr string, stop func(), err error) {
 	}
 	if opts.DataDir != "" {
 		conf.Server.DataDir = opts.DataDir
+	}
+	if _, err := app.ConfigureProcessTempDir(); err != nil {
+		return "", nil, err
 	}
 	// The command-line flag has the highest precedence over the config file
 	// and ZEROCONF_ENABLED, both of which InitConfig already applied.
@@ -135,14 +139,34 @@ func Run(opts Options) (addr string, stop func(), err error) {
 // the signing workspaces left behind by a previous crash. Failures are logged
 // and do not prevent the server from starting.
 func initSigning(conf *app.Configuration) {
-	signing.Configure(conf.Signing.KeyFile, filepath.Join(conf.Server.DataDir, "signing-work"))
+	signing.Configure(conf.Signing.KeyFile, app.SigningWorkspaceRoot())
 	removed, err := signing.RecoverWorkspaces()
 	if err != nil {
 		log.Err(err).Msg("Failed to recover signing workspaces")
+	} else if removed > 0 {
+		log.Infof("Removed %d stale signing workspace(s)", removed)
+	}
+	removeLegacySigningWorkspaces(conf)
+	if removed, err := manager.RecoverAppleIDTempDirs(); err != nil {
+		log.Err(err).Msg("Failed to recover Apple ID signing temp directories")
+	} else if removed > 0 {
+		log.Infof("Removed %d stale Apple ID signing temp directory(s)", removed)
+	}
+}
+
+// removeLegacySigningWorkspaces removes the old <work_dir>/signing-work root.
+// Startup happens before this process creates any workspace, so anything left
+// there belongs to an earlier run or an earlier atvloadly version.
+func removeLegacySigningWorkspaces(conf *app.Configuration) {
+	root := filepath.Join(conf.Server.DataDir, "signing-work")
+	if _, err := os.Lstat(root); err != nil {
+		if !os.IsNotExist(err) {
+			log.Warnf("Could not inspect legacy signing workspace root %s: %v", root, err)
+		}
 		return
 	}
-	if removed > 0 {
-		log.Infof("Removed %d stale signing workspace(s)", removed)
+	if err := os.RemoveAll(root); err != nil {
+		log.Warnf("Could not remove legacy signing workspace root %s: %v", root, err)
 	}
 }
 

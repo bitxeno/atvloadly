@@ -207,15 +207,14 @@ func SaveApp(app model.InstalledApp) (*model.InstalledApp, error) {
 
 // storeAppIcon moves the icon of an installation into saveDir and returns the
 // icon path to record, or current when the icon was not moved. The icon path
-// comes from the client: only a regular file inside the upload directory
-// (<DataDir>/tmp, where the IPA parsers extract icons) or the installed apps
-// directory (<DataDir>/ipa) is moved, symbolic links followed.
+// comes from the client: only a regular file directly inside the upload
+// directory (<DataDir>/tmp, where the IPA parsers extract icons) or inside the
+// installed apps directory (<DataDir>/ipa) is moved, symbolic links followed.
 func storeAppIcon(icon, saveDir, current string) string {
 	if icon == "" {
 		return current
 	}
-	dataDir := conf.Config.Server.DataDir
-	resolved, err := resolvePathWithin(icon, filepath.Join(dataDir, "tmp"), filepath.Join(dataDir, "ipa"))
+	resolved, err := resolveUploadOrInstalledFile(icon)
 	if err != nil {
 		log.Warnf("Ignoring the app icon %s: %s", icon, err)
 		return current

@@ -39,12 +39,11 @@ func setupExportTest(t *testing.T) string {
 	t.Helper()
 	previous, previousSettings := app.Config, app.Settings
 	app.Config = &app.Configuration{}
-	app.Config.Server.DataDir = t.TempDir()
+	dataDir := t.TempDir()
+	app.Config.Server.DataDir = dataDir
 	app.Settings = &app.SettingsConfiguration{}
 	t.Cleanup(func() { app.Config, app.Settings = previous, previousSettings })
-	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
-	return tmp
+	return filepath.Join(dataDir, "tmp", "internal")
 }
 
 func TestExportCertificateUsesPrivateTempFolderAndCleansUp(t *testing.T) {
@@ -64,6 +63,11 @@ func TestExportCertificateUsesPrivateTempFolderAndCleansUp(t *testing.T) {
 	paths := strings.Fields(string(data))
 	if len(paths) != 2 || paths[0] == paths[1] {
 		t.Fatalf("export paths = %q, want a separate file per export", paths)
+	}
+	for _, path := range paths {
+		if !strings.HasPrefix(path, tmp+string(os.PathSeparator)) {
+			t.Fatalf("export path %q is outside %s", path, tmp)
+		}
 	}
 	if left, _ := os.ReadDir(tmp); len(left) != 0 {
 		t.Fatalf("temp folder holds %d entries after export, want none", len(left))

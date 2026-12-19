@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -42,6 +41,8 @@ var errDeviceInstallTimeout = fmt.Errorf("%w: IPA upload reached 100%%, timed ou
 const maxCapturedOutput = 4 << 20
 
 const outputTruncatedMarker = "[... earlier output truncated ...]\n"
+
+const appleIDTempPrefix = "appleid-"
 
 type InstallManager struct {
 	quietMode bool
@@ -146,7 +147,7 @@ func (t *InstallManager) startAppleID(ctx context.Context, opts InstallOptions) 
 
 	ctx = t.withRunTimeout(ctx)
 
-	runEnv, runTempDir, err := appleIDRunEnv(GetRunEnvs())
+	runEnv, runTempDir, err := appleIDRunEnv(GetRunEnvs(), app.PlumesignTempDir())
 	if err != nil {
 		return fmt.Errorf("create isolated install temp dir: %w", err)
 	}
@@ -156,12 +157,7 @@ func (t *InstallManager) startAppleID(ctx context.Context, opts InstallOptions) 
 		}
 	}()
 
-	provisionPath := t.GetMobileProvisionPath()
-	defer func() {
-		if _, err := os.Stat(provisionPath); err == nil {
-			_ = os.Remove(provisionPath)
-		}
-	}()
+	provisionPath := filepath.Join(runTempDir, fmt.Sprintf("embedded.mobileprovision.%d", time.Now().UnixNano()))
 
 	if err := checkInstallAfcServiceStatus(ctx, opts); err != nil {
 		return fmt.Errorf("afc service not available: %w", err)
@@ -197,16 +193,62 @@ func (t *InstallManager) startAppleID(ctx context.Context, opts InstallOptions) 
 	return nil
 }
 
-// appleIDRunEnv gives one Apple ID signing engine run its own temporary root.
-// PlumeImpactor creates plume_stage_* below TMPDIR, so isolating TMPDIR keeps
-// concurrent installs from sharing staging directories while preserving the
-// shared HOME that contains Apple ID sessions.
-func appleIDRunEnv(base []string) ([]string, string, error) {
-	tempDir, err := os.MkdirTemp("", "atvloadly-plumesign-*")
+// signingTempEnv points the signing engine's temporary directory at dir.
+// PlumeImpactor creates plume_stage_* with Rust's std::env::temp_dir(), which
+// reads TMPDIR on Unix but TMP then TEMP on Windows, so all three must be set.
+func signingTempEnv(dir string) []string {
+	return []string{"TMPDIR=" + dir, "TMP=" + dir, "TEMP=" + dir}
+}
+
+// appleIDRunEnv gives one Apple ID signing engine run its own temporary root
+// below <work_dir>/tmp/plumesign. PlumeImpactor creates plume_stage_* below
+// the engine temp directory, so isolating TMP, TEMP and TMPDIR keeps concurrent
+// installs from sharing staging directories while preserving the shared HOME
+// that contains Apple ID sessions.
+func appleIDRunEnv(base []string, tempRoot string) ([]string, string, error) {
+	if tempRoot == "" {
+		return nil, "", errors.New("the plumesign temporary directory root is not configured")
+	}
+	if err := os.MkdirAll(tempRoot, 0o700); err != nil {
+		return nil, "", fmt.Errorf("create plumesign temporary directory root %s: %w", tempRoot, err)
+	}
+	tempDir, err := os.MkdirTemp(tempRoot, appleIDTempPrefix+"*")
 	if err != nil {
 		return nil, "", err
 	}
-	return utils.MergeEnvs(base, []string{"TMPDIR=" + tempDir}), tempDir, nil
+	return utils.MergeEnvs(base, signingTempEnv(tempDir)), tempDir, nil
+}
+
+// RecoverAppleIDTempDirs removes Apple ID signing temporary directories left
+// by a crashed process. It runs at startup before installations can start, and
+// only considers directories directly below <work_dir>/tmp/plumesign whose
+// names carry the Apple ID run prefix.
+func RecoverAppleIDTempDirs() (int, error) {
+	root := app.PlumesignTempDir()
+	if root == "" {
+		return 0, errors.New("the plumesign temporary directory root is not configured")
+	}
+	entries, err := os.ReadDir(root)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("read plumesign temporary directory root %s: %w", root, err)
+	}
+	removed := 0
+	var errs []error
+	for _, entry := range entries {
+		if !strings.HasPrefix(entry.Name(), appleIDTempPrefix) || !entry.Type().IsDir() {
+			continue
+		}
+		path := filepath.Join(root, entry.Name())
+		if err := os.RemoveAll(path); err != nil {
+			errs = append(errs, fmt.Errorf("remove stale Apple ID temp directory %s: %w", path, err))
+			continue
+		}
+		removed++
+	}
+	return removed, errors.Join(errs...)
 }
 
 // withRunTimeout bounds ctx by installTimeout and makes it the context
@@ -299,10 +341,6 @@ func buildInstallArgs(opts InstallOptions, provisionPath string) []string {
 	return args
 }
 
-func (t *InstallManager) GetMobileProvisionPath() string {
-	return path.Join(os.TempDir(), fmt.Sprintf("embedded.mobileprovision.%d", time.Now().UnixNano()))
-}
-
 // reservedUploadTempFiles holds the canonical paths of upload temp files
 // owned by a queued or running installation. Stale-file sweeps keep them
 // until they are released.
@@ -362,7 +400,7 @@ func canonicalTempPath(p string) string {
 // uploadTempDir returns the canonical absolute path of the upload temp
 // directory.
 func uploadTempDir() (string, error) {
-	dir := canonicalTempPath(filepath.Join(app.Config.Server.DataDir, "tmp"))
+	dir := canonicalTempPath(app.TempDir())
 	if dir == "" {
 		return "", errors.New("resolve upload temp directory")
 	}

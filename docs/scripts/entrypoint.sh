@@ -4,11 +4,9 @@
 # Prevent repeated crashes from filling /data with core dumps (#116).
 ulimit -c 0
 mkdir -p /data/lockdown
-mkdir -p /data/tmp
 mkdir -p /data/PlumeImpactor
 mkdir -p /data/PlumeImpactor/pairing_files
 mkdir -p $HOME/.config
-export TMPDIR=/data/tmp
 [ ! -e "$HOME/.config/PlumeImpactor" ] && ln -s /data/PlumeImpactor $HOME/.config/PlumeImpactor
 
 if [ -d "/keep/lib" ]; then

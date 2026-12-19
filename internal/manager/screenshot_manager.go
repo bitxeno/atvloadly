@@ -44,7 +44,7 @@ type ScreenshotManager struct {
 
 func NewScreenshotManager() *ScreenshotManager {
 	return &ScreenshotManager{
-		outputDir: filepath.Join(os.TempDir(), "atvloadly-screenshot"),
+		outputDir: filepath.Join(app.InternalTempDir(), "screenshot"),
 	}
 }
 

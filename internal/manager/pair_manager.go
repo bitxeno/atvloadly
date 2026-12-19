@@ -176,7 +176,11 @@ func (w *pairOutputWriter) String() string {
 
 func ImportPairingFile(ip string, port string, manual bool, data []byte) error {
 	// Create a temporary file
-	tmpFile, err := os.CreateTemp("", "pairing-*.plist")
+	tempRoot, err := app.EnsureInternalTempDir()
+	if err != nil {
+		return fmt.Errorf("failed to create temp file: %w", err)
+	}
+	tmpFile, err := os.CreateTemp(tempRoot, "pairing-*.plist")
 	if err != nil {
 		return fmt.Errorf("failed to create temp file: %w", err)
 	}

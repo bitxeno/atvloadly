@@ -48,8 +48,8 @@ func DownloadAndParse(rawURL string, progressFn DownloadProgressFn) (*DownloadRe
 // initial HTTP request. Go's redirect policy removes sensitive headers such as
 // Authorization when a redirect crosses to an unrelated host.
 func DownloadAndParseWithHeaders(rawURL string, header http.Header, progressFn DownloadProgressFn) (*DownloadResult, error) {
-	tmpDir := filepath.Join(app.Config.Server.DataDir, "tmp")
-	if err := os.MkdirAll(tmpDir, os.ModePerm); err != nil {
+	tmpDir, err := app.EnsureTempDir()
+	if err != nil {
 		return nil, fmt.Errorf("failed to create temp directory: %w", err)
 	}
 
@@ -72,8 +72,8 @@ func DownloadAndParseWithHeaders(rawURL string, header http.Header, progressFn D
 // ParseLocalIPA parses a locally-available IPA file and extracts its icon.
 // The caller is responsible for removing the icon file when no longer needed.
 func ParseLocalIPA(localPath string) (*DownloadResult, error) {
-	tmpDir := filepath.Join(app.Config.Server.DataDir, "tmp")
-	if err := os.MkdirAll(tmpDir, os.ModePerm); err != nil {
+	tmpDir, err := app.EnsureTempDir()
+	if err != nil {
 		return nil, fmt.Errorf("failed to create temp directory: %w", err)
 	}
 

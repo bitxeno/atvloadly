@@ -119,7 +119,11 @@ func (m *CertificateManager) ImportCertificate(email, password string, p12 []byt
 // writeTempP12 stores data in a private temporary file and returns its path
 // and a cleanup function. os.CreateTemp creates the file with mode 0600.
 func writeTempP12(data []byte) (string, func(), error) {
-	file, err := os.CreateTemp("", "atvloadly-cert-*.p12")
+	tempRoot, err := app.EnsureInternalTempDir()
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to create a temporary certificate file: %w", err)
+	}
+	file, err := os.CreateTemp(tempRoot, "atvloadly-cert-*.p12")
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to create a temporary certificate file: %w", err)
 	}
