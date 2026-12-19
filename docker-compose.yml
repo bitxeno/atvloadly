@@ -7,7 +7,7 @@ services:
     security_opt:
       - seccomp:unconfined
     volumes:
-      - /etc/atvloadly:/data
+      - ./data:/data
       - /var/run/dbus:/var/run/dbus
       - /var/run/avahi-daemon:/var/run/avahi-daemon 
     ports:
