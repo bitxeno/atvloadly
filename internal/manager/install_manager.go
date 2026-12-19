@@ -197,16 +197,24 @@ func (t *InstallManager) startAppleID(ctx context.Context, opts InstallOptions) 
 	return nil
 }
 
+// signingTempEnv points the signing engine's temporary directory at dir.
+// PlumeImpactor creates plume_stage_* with Rust's std::env::temp_dir(), which
+// reads TMPDIR on Unix but TMP then TEMP on Windows, so all three must be set.
+func signingTempEnv(dir string) []string {
+	return []string{"TMPDIR=" + dir, "TMP=" + dir, "TEMP=" + dir}
+}
+
 // appleIDRunEnv gives one Apple ID signing engine run its own temporary root.
-// PlumeImpactor creates plume_stage_* below TMPDIR, so isolating TMPDIR keeps
-// concurrent installs from sharing staging directories while preserving the
-// shared HOME that contains Apple ID sessions.
+// PlumeImpactor creates plume_stage_* below the engine temp directory, so
+// isolating TMP, TEMP and TMPDIR keeps concurrent installs from sharing
+// staging directories while preserving the shared HOME that contains Apple ID
+// sessions.
 func appleIDRunEnv(base []string) ([]string, string, error) {
 	tempDir, err := os.MkdirTemp("", "atvloadly-plumesign-*")
 	if err != nil {
 		return nil, "", err
 	}
-	return utils.MergeEnvs(base, []string{"TMPDIR=" + tempDir}), tempDir, nil
+	return utils.MergeEnvs(base, signingTempEnv(tempDir)), tempDir, nil
 }
 
 // withRunTimeout bounds ctx by installTimeout and makes it the context

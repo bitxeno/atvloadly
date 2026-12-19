@@ -46,6 +46,8 @@ func TestAppleIDRunEnvUsesPrivateTempDir(t *testing.T) {
 	base := []string{
 		"HOME=/shared-home",
 		"TMPDIR=/shared-tmp",
+		"TMP=/shared-tmp",
+		"TEMP=/shared-tmp",
 		"PATH=/usr/bin",
 	}
 
@@ -71,8 +73,10 @@ func TestAppleIDRunEnvUsesPrivateTempDir(t *testing.T) {
 		}
 	}
 
-	if got := values["TMPDIR"]; len(got) != 1 || got[0] != tempDir {
-		t.Fatalf("TMPDIR = %v, want only %q", got, tempDir)
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		if got := values[key]; len(got) != 1 || got[0] != tempDir {
+			t.Fatalf("%s = %v, want only %q", key, got, tempDir)
+		}
 	}
 	if got := values["HOME"]; len(got) != 1 || got[0] != "/shared-home" {
 		t.Fatalf("HOME = %v, want shared Apple ID home", got)

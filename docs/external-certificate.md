@@ -202,9 +202,10 @@ described above.
 The signing engine (PlumeImpactor `plumesign`) runs with the certificate, the
 unencrypted private key and the profile written into a private per-task
 directory (`<work_dir>/signing-work`, directory mode 0700, files 0600, isolated
-`HOME` and `TMPDIR`). That directory is removed after success, failure or
-cancellation; directories left by a crash are removed at the next start. The
-engine runs without `--apple-id`, `-u` or `--refresh`.
+`HOME` and temp directory (`TMPDIR`, `TMP`, `TEMP`)). That directory is
+removed after success, failure or cancellation; directories left by a crash
+are removed at the next start. The engine runs without `--apple-id`, `-u` or
+`--refresh`.
 
 After the engine run, atvloadly audits the signed IPA written by the engine:
 the set of bundles, and for every kept app and extension the planned bundle

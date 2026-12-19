@@ -161,11 +161,13 @@ func buildExternalInstallArgs(opts InstallOptions) []string {
 	return args
 }
 
-// externalRunEnv returns base with HOME and TMPDIR moved into the workspace:
-// the engine then sees neither the Apple ID accounts nor the files of other
-// installations. The proxy settings of base are kept.
+// externalRunEnv returns base with HOME and the engine temp directory (TMPDIR,
+// TMP, TEMP) moved into the workspace: the engine then sees neither the Apple
+// ID accounts nor the files of other installations. The proxy settings of base
+// are kept.
 func externalRunEnv(base []string, ext ExternalSigning) []string {
-	return utils.MergeEnvs(base, []string{"HOME=" + ext.HomeDir, "TMPDIR=" + ext.TempDir})
+	env := []string{"HOME=" + ext.HomeDir}
+	return utils.MergeEnvs(base, append(env, signingTempEnv(ext.TempDir)...))
 }
 
 // classifyExternalFailure maps a failed external certificate engine run to a
