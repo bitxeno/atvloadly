@@ -56,7 +56,7 @@ func TestAppleTouchIconProductionAsset(t *testing.T) {
 		t.Fatal("built index does not reference the Apple touch icon")
 	}
 	if !strings.Contains(string(indexData), `rel="shortcut icon"`) ||
-		!strings.Contains(string(indexData), `href="/img/app.svg"`) {
+		!strings.Contains(string(indexData), `href="./img/app.svg"`) {
 		t.Fatal("built index no longer references the existing SVG favicon")
 	}
 

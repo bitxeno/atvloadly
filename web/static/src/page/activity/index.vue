@@ -195,7 +195,7 @@ async function loadSelectedLog() {
   const sequence = ++requestSequence;
   loadingLog.value = true;
   try {
-    const url = item.run_id ? `/api/activity/logs/${encodeURIComponent(item.run_id)}` : `/apps/${item.ID}/log`;
+    const url = item.run_id ? `api/activity/logs/${encodeURIComponent(item.run_id)}` : `apps/${item.ID}/log`;
     const response = await fetch(url, { cache: 'no-store' });
     const text = response.ok ? await response.text() : '';
     if (sequence !== requestSequence) return;

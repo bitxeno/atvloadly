@@ -122,6 +122,7 @@
 import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import { homeShell } from "@/utils/home-shell";
+import { wsUrl } from "@/utils/app-url.mjs";
 import { truncateIP } from "@/utils/utils";
 export default {
   data() {
@@ -255,10 +256,7 @@ export default {
       this.$router.push("/");
     },
     initWebSocket() {
-      const wsuri =
-        (location.protocol === "https:" ? "wss://" : "ws://") +
-        location.host +
-        "/ws/pair";
+      const wsuri = wsUrl("ws/pair");
       console.log(wsuri);
       this.websock = new WebSocket(wsuri);
       this.websock.onopen = this.websocketonopen;
