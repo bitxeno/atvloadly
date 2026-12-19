@@ -182,7 +182,19 @@ subject, so a non-conventional title is dropped from the changelog. Enforced by
 - **Docker server**: Linux/OpenWrt (requires `avahi-daemon` for device discovery and `usbmuxd2` for iOS device communication)
 - **Desktop app** (`desktop/`): macOS 12+ and Windows 10/11 (x64 / arm64); bundles the server and plumesign, no Docker or `avahi-daemon` needed
 - On non-Linux targets the device manager discovers Apple TV over mDNS (`internal/manager/device_manager_mdns.go`) instead of D-Bus/avahi
+- The desktop app imports the root server module, so changes to system-related resources must keep both desktop platforms working (see [System-Related Resources](#system-related-resources))
 
+## System-Related Resources
+
+**MANDATORY**: Any change to system-related resources must consider compatibility with `desktop/` on macOS and Windows. The root module's `internal/*` packages are compiled into the desktop app (imported through the `replace` directives in `desktop/app/go.mod`), which ships on macOS 12+ and Windows 10/11 for amd64 and arm64. Do not validate such changes only against the Linux Docker server or the current host OS.
+
+System-related resources include, but are not limited to:
+
+- **Paths and directories**: data, config and temp directories; lockdown, pairing and plumesign data directories; file names and extensions (for example `plumesign.exe`); path separators; case-insensitive filesystems; paths containing spaces. Reuse the existing helpers (`app.TempDir()`, `app.PlumesignTempDir()`, `app.SideloadDataDir()`, `app.LockdownDir()`, `cfg.DefaultConfigDir()`) instead of hard-coding Linux paths such as `/tmp`, `/data` or `~/.config`. The desktop app stores its data in `~/Library/Application Support/atvloadly` (macOS) or `%APPDATA%\atvloadly` (Windows) with `config.yaml` there, and `plumesign` writes under `%APPDATA%\PlumeImpactor` on Windows.
+- **Filesystem semantics**: advisory locking (`flock` vs `LockFileEx`), atomic replace/rename, removing or renaming files another process still has open, symlink handling, and permissions/executable bits (which have no effect on Windows).
+- **Processes and executables**: how child processes are located and launched, `.exe` suffixes, PATH lookup for bundled resources, and console-window suppression for children of the Windows GUI app (`internal/exec`). Shutdown, signals and single-instance behavior also differ between macOS and Windows.
+- **OS integration**: tray/menu bar, open at login, browser/editor launching, embedded resources and icons, code signing, notarization, Gatekeeper and SmartScreen. Desktop packaging lives in `desktop/app` (`mygo.config.ts`, `resources/`, locale sync).
+- **Platform-specific implementations**: add or update build-tagged files in the owning package following the existing pattern (`internal/cfg/cfg_{darwin,linux,windows}.go`, `internal/signing/lockfile_{unix,windows}.go`, `internal/exec/command_{windows,other}.go`, avahi vs mDNS device managers). Update every affected platform in the same change instead of adding fallbacks or compatibility layers for the old behavior.
 
 # Agreement
 
