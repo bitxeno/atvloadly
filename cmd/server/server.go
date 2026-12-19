@@ -20,6 +20,11 @@ var (
 			Usage:   "Define an alternate web server port",
 		},
 		&cli.StringFlag{
+			Name:    "listen-addr",
+			EnvVars: []string{"LISTEN_ADDR"},
+			Usage:   "Define an alternate web server listen address",
+		},
+		&cli.StringFlag{
 			Name:    "config",
 			Aliases: []string{"c"},
 			Usage:   "Load configuration from `FILE`",
@@ -66,6 +71,7 @@ func action(c *cli.Context) error {
 		Debug:      c.Bool("debug"),
 		Trace:      c.Bool("verbose"),
 		Port:       c.Int("port"),
+		ListenAddr: c.String("listen-addr"),
 		Zeroconf:   zeroconf,
 	})
 	if err != nil {
