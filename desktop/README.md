@@ -49,7 +49,7 @@ as is instead of being rewritten.
 desktop/
 ├── README.md                    # this file (the design)
 └── app/
-    ├── go.mod                   # separate module (mygo needs Go 1.27+, see decision #2)
+    ├── go.mod                   # separate module (the project requires Go 1.27.x, see decision #2)
     ├── main.go                  # shell entry: starts the server, tray icon, single instance, opens the browser
     ├── settings.go              # reads/writes config.yaml server.port and server.listen_addr
     ├── locales.go               # embeds the server catalogs (copied from the root locales/ at build time)
@@ -71,7 +71,7 @@ desktop/
 | # | Decision | Rationale |
 |---|----------|-----------|
 | 1 | **Shell + embedded server, not a Bind IPC rewrite** | `internal/*` (install manager, device manager, WS login/pair/progress) is reused whole, the frontend needs no changes, and the risk stays low |
-| 2 | **A separate `desktop/app/go.mod`** | The root module is go 1.25 and mygo needs Go 1.27+; isolating it keeps the main service build and CI untouched, while server code is reused by importing the root packages (see "How the server is reused") |
+| 2 | **A separate `desktop/app/go.mod`** | The project requires Go 1.27.x for both modules; keeping a separate desktop module isolates the mygo toolchain from the main service build and CI, while server code is reused by importing the root packages (see "How the server is reused") |
 | 3 | **Port 5533 + configurable listen address** | Predictable local URL; the Settings page writes `server.port` and `server.listen_addr` (`127.0.0.1` local-only, `0.0.0.0` for LAN access) |
 | 4 | **Open at Login** | The tray checkbox uses MyGo's native per-platform login-item integration; login-launched instances stay in the tray without opening a browser, and macOS 13+ may require approval in System Settings |
 | 5 | **plumesign packed into resources** | mygo's platform resources mechanism packages it per platform, and `mygo build` signs the executables along with the app, which is what lets macOS Gatekeeper / Windows SmartScreen through |
@@ -100,8 +100,8 @@ Two approaches:
   to it if Option A hits a cross-module compile problem.
 
 Cross-module reference: `desktop/app/go.mod` points at the root module with a `replace`
-and a relative path. The root module keeps building with go 1.25 semantics, and the
-desktop app imports only packages that mygo's dependencies do not affect.
+and a relative path. Both modules build with Go 1.27.x, and the desktop app imports
+only packages that mygo's dependencies do not affect.
 
 **Embedded locales** (the same pattern as the web frontend): the server catalogs live in
 the root `locales/`, embedded by the root `main.go`. The desktop module cannot reach that
@@ -131,8 +131,8 @@ changes in the web UI, the `i18n.OnLanguageChanged` callback rebuilds the menu.
 
 ## Development
 
-Prerequisites: a local `go` 1.27+ (for the desktop module), `npm`, and plumesign on the
-PATH (the development fallback).
+Prerequisites: a local `go` 1.27.x toolchain, `npm`, and plumesign on the PATH (the
+development fallback).
 
 ```sh
 cd desktop/app

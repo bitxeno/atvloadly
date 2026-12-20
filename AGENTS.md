@@ -5,7 +5,7 @@
 ## Project Overview
 
 atvloadly is a Go-based web service for sideloading apps onto Apple TV devices. It uses:
-- **Backend**: Go 1.18+ with Fiber web framework
+- **Backend**: Go 1.27.x with Fiber web framework
 - **Frontend**: Vue.js 3 + Vite + TailwindCSS
 - **Database**: SQLite with GORM
 - **External Tools**: PlumeImpactor (`plumesign` CLI) for IPA signing
