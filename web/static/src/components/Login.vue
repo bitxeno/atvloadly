@@ -106,6 +106,7 @@
 
 <script>
 import { toast } from "vue3-toastify";
+import { wsUrl } from "@/utils/app-url.mjs";
 
 const LOGIN_HELP_URL =
     "https://github.com/bitxeno/atvloadly/wiki/How-to-resolve-the-login-error";
@@ -159,10 +160,7 @@ export default {
             this.initLoginWebSocket();
         },
         initLoginWebSocket() {
-            const wsuri =
-                (location.protocol === "https:" ? "wss://" : "ws://") +
-                location.host +
-                "/ws/login";
+            const wsuri = wsUrl("ws/login");
             this.loginWebsock = new WebSocket(wsuri);
             this.loginWebsock.onopen = this.loginWebsocketonopen;
             this.loginWebsock.onerror = this.loginWebsocketonerror;

@@ -13,6 +13,7 @@ import {
   defaultUploadStallMs,
   uploadStallMessage,
 } from "../src/utils/upload-guard.mjs";
+import { wsUrl } from "../src/utils/app-url.mjs";
 
 const source = readFileSync(new URL("../src/page/install/index.vue", import.meta.url), "utf8");
 const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
@@ -58,6 +59,7 @@ function page(upload = async () => [{ name: "app.ipa", path: "/tmp/app.ipa" }], 
     formatInstallFailureMessage: installFailureMessage,
     needsCertificateReset, pickRevocableCertificates,
     location: { protocol: "http:", host: "localhost" },
+    wsUrl: (path) => wsUrl(path, "http://localhost/"),
     api: { upload, checkAfcService, getCertificates: certificates },
     toast: { error: (message) => errors.push(message), success() {} },
     console: { log: (...args) => consoleMessages.push(args.join(" ")) },
@@ -513,7 +515,7 @@ test("prefills the custom icon of the recommended app", () => {
   });
   assert.equal(state.form.custom_icon_path, "/data/ipa/1/custom-icon.png");
   assert.equal(state.customIconStoredId, 1);
-  assert.equal(state.customIconPreview, "/apps/1/custom-icon");
+  assert.equal(state.customIconPreview, "apps/1/custom-icon");
 });
 
 // An Apple TV install never prefills a custom icon: the picker is hidden there.

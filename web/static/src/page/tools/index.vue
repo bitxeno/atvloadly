@@ -17,6 +17,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { wsUrl } from '@/utils/app-url.mjs';
 
 const scanning = ref(false);
 const logs = ref([]);
@@ -26,8 +27,7 @@ const startScan = () => {
   scanning.value = true;
   logs.value = [];
   
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${protocol}//${window.location.host}/ws/tools/scan`);
+  ws = new WebSocket(wsUrl('ws/tools/scan'));
 
   ws.onopen = () => {
     logs.value.push("Connected to scanner...");

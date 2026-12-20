@@ -196,7 +196,7 @@ export default {
     });
   },
   screenshotDownloadUrl: () => {
-    return "/api/devices/screenshot/download";
+    return "api/devices/screenshot/download";
   },
   checkAfcService: (id) => {
     return new Promise((resolve, reject) => {

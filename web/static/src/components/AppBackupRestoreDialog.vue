@@ -396,7 +396,7 @@ export default {
       return this.$t(key);
     },
     downloadUrl(backup) {
-      return `/api/apps/${this.appID}/backups/${backup.id}/download`;
+      return `api/apps/${this.appID}/backups/${backup.id}/download`;
     },
     deleteBackup(backup) {
       if (this.confirmDeleteID !== backup.id) {

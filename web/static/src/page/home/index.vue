@@ -974,9 +974,9 @@ export default {
     },
     iconUrl(app) {
       if (app.icon) {
-        return `/apps/${app.ID}/icon`;
+        return `apps/${app.ID}/icon`;
       } else {
-        return "/img/dummy.jpg";
+        return "img/dummy.jpg";
       }
     },
   },

@@ -15,7 +15,7 @@
         >
           <span class="atv-nav-toggle__icon"><PanelLeftIcon /></span>
         </button>
-        <a href="/" class="btn btn-ghost rounded-btn atv-brand min-w-0">
+        <a href="#/" class="btn btn-ghost rounded-btn atv-brand min-w-0">
           <AppIcon class="w-7 h-7" />
           <span class="normal-case text-xl">atvloadly</span>
         </a>

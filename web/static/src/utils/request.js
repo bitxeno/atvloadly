@@ -3,7 +3,7 @@ import { toast } from "vue3-toastify";
 
 // create an axios instance
 const service = axios.create({
-  baseURL: "/", // url = base url + request url
+  baseURL: "./", // url = base url + request url, relative to the page
   // withCredentials: true, // send cookies when cross-domain requests
   timeout: 5000, // request timeout
 });

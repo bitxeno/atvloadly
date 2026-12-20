@@ -533,6 +533,7 @@ import {
   splitDataUrl,
 } from "@/utils/download.mjs";
 import { guessSourceKind } from "@/utils/source.mjs";
+import { wsUrl } from "@/utils/app-url.mjs";
 import JSZip from "jszip";
 import CertificateRevokeDialog from "@/components/CertificateRevokeDialog.vue";
 import SigningIssueList from "@/components/SigningIssueList.vue";
@@ -731,7 +732,7 @@ export default {
         return this.customIconObjectURL;
       }
       if (this.form.custom_icon_path && this.customIconStoredId) {
-        return `/apps/${this.customIconStoredId}/custom-icon`;
+        return `apps/${this.customIconStoredId}/custom-icon`;
       }
       return "";
     },
@@ -1571,9 +1572,7 @@ export default {
     },
     initWebSocket() {
       this.closeWebSocket();
-      const wsuri =
-        (location.protocol === "https:" ? "wss://" : "ws://") +
-        location.host + "/ws/install";
+      const wsuri = wsUrl("ws/install");
       const socket = new WebSocket(wsuri);
       this.websock = socket;
       return new Promise((resolve, reject) => {
