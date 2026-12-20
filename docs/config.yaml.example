@@ -1,4 +1,7 @@
 server:
+  # Default 0.0.0.0. Use unix:/path/to.sock to listen on a Unix socket
+  # (mode 0660) instead of a TCP port, e.g. for a reverse proxy on this host.
+  # listen_addr: unix:/run/atvloadly/atvloadly.sock
   work_dir: /data
 log:
   log_file: /data/app.log

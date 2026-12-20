@@ -30,6 +30,7 @@ type Configuration struct {
 	} `koanf:"log" json:"log"`
 
 	Server struct {
+		// An IP address, or unix:/path/to.sock (Port is then ignored).
 		ListenAddr string `koanf:"listen_addr" default:"0.0.0.0"`
 		Port       int    `koanf:"port" default:"9000"`
 		DataDir    string `koanf:"work_dir"`
