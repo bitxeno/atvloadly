@@ -33,6 +33,7 @@ require (
 	github.com/silenceper/wechat/v2 v2.1.5
 	github.com/smallstep/pkcs7 v0.2.3
 	github.com/urfave/cli/v2 v2.3.0
+	github.com/wneessen/go-mail v0.8.1
 	golang.org/x/image v0.49.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/text v0.45.0

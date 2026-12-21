@@ -25,6 +25,8 @@ func Send(title string, message string) error {
 func SendWithConfig(title string, message string, settings app.SettingsConfiguration) error {
 	no := notify.New()
 	switch settings.Notification.Type {
+	case "email":
+		return sendEmail(title, message, settings)
 	case "bark":
 		deviceKey := settings.Notification.Bark.DeviceKey
 		barkServer := settings.Notification.Bark.BarkServer

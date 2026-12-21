@@ -57,6 +57,15 @@
                 type="radio"
                 class="radio"
                 v-model="settings.notification.type"
+                value="email"
+              />
+              <span class="label-text">Email</span>
+            </label>
+            <label class="label cursor-pointer flex gap-x-1">
+              <input
+                type="radio"
+                class="radio"
+                v-model="settings.notification.type"
                 value="webhook"
               />
               <span class="label-text">Webhook</span>
@@ -74,6 +83,10 @@
         <Bark
           v-if="settings.notification.type == 'bark'"
           v-model="settings.notification.bark"
+        />
+        <Email
+          v-if="settings.notification.type == 'email'"
+          v-model="settings.notification.email"
         />
         <Webhook
           v-if="settings.notification.type == 'webhook'"
@@ -629,6 +642,7 @@
 import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import Bark from "./components/Bark.vue";
+import Email from "./components/Email.vue";
 import Telegram from "./components/Telegram.vue";
 import Weixin from "./components/Weixin.vue";
 import Webhook from "./components/Webhook.vue";
@@ -637,6 +651,7 @@ export default {
   name: "Home",
   components: {
     Bark,
+    Email,
     Telegram,
     Weixin,
     Webhook,
@@ -657,6 +672,7 @@ export default {
           telegram: {},
           weixin: {},
           bark: {},
+          email: {},
           webhook: {},
         },
         network: {
