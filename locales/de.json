@@ -486,6 +486,10 @@
                 "body": "Request-Body",
                 "body_placeholder": "Unterstützt die Vorlagenvariablen {{title}} und {{message}}\nBeispiel: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "Konfiguriert – gib einen neuen Wert ein, um ihn zu ersetzen",
+                "clear": "Entfernen"
+            },
             "button": {
                 "submit": "Speichern",
                 "send_test": "Testbenachrichtigung senden"

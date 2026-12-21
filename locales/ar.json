@@ -486,6 +486,10 @@
                 "body": "متن الطلب",
                 "body_placeholder": "يدعم متغيرات القالب {{title}} و{{message}}\nمثال: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "مُعدّ مسبقًا، أدخل قيمة جديدة لاستبداله",
+                "clear": "إزالة"
+            },
             "button": {
                 "submit": "حفظ",
                 "send_test": "إرسال إشعار تجريبي"

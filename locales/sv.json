@@ -486,6 +486,10 @@
         "body": "Begärans innehåll",
         "body_placeholder": "Stöder mallvariablerna {{title}} och {{message}}\nExempel: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
       },
+      "secret": {
+          "configured_placeholder": "Konfigurerad - ange ett nytt värde för att ersätta",
+          "clear": "Ta bort"
+      },
       "button": {
         "submit": "Spara",
         "send_test": "Skicka testavisering"

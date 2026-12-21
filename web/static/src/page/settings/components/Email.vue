@@ -46,12 +46,23 @@
         $t("settings.notification.email.password")
       }}</span>
     </label>
-    <input
-      v-model="modelValue.password"
-      type="password"
-      autocomplete="new-password"
-      class="input input-bordered grow"
-    />
+    <div class="join w-full atv-join-row">
+      <input
+        v-model="modelValue.password"
+        type="password"
+        :placeholder="modelValue.password_set ? $t('settings.notification.secret.configured_placeholder') : ''"
+        autocomplete="new-password"
+        class="input input-bordered join-item flex-1 min-w-0"
+      />
+      <button
+        v-if="modelValue.password_set"
+        type="button"
+        class="btn btn-primary join-item"
+        :title="$t('settings.notification.secret.clear')"
+        :aria-label="$t('settings.notification.secret.clear')"
+        @click="clearSecret"
+      >×</button>
+    </div>
   </div>
   <div class="form-item">
     <label class="form-item-label">
@@ -88,4 +99,9 @@ const props = defineProps({
     required: true,
   },
 });
+
+function clearSecret() {
+  props.modelValue.password = "";
+  props.modelValue.password_set = false;
+}
 </script>

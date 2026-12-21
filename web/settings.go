@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -18,15 +19,62 @@ type safeUpdateSettings struct {
 	GitHubTokenSet bool `json:"github_token_set"`
 }
 
+type safeTelegramSettings struct {
+	BotTokenSet bool   `json:"bot_token_set"`
+	ChatID      string `json:"chat_id"`
+}
+
+type safeWeixinSettings struct {
+	CorpID        string `json:"corp_id"`
+	CorpSecretSet bool   `json:"corp_secret_set"`
+	AgentID       string `json:"agent_id"`
+	ToUser        string `json:"to_user"`
+}
+
+type safeBarkSettings struct {
+	BarkServer   string `json:"bark_server"`
+	DeviceKeySet bool   `json:"device_key_set"`
+}
+
+type safeEmailSettings struct {
+	SMTPHost    string `json:"smtp_host"`
+	SMTPPort    int    `json:"smtp_port"`
+	Username    string `json:"username"`
+	PasswordSet bool   `json:"password_set"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+}
+
+type safeWebhookSettings struct {
+	URL         string `json:"url"`
+	Method      string `json:"method"`
+	ContentType string `json:"content_type"`
+	HeaderSet   bool   `json:"header_set"`
+	Body        string `json:"body"`
+}
+
+// safeNotificationSettings mirrors the notification section without returning
+// credentials. Each secret is replaced by a *_set flag so the UI can tell
+// whether a value is stored without ever receiving it.
+type safeNotificationSettings struct {
+	Enabled  bool                 `json:"enabled"`
+	Type     string               `json:"type"`
+	Telegram safeTelegramSettings `json:"telegram"`
+	Weixin   safeWeixinSettings   `json:"weixin"`
+	Bark     safeBarkSettings     `json:"bark"`
+	Email    safeEmailSettings    `json:"email"`
+	Webhook  safeWebhookSettings  `json:"webhook"`
+}
+
 // safeSettingsResponse mirrors app.SettingsConfiguration but replaces the
-// update section with its safe projection.
+// update and notification sections with their safe projections.
 type safeSettingsResponse struct {
-	App          any                `json:"app"`
-	Task         any                `json:"task"`
-	Update       safeUpdateSettings `json:"update"`
-	Notification any                `json:"notification"`
-	Network      any                `json:"network"`
-	Advanced     any                `json:"advanced"`
+	App          any                      `json:"app"`
+	Task         any                      `json:"task"`
+	Update       safeUpdateSettings       `json:"update"`
+	Notification safeNotificationSettings `json:"notification"`
+	Network      any                      `json:"network"`
+	Advanced     any                      `json:"advanced"`
 }
 
 func safeSettings() safeSettingsResponse {
@@ -36,16 +84,109 @@ func safeSettings() safeSettingsResponse {
 		update.CheckInterval = s.Update.CheckInterval
 		update.ReleaseNotify = s.Update.ReleaseNotify
 		update.GitHubTokenSet = app.GitHubTokenConfigured()
+		notification := s.Notification
 		return safeSettingsResponse{
-			App:          s.App,
-			Task:         s.Task,
-			Update:       update,
-			Notification: s.Notification,
-			Network:      s.Network,
-			Advanced:     s.Advanced,
+			App:    s.App,
+			Task:   s.Task,
+			Update: update,
+			Notification: safeNotificationSettings{
+				Enabled: notification.Enabled,
+				Type:    notification.Type,
+				Telegram: safeTelegramSettings{
+					BotTokenSet: notification.Telegram.BotToken != "",
+					ChatID:      notification.Telegram.ChatID,
+				},
+				Weixin: safeWeixinSettings{
+					CorpID:        notification.Weixin.CorpID,
+					CorpSecretSet: notification.Weixin.CorpSecret != "",
+					AgentID:       notification.Weixin.AgentID,
+					ToUser:        notification.Weixin.ToUser,
+				},
+				Bark: safeBarkSettings{
+					BarkServer:   notification.Bark.BarkServer,
+					DeviceKeySet: notification.Bark.DeviceKey != "",
+				},
+				Email: safeEmailSettings{
+					SMTPHost:    notification.Email.SMTPHost,
+					SMTPPort:    notification.Email.SMTPPort,
+					Username:    notification.Email.Username,
+					PasswordSet: notification.Email.Password != "",
+					From:        notification.Email.From,
+					To:          notification.Email.To,
+				},
+				Webhook: safeWebhookSettings{
+					URL:         notification.Webhook.URL,
+					Method:      notification.Webhook.Method,
+					ContentType: notification.Webhook.ContentType,
+					HeaderSet:   notification.Webhook.Header != "",
+					Body:        notification.Webhook.Body,
+				},
+			},
+			Network:  s.Network,
+			Advanced: s.Advanced,
 		}
 	}
 	return safeSettingsResponse{Update: update}
+}
+
+// notificationSecretsRequest records which notification secrets are present in
+// a request body. A missing field keeps the stored secret; an explicit empty
+// string clears it.
+type notificationSecretsRequest struct {
+	Notification struct {
+		Telegram struct {
+			BotToken *string `json:"bot_token"`
+		} `json:"telegram"`
+		Weixin struct {
+			CorpSecret *string `json:"corp_secret"`
+		} `json:"weixin"`
+		Bark struct {
+			DeviceKey *string `json:"device_key"`
+		} `json:"bark"`
+		Email struct {
+			Password *string `json:"password"`
+		} `json:"email"`
+		Webhook struct {
+			Header *string `json:"header"`
+		} `json:"webhook"`
+	} `json:"notification"`
+}
+
+// mergeNotificationSecrets keeps stored notification secrets when the payload
+// omits them. The safe GET response never includes secrets, so a round-trip
+// save would otherwise wipe them. Non-secret fields come from incoming.
+func mergeNotificationSecrets(current, incoming app.SettingsConfiguration, body []byte) (app.SettingsConfiguration, error) {
+	var req notificationSecretsRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		return incoming, err
+	}
+	merged := incoming
+	if req.Notification.Telegram.BotToken == nil {
+		merged.Notification.Telegram.BotToken = current.Notification.Telegram.BotToken
+	} else {
+		merged.Notification.Telegram.BotToken = *req.Notification.Telegram.BotToken
+	}
+	if req.Notification.Weixin.CorpSecret == nil {
+		merged.Notification.Weixin.CorpSecret = current.Notification.Weixin.CorpSecret
+	} else {
+		merged.Notification.Weixin.CorpSecret = *req.Notification.Weixin.CorpSecret
+	}
+	if req.Notification.Bark.DeviceKey == nil {
+		merged.Notification.Bark.DeviceKey = current.Notification.Bark.DeviceKey
+	} else {
+		merged.Notification.Bark.DeviceKey = *req.Notification.Bark.DeviceKey
+	}
+	if req.Notification.Email.Password == nil {
+		merged.Notification.Email.Password = current.Notification.Email.Password
+	} else {
+		merged.Notification.Email.Password = *req.Notification.Email.Password
+	}
+	if req.Notification.Webhook.Header == nil {
+		merged.Notification.Webhook.Header = current.Notification.Webhook.Header
+	} else {
+		merged.Notification.Webhook.Header = *req.Notification.Webhook.Header
+	}
+	return merged, nil
 }
 
 // updateSettingsRequest accepts the new flat payload and the legacy nested

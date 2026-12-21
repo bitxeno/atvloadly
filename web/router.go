@@ -329,7 +329,15 @@ func route(fi *fiber.App) {
 
 		switch key {
 		case "notification":
-			app.Settings.Notification = settings.Notification
+			current := app.SettingsConfiguration{}
+			if app.Settings != nil {
+				current = *app.Settings
+			}
+			merged, err := mergeNotificationSecrets(current, settings, c.Body())
+			if err != nil {
+				return c.Status(http.StatusOK).JSON(apiError("Invalid argument. error: " + err.Error()))
+			}
+			app.Settings.Notification = merged.Notification
 		case "network":
 			app.Settings.Network = settings.Network
 		case "advanced":
@@ -1269,6 +1277,17 @@ func route(fi *fiber.App) {
 		var settings app.SettingsConfiguration
 		if err := c.BodyParser(&settings); err != nil {
 			return c.Status(http.StatusOK).JSON(apiError("Invalid argument. error: " + err.Error()))
+		}
+
+		// The frontend never receives stored secrets, so a test request may
+		// omit them; fall back to the stored values while still honoring an
+		// explicitly provided (or cleared) secret.
+		if app.Settings != nil {
+			merged, err := mergeNotificationSecrets(*app.Settings, settings, c.Body())
+			if err != nil {
+				return c.Status(http.StatusOK).JSON(apiError("Invalid argument. error: " + err.Error()))
+			}
+			settings = merged
 		}
 
 		if err := notify.SendWithConfig("atvloadly", "test message", settings); err != nil {

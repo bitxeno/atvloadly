@@ -747,12 +747,42 @@ export default {
       });
     },
 
+    buildNotificationPayload() {
+      const notification = JSON.parse(
+        JSON.stringify(this.settings.notification || {}),
+      );
+      const secrets = [
+        ["telegram", "bot_token", "bot_token_set"],
+        ["weixin", "corp_secret", "corp_secret_set"],
+        ["bark", "device_key", "device_key_set"],
+        ["email", "password", "password_set"],
+        ["webhook", "header", "header_set"],
+      ];
+      for (const [channel, secret, flag] of secrets) {
+        const section = notification[channel];
+        if (!section || typeof section !== "object") continue;
+        // An untouched or erased secret input must not wipe the stored value;
+        // only the clear button (which resets the *_set flag) sends a blank.
+        if (section[secret] === "" && section[flag]) {
+          delete section[secret];
+        }
+        delete section[flag];
+      }
+      return notification;
+    },
+
     saveNotification() {
       let _this = this;
+      const payload = {
+        ..._this.settings,
+        notification: _this.buildNotificationPayload(),
+      };
 
-      api.saveNotificationSettings(_this.settings).then((res) => {
+      api.saveNotificationSettings(payload).then((res) => {
         if (res.data) {
           toast.success(this.$t("settings.toast.save_success"));
+          // Refresh the *_set flags and drop the transient secret inputs.
+          this.fetchData();
         }
       });
     },
@@ -850,8 +880,12 @@ export default {
 
     testNotification() {
       let _this = this;
+      const payload = {
+        ..._this.settings,
+        notification: _this.buildNotificationPayload(),
+      };
 
-      api.sendTestNotify(_this.settings).then((res) => {
+      api.sendTestNotify(payload).then((res) => {
         if (res.data) {
           toast.success(this.$t("settings.toast.notify_success"));
         }

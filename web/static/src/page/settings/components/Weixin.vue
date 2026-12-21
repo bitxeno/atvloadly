@@ -18,12 +18,23 @@
         $t("settings.notification.weixin.corp_secret")
       }}</span>
     </label>
-    <input
-      v-model="modelValue.corp_secret"
-      type="text"
-      placeholder=""
-      class="input input-bordered grow"
-    />
+    <div class="join w-full atv-join-row">
+      <input
+        v-model="modelValue.corp_secret"
+        type="text"
+        :placeholder="modelValue.corp_secret_set ? $t('settings.notification.secret.configured_placeholder') : ''"
+        autocomplete="off"
+        class="input input-bordered join-item flex-1 min-w-0"
+      />
+      <button
+        v-if="modelValue.corp_secret_set"
+        type="button"
+        class="btn btn-primary join-item"
+        :title="$t('settings.notification.secret.clear')"
+        :aria-label="$t('settings.notification.secret.clear')"
+        @click="clearSecret"
+      >×</button>
+    </div>
   </div>
   <div class="form-item">
     <label class="form-item-label">
@@ -60,4 +71,9 @@ const props = defineProps({
     required: true,
   },
 });
+
+function clearSecret() {
+  props.modelValue.corp_secret = "";
+  props.modelValue.corp_secret_set = false;
+}
 </script>

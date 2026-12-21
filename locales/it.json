@@ -486,6 +486,10 @@
                 "body": "Corpo della richiesta",
                 "body_placeholder": "Supporta le variabili di template {{title}} e {{message}}\nEsempio: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "Configurato: inserisci un nuovo valore per sostituirlo",
+                "clear": "Rimuovi"
+            },
             "button": {
                 "submit": "Salva",
                 "send_test": "Invia una notifica di prova"

@@ -488,6 +488,10 @@
                 "body": "请求体",
                 "body_placeholder": "支持 {{title}} 和 {{message}} 模板变量\n示例: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "已配置 - 输入新值可替换",
+                "clear": "移除"
+            },
             "button": {
                 "submit": "保 存",
                 "send_test": "推送测试通知"
