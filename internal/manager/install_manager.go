@@ -505,8 +505,18 @@ func (t *InstallManager) ErrorLog() string {
 }
 
 func (t *InstallManager) IsAccountInvalid() bool {
-	log := t.OutputLog()
-	return strings.Contains(log, "plumesign account list") || strings.Contains(log, "Can't log-in") || strings.Contains(log, "DeveloperSession creation failed")
+	return accountInvalid(t.OutputLog())
+}
+
+// accountInvalid reports whether the engine output says the Apple ID has to
+// log in again. "Developer API error 1100" is Apple's "Your session has
+// expired. Please log in.": the saved session is gone and no retry brings it
+// back.
+func accountInvalid(output string) bool {
+	return strings.Contains(output, "plumesign account list") ||
+		strings.Contains(output, "Can't log-in") ||
+		strings.Contains(output, "DeveloperSession creation failed") ||
+		strings.Contains(output, "Developer API error 1100")
 }
 
 // certificateResetRequiredMarker is the stable token the signing engine puts on
