@@ -486,6 +486,10 @@
         "body": "Telo zahteva",
         "body_placeholder": "Podržava promenljive šablona {{title}} i {{message}}\nPrimer: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
       },
+      "secret": {
+          "configured_placeholder": "Podešeno — unesite novu vrednost da biste zamenili postojeću",
+          "clear": "Ukloni"
+      },
       "button": {
         "submit": "Sačuvaj",
         "send_test": "Pošalji probno obaveštenje"

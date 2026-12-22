@@ -487,6 +487,10 @@
                 "body": "Тело запроса",
                 "body_placeholder": "Поддерживаются переменные шаблона {{title}} и {{message}}\nПример: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "Настроен — введите новое значение для замены",
+                "clear": "Удалить"
+            },
             "button": {
                 "submit": "Сохранить",
                 "send_test": "Отправить тестовое уведомление"

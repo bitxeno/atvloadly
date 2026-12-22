@@ -486,6 +486,10 @@
                 "body": "Corps de la requête",
                 "body_placeholder": "Prend en charge les variables de modèle {{title}} et {{message}}\nExemple : {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "Configuré — saisissez une nouvelle valeur pour le remplacer",
+                "clear": "Retirer"
+            },
             "button": {
                 "submit": "Enregistrer",
                 "send_test": "Envoyer une notification de test"

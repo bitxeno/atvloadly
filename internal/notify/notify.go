@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	stdhttp "net/http"
 	"net/url"
 	"strings"
 
 	"github.com/bitxeno/atvloadly/internal/app"
+	"github.com/bitxeno/atvloadly/internal/notify/email"
 	"github.com/bitxeno/atvloadly/internal/notify/wecom"
 	"github.com/bitxeno/atvloadly/internal/utils"
 	"github.com/nikoksr/notify"
@@ -25,6 +27,33 @@ func Send(title string, message string) error {
 func SendWithConfig(title string, message string, settings app.SettingsConfiguration) error {
 	no := notify.New()
 	switch settings.Notification.Type {
+	case "email":
+		cfg := settings.Notification.Email
+		host := strings.TrimSpace(cfg.SMTPHost)
+		from := strings.TrimSpace(cfg.From)
+		to := strings.TrimSpace(cfg.To)
+		port := cfg.SMTPPort
+		if port == 0 {
+			port = email.DefaultPort
+		}
+		if host == "" || from == "" || to == "" {
+			return errors.New("email notification requires SMTP host, from and to")
+		}
+		if port < 1 || port > 65535 {
+			return fmt.Errorf("invalid SMTP port: %d", port)
+		}
+		if (cfg.Username == "") != (cfg.Password == "") {
+			return errors.New("email notification requires both username and password, or neither")
+		}
+		emailService := email.New(&email.Config{
+			Host:     host,
+			Port:     port,
+			Username: cfg.Username,
+			Password: cfg.Password,
+			From:     from,
+		})
+		emailService.AddReceivers(to)
+		no.UseServices(emailService)
 	case "bark":
 		deviceKey := settings.Notification.Bark.DeviceKey
 		barkServer := settings.Notification.Bark.BarkServer

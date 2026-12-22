@@ -488,6 +488,10 @@
                 "body": "Request Body",
                 "body_placeholder": "Supports {{title}} and {{message}} template variables\nExample: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
+            "secret": {
+                "configured_placeholder": "Configured - enter a new value to replace it",
+                "clear": "Remove"
+            },
             "button": {
                 "submit": "Save",
                 "send_test": "Send Test Notification"

@@ -3,16 +3,19 @@ package web
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/bitxeno/atvloadly/internal/secret"
+	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog"
 )
 
@@ -410,5 +413,305 @@ func TestSaveAdvancedSettingsDebugMode(t *testing.T) {
 	}
 	if zerolog.GlobalLevel() != zerolog.InfoLevel {
 		t.Fatalf("log level = %v, want info", zerolog.GlobalLevel())
+	}
+}
+
+const (
+	testTelegramToken       = "telegram-secret-token-123"
+	testWeixinCorpSecret    = "weixin-secret-value-456"
+	testBarkDeviceKey       = "bark-secret-device-key-789"
+	testEmailPassword       = "email-smtp-password-abc"
+	testWebhookHeaderSecret = "Authorization: Bearer webhook-secret-def"
+)
+
+func setupNotificationSettings(t *testing.T) {
+	t.Helper()
+	oldSettings := app.Settings
+	t.Cleanup(func() { app.Settings = oldSettings })
+
+	app.Settings = &app.SettingsConfiguration{}
+	n := &app.Settings.Notification
+	n.Enabled = true
+	n.Type = "email"
+	n.Telegram.BotToken = testTelegramToken
+	n.Telegram.ChatID = "123456"
+	n.Weixin.CorpID = "corp-id"
+	n.Weixin.CorpSecret = testWeixinCorpSecret
+	n.Weixin.AgentID = "1000002"
+	n.Weixin.ToUser = "@all"
+	n.Bark.BarkServer = "https://api.day.app"
+	n.Bark.DeviceKey = testBarkDeviceKey
+	n.Email.SMTPHost = "smtp.example.com"
+	n.Email.SMTPPort = 587
+	n.Email.Username = "mailer@example.com"
+	n.Email.Password = testEmailPassword
+	n.Email.From = "atvloadly@example.com"
+	n.Email.To = "recipient@example.com"
+	n.Webhook.URL = "https://hooks.example.com/notify"
+	n.Webhook.Method = "POST"
+	n.Webhook.ContentType = "application/json"
+	n.Webhook.Header = testWebhookHeaderSecret
+	n.Webhook.Body = `{"title":"{{title}}","message":"{{message}}"}`
+}
+
+func postNotification(t *testing.T, server *fiber.App, path, body string) (int, string) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := server.Test(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatalf("decode %q: %v", raw, err)
+	}
+	return result.Code, result.Msg
+}
+
+func TestGetSettingsRedactsNotificationSecrets(t *testing.T) {
+	setupNotificationSettings(t)
+	server, _ := newTestServer(t)
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := decodeAPI(t, resp)
+	raw, _ := json.Marshal(data)
+	for _, secret := range []string{
+		testTelegramToken,
+		testWeixinCorpSecret,
+		testBarkDeviceKey,
+		testEmailPassword,
+		testWebhookHeaderSecret,
+	} {
+		if strings.Contains(string(raw), secret) {
+			t.Fatalf("GET /api/settings leaks notification secret %q", secret)
+		}
+	}
+
+	notification, ok := data["notification"].(map[string]any)
+	if !ok {
+		t.Fatalf("missing notification section: %v", data["notification"])
+	}
+	checks := []struct {
+		section    string
+		secretKey  string
+		flagKey    string
+		nonSecret  string
+		nonSecretW any
+	}{
+		{"telegram", "bot_token", "bot_token_set", "chat_id", "123456"},
+		{"weixin", "corp_secret", "corp_secret_set", "corp_id", "corp-id"},
+		{"bark", "device_key", "device_key_set", "bark_server", "https://api.day.app"},
+		{"email", "password", "password_set", "smtp_host", "smtp.example.com"},
+		{"webhook", "header", "header_set", "url", "https://hooks.example.com/notify"},
+	}
+	for _, check := range checks {
+		section, ok := notification[check.section].(map[string]any)
+		if !ok {
+			t.Fatalf("missing notification.%s: %v", check.section, notification[check.section])
+		}
+		if _, ok := section[check.secretKey]; ok {
+			t.Errorf("GET /api/settings exposes notification.%s.%s", check.section, check.secretKey)
+		}
+		if section[check.flagKey] != true {
+			t.Errorf("notification.%s.%s = %v, want true", check.section, check.flagKey, section[check.flagKey])
+		}
+		if section[check.nonSecret] != check.nonSecretW {
+			t.Errorf("notification.%s.%s = %v, want %v", check.section, check.nonSecret, section[check.nonSecret], check.nonSecretW)
+		}
+	}
+}
+
+func TestSaveNotificationSettingsPreservesOmittedSecrets(t *testing.T) {
+	setupNotificationSettings(t)
+	server, _ := newTestServer(t)
+
+	body := `{"notification":{
+		"enabled":true,
+		"type":"email",
+		"telegram":{"chat_id":"999999"},
+		"weixin":{"corp_id":"new-corp","agent_id":"1000003","to_user":"user1"},
+		"bark":{"bark_server":"https://bark.example.com"},
+		"email":{"smtp_host":"smtp2.example.com","smtp_port":465,"username":"new@example.com","from":"newfrom@example.com","to":"newto@example.com"},
+		"webhook":{"url":"https://hooks.example.com/v2","method":"POST","content_type":"application/json","body":"{}"}
+	}}`
+	if code, msg := postNotification(t, server, "/api/settings/notification", body); code != 200 {
+		t.Fatalf("save failed: code=%d msg=%q", code, msg)
+	}
+
+	n := app.Settings.Notification
+	if n.Telegram.BotToken != testTelegramToken {
+		t.Errorf("telegram bot token = %q, want stored secret preserved", n.Telegram.BotToken)
+	}
+	if n.Weixin.CorpSecret != testWeixinCorpSecret {
+		t.Errorf("weixin corp secret = %q, want stored secret preserved", n.Weixin.CorpSecret)
+	}
+	if n.Bark.DeviceKey != testBarkDeviceKey {
+		t.Errorf("bark device key = %q, want stored secret preserved", n.Bark.DeviceKey)
+	}
+	if n.Email.Password != testEmailPassword {
+		t.Errorf("email password = %q, want stored secret preserved", n.Email.Password)
+	}
+	if n.Webhook.Header != testWebhookHeaderSecret {
+		t.Errorf("webhook header = %q, want stored secret preserved", n.Webhook.Header)
+	}
+
+	if n.Telegram.ChatID != "999999" || n.Email.SMTPHost != "smtp2.example.com" || n.Email.SMTPPort != 465 {
+		t.Errorf("non-secret fields were not updated: %+v", n)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := decodeAPI(t, resp)
+	notification := data["notification"].(map[string]any)
+	for _, check := range []struct{ section, flag string }{
+		{"telegram", "bot_token_set"},
+		{"weixin", "corp_secret_set"},
+		{"bark", "device_key_set"},
+		{"email", "password_set"},
+		{"webhook", "header_set"},
+	} {
+		section := notification[check.section].(map[string]any)
+		if section[check.flag] != true {
+			t.Errorf("after save notification.%s.%s = %v, want true", check.section, check.flag, section[check.flag])
+		}
+	}
+}
+
+func TestSaveNotificationSettingsReplacesAndClearsSecrets(t *testing.T) {
+	setupNotificationSettings(t)
+	server, _ := newTestServer(t)
+
+	replaceBody := `{"notification":{
+		"enabled":true,
+		"type":"email",
+		"telegram":{"bot_token":"new-telegram-token","chat_id":"123456"},
+		"weixin":{"corp_id":"corp-id","agent_id":"1000002","to_user":"@all"},
+		"bark":{"bark_server":"https://api.day.app"},
+		"email":{"smtp_host":"smtp.example.com","smtp_port":587,"username":"mailer@example.com","from":"atvloadly@example.com","to":"recipient@example.com"},
+		"webhook":{"url":"https://hooks.example.com/notify","method":"POST","content_type":"application/json","body":"{}"}
+	}}`
+	if code, msg := postNotification(t, server, "/api/settings/notification", replaceBody); code != 200 {
+		t.Fatalf("replace failed: code=%d msg=%q", code, msg)
+	}
+	n := app.Settings.Notification
+	if n.Telegram.BotToken != "new-telegram-token" {
+		t.Errorf("telegram bot token = %q, want replaced value", n.Telegram.BotToken)
+	}
+	if n.Email.Password != testEmailPassword || n.Weixin.CorpSecret != testWeixinCorpSecret {
+		t.Errorf("omitted secrets changed: email=%q weixin=%q", n.Email.Password, n.Weixin.CorpSecret)
+	}
+
+	clearBody := `{"notification":{
+		"enabled":true,
+		"type":"email",
+		"telegram":{"chat_id":"123456"},
+		"weixin":{"corp_id":"corp-id","corp_secret":"","agent_id":"1000002","to_user":"@all"},
+		"bark":{"bark_server":"https://api.day.app"},
+		"email":{"smtp_host":"smtp.example.com","smtp_port":587,"username":"mailer@example.com","password":"","from":"atvloadly@example.com","to":"recipient@example.com"},
+		"webhook":{"url":"https://hooks.example.com/notify","method":"POST","content_type":"application/json","header":"","body":"{}"}
+	}}`
+	if code, msg := postNotification(t, server, "/api/settings/notification", clearBody); code != 200 {
+		t.Fatalf("clear failed: code=%d msg=%q", code, msg)
+	}
+	n = app.Settings.Notification
+	if n.Telegram.BotToken != "new-telegram-token" {
+		t.Errorf("omitted telegram token = %q, want preserved value", n.Telegram.BotToken)
+	}
+	if n.Weixin.CorpSecret != "" || n.Email.Password != "" || n.Webhook.Header != "" {
+		t.Errorf("blank secrets were not cleared: weixin=%q email=%q header=%q", n.Weixin.CorpSecret, n.Email.Password, n.Webhook.Header)
+	}
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := decodeAPI(t, resp)
+	notification := data["notification"].(map[string]any)
+	for _, check := range []struct {
+		section string
+		flag    string
+		want    bool
+	}{
+		{"telegram", "bot_token_set", true},
+		{"weixin", "corp_secret_set", false},
+		{"email", "password_set", false},
+		{"webhook", "header_set", false},
+		{"bark", "device_key_set", true},
+	} {
+		section := notification[check.section].(map[string]any)
+		if section[check.flag] != check.want {
+			t.Errorf("notification.%s.%s = %v, want %v", check.section, check.flag, section[check.flag], check.want)
+		}
+	}
+}
+
+func TestSendTestNotificationUsesStoredSecrets(t *testing.T) {
+	setupNotificationSettings(t)
+
+	// Reserve an unused local port so the SMTP dial fails fast after the
+	// notification service has been built with the stored credentials.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+
+	n := &app.Settings.Notification
+	n.Type = "email"
+	n.Email.SMTPHost = "127.0.0.1"
+	n.Email.SMTPPort = port
+	n.Email.Username = "mailer@example.com"
+	n.Email.Password = testEmailPassword
+	n.Email.From = "atvloadly@example.com"
+	n.Email.To = "recipient@example.com"
+
+	server, _ := newTestServer(t)
+
+	body := `{"notification":{
+		"enabled":true,
+		"type":"email",
+		"email":{
+			"smtp_host":"127.0.0.1",
+			"smtp_port":` + strconv.Itoa(port) + `,
+			"username":"mailer@example.com",
+			"from":"atvloadly@example.com",
+			"to":"recipient@example.com"
+		}
+	}}`
+	code, msg := postNotification(t, server, "/api/notify/send/test", body)
+	if code == 200 {
+		t.Fatal("test notification unexpectedly succeeded against a closed port")
+	}
+	if strings.Contains(msg, "requires both username and password") {
+		t.Fatalf("stored password was not used: %q", msg)
+	}
+	if !strings.Contains(msg, "send email via 127.0.0.1") {
+		t.Fatalf("error = %q, want the SMTP dial error", msg)
+	}
+
+	// An explicitly blank password overrides the stored one instead of
+	// silently falling back to it.
+	clearedBody := strings.Replace(body, `"from":`, `"password":"","from":`, 1)
+	code, msg = postNotification(t, server, "/api/notify/send/test", clearedBody)
+	if code == 200 {
+		t.Fatal("test notification with cleared password succeeded")
+	}
+	if !strings.Contains(msg, "requires both username and password") {
+		t.Fatalf("cleared password error = %q, want validation error", msg)
 	}
 }

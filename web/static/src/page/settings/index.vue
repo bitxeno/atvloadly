@@ -57,6 +57,15 @@
                 type="radio"
                 class="radio"
                 v-model="settings.notification.type"
+                value="email"
+              />
+              <span class="label-text">Email</span>
+            </label>
+            <label class="label cursor-pointer flex gap-x-1">
+              <input
+                type="radio"
+                class="radio"
+                v-model="settings.notification.type"
                 value="webhook"
               />
               <span class="label-text">Webhook</span>
@@ -74,6 +83,10 @@
         <Bark
           v-if="settings.notification.type == 'bark'"
           v-model="settings.notification.bark"
+        />
+        <Email
+          v-if="settings.notification.type == 'email'"
+          v-model="settings.notification.email"
         />
         <Webhook
           v-if="settings.notification.type == 'webhook'"
@@ -629,6 +642,7 @@
 import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import Bark from "./components/Bark.vue";
+import Email from "./components/Email.vue";
 import Telegram from "./components/Telegram.vue";
 import Weixin from "./components/Weixin.vue";
 import Webhook from "./components/Webhook.vue";
@@ -637,6 +651,7 @@ export default {
   name: "Home",
   components: {
     Bark,
+    Email,
     Telegram,
     Weixin,
     Webhook,
@@ -657,6 +672,7 @@ export default {
           telegram: {},
           weixin: {},
           bark: {},
+          email: {},
           webhook: {},
         },
         network: {
@@ -731,12 +747,42 @@ export default {
       });
     },
 
+    buildNotificationPayload() {
+      const notification = JSON.parse(
+        JSON.stringify(this.settings.notification || {}),
+      );
+      const secrets = [
+        ["telegram", "bot_token", "bot_token_set"],
+        ["weixin", "corp_secret", "corp_secret_set"],
+        ["bark", "device_key", "device_key_set"],
+        ["email", "password", "password_set"],
+        ["webhook", "header", "header_set"],
+      ];
+      for (const [channel, secret, flag] of secrets) {
+        const section = notification[channel];
+        if (!section || typeof section !== "object") continue;
+        // An untouched or erased secret input must not wipe the stored value;
+        // only the clear button (which resets the *_set flag) sends a blank.
+        if (section[secret] === "" && section[flag]) {
+          delete section[secret];
+        }
+        delete section[flag];
+      }
+      return notification;
+    },
+
     saveNotification() {
       let _this = this;
+      const payload = {
+        ..._this.settings,
+        notification: _this.buildNotificationPayload(),
+      };
 
-      api.saveNotificationSettings(_this.settings).then((res) => {
+      api.saveNotificationSettings(payload).then((res) => {
         if (res.data) {
           toast.success(this.$t("settings.toast.save_success"));
+          // Refresh the *_set flags and drop the transient secret inputs.
+          this.fetchData();
         }
       });
     },
@@ -834,8 +880,12 @@ export default {
 
     testNotification() {
       let _this = this;
+      const payload = {
+        ..._this.settings,
+        notification: _this.buildNotificationPayload(),
+      };
 
-      api.sendTestNotify(_this.settings).then((res) => {
+      api.sendTestNotify(payload).then((res) => {
         if (res.data) {
           toast.success(this.$t("settings.toast.notify_success"));
         }
