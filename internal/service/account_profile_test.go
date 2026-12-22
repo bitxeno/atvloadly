@@ -129,3 +129,47 @@ func TestAccountProfileKeyedByEmailUUID(t *testing.T) {
 		t.Errorf("profiles after delete = %+v, want none", profiles)
 	}
 }
+
+// An account is invalid while one of its apps failed with an invalid account,
+// whatever the capitals of the stored email, and valid again after a login.
+func TestGetAppleAccountsStatusFollowsInvalidApps(t *testing.T) {
+	setupTestDB(t)
+	writeAccountsFile(t, `{"accounts":{
+		"tv@example.com":{"email":"tv@example.com","team_id":"T1"},
+		"phone@example.com":{"email":"phone@example.com","team_id":"T2"}}}`)
+
+	apps := []model.InstalledApp{
+		{IpaName: "expired", Account: "TV@example.com", RefreshedError: model.RefreshedErrorInvalidAccount},
+		{IpaName: "offline", Account: "phone@example.com", RefreshedError: model.RefreshedErrorTransport},
+	}
+	if err := db.Store().Create(&apps).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	statuses := func() (string, string) {
+		t.Helper()
+		accounts, err := GetAppleAccounts()
+		if err != nil {
+			t.Fatalf("GetAppleAccounts: %v", err)
+		}
+		return accounts.Accounts["tv@example.com"].Status, accounts.Accounts["phone@example.com"].Status
+	}
+
+	if tv, phone := statuses(); tv != "invalid" || phone != "valid" {
+		t.Fatalf("statuses = %q, %q, want invalid, valid", tv, phone)
+	}
+
+	if err := ClearAccountInvalid(" tv@example.com "); err != nil {
+		t.Fatalf("ClearAccountInvalid: %v", err)
+	}
+	if tv, phone := statuses(); tv != "valid" || phone != "valid" {
+		t.Fatalf("statuses after login = %q, %q, want valid, valid", tv, phone)
+	}
+	var other model.InstalledApp
+	if err := db.Store().Where("ipa_name = ?", "offline").First(&other).Error; err != nil {
+		t.Fatal(err)
+	}
+	if other.RefreshedError != model.RefreshedErrorTransport {
+		t.Fatalf("another account's error = %v, want it untouched", other.RefreshedError)
+	}
+}

@@ -639,7 +639,8 @@
                 "devices": "Geräte",
                 "logout": "Abmelden",
                 "app_ids": "App-IDs",
-                "nickname": "Spitzname"
+                "nickname": "Spitzname",
+                "relogin": "Erneut anmelden"
             },
             "empty": "Keine Accounts gefunden"
         },

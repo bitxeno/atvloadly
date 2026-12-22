@@ -639,7 +639,8 @@
         "devices": "Uređaji",
         "logout": "Odjavi se",
         "app_ids": "App ID-ovi",
-        "nickname": "Nadimak"
+        "nickname": "Nadimak",
+        "relogin": "Prijavi se ponovo"
       },
       "empty": "Nema pronađenih naloga"
     },

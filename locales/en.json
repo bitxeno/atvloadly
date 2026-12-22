@@ -639,7 +639,8 @@
                 "devices": "Devices",
                 "logout": "Logout",
                 "app_ids": "App IDs",
-                "nickname": "Nickname"
+                "nickname": "Nickname",
+                "relogin": "Log in again"
             },
             "empty": "No accounts found"
         },
