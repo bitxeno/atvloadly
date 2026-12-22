@@ -8,6 +8,26 @@ on:
   workflow_dispatch:
 
 jobs:
+  # desktop/app reuses the root module through replace directives. A dependency
+  # added to the root module must also be recorded in desktop/app/go.mod and
+  # go.sum. Check both modules without building the frontend or packaging apps.
+  modules:
+    name: Check Desktop app modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.sum
+            desktop/app/go.sum
+      - name: Check go.mod and go.sum are tidy
+        run: |
+          go mod tidy -diff
+          cd desktop/app
+          go mod tidy -diff
+
   build:
     strategy:
       matrix:
