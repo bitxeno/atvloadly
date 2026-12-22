@@ -30,6 +30,7 @@
     "content": "Konto: {{.account}}\nFel: {{.error}}",
     "batch_title": "atvloadly: automatisk förnyelse misslyckades",
     "batch_content": "{{.name}}: {{.error}}\n\n",
+    "backup_title": "atvloadly: automatisk säkerhetskopiering misslyckades",
     "update_title": "atvloadly: nya appversioner",
     "update_available": "{{.name}}: {{.version}} finns tillgänglig\n",
     "update_attention": "{{.name}}: uppdateringen kräver åtgärd: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Hantera",
                 "manage_warning": "Hantera sparade säkerhetskopior. Ta bort säkerhetskopior du inte behöver.",
                 "download": "Ladda ned"
+      },
+      "auto_backup": {
+          "tab": "Automatiskt",
+          "tips": "Säkerhetskopierar appens data automatiskt under tidsfönstret för automatisk förnyelse. Appen måste vara stängd på enheten när säkerhetskopieringen körs.",
+          "mode": "Säkerhetskopiera",
+          "mode_off": "Aldrig",
+          "mode_interval": "Med några dagars mellanrum",
+          "mode_before_refresh": "Före varje förnyelse eller uppdatering",
+          "interval_days": "Dagar mellan säkerhetskopior",
+          "keep": "Automatiska säkerhetskopior att behålla",
+          "save": "Spara",
+          "saved": "Sparat.",
+          "badge": "auto"
       },
       "operation": {
           "backup_title": "Säkerhetskopierar {{name}}",

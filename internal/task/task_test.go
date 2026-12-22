@@ -482,7 +482,7 @@ func TestRunBackupCanceledContext(t *testing.T) {
 	cancel()
 	v := model.InstalledApp{UDID: "DEVICE"}
 	v.ID = 1
-	if _, err := tk.runBackup(ctx, v, nil); !errors.Is(err, context.Canceled) {
+	if _, err := tk.runBackup(ctx, v, false, nil); !errors.Is(err, context.Canceled) {
 		t.Fatalf("runBackup(canceled ctx) err = %v, want context.Canceled", err)
 	}
 }

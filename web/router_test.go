@@ -1204,3 +1204,52 @@ func TestUploadWithoutFormIsRefused(t *testing.T) {
 		t.Fatalf("upload without form = (%d, %+v), want a refused request", resp.StatusCode, result)
 	}
 }
+
+func TestAutoBackupSettingIsValidatedAndSaved(t *testing.T) {
+	server, _ := newTestServer(t)
+	record := model.InstalledApp{
+		Model:            gorm.Model{ID: 900010},
+		IpaName:          "Test",
+		BundleIdentifier: "com.example.autobackup",
+		UDID:             "device",
+		Enabled:          true,
+	}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	url := "/api/apps/" + strconv.FormatUint(uint64(record.ID), 10) + "/auto-backup"
+
+	post := func(body string) int {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, url, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := server.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var result struct {
+			Code int `json:"code"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			t.Fatal(err)
+		}
+		return result.Code
+	}
+
+	if code := post(`{"mode":"interval","interval_days":0,"keep":3}`); code != -1 {
+		t.Fatalf("interval without days: code = %d, want -1", code)
+	}
+	if code := post(`{"mode":"interval","interval_days":7,"keep":2}`); code == -1 {
+		t.Fatal("a valid setting was refused")
+	}
+
+	saved, err := service.GetApp(record.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := model.AppAutoBackup{Mode: model.AutoBackupInterval, IntervalDays: 7, Keep: 2}
+	if saved.AutoBackup != want {
+		t.Fatalf("saved setting = %+v, want %+v", saved.AutoBackup, want)
+	}
+}

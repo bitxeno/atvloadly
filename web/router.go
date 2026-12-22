@@ -1029,11 +1029,27 @@ func route(fi *fiber.App) {
 		if err != nil || backup.AppID != uint(id) {
 			return c.Status(http.StatusOK).JSON(apiError("backup not found"))
 		}
-		if err := service.DeleteAppBackup(uint(id), uint(backupID)); err != nil {
+		if err := service.RemoveAppBackup(*app, *backup); err != nil {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		}
-		if err := os.Remove(filepath.Join(manager.AppBackupDir(app.IpaPath), backup.FileName)); err != nil && !os.IsNotExist(err) {
-			log.Err(err).Msgf("Failed to remove backup file %s", backup.FileName)
+		return c.Status(http.StatusOK).JSON(apiSuccess(true))
+	})
+
+	// /apps/:id/auto-backup saves the automatic backup setting of the app.
+	api.Post("/apps/:id/auto-backup", func(c *fiber.Ctx) error {
+		id := utils.MustParseInt(c.Params("id"))
+		var setting model.AppAutoBackup
+		if err := c.BodyParser(&setting); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError("invalid request body"))
+		}
+		if err := setting.Validate(); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if _, err := service.GetApp(uint(id)); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+		}
+		if err := service.SetAppAutoBackup(uint(id), setting); err != nil {
+			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		}
 		return c.Status(http.StatusOK).JSON(apiSuccess(true))
 	})

@@ -42,6 +42,8 @@ type InstalledApp struct {
 	// operation finishes. It is cleared when an operation succeeds.
 	OperationError string    `gorm:"column:operation_error" json:"operation_error,omitempty"`
 	Source         AppSource `gorm:"embedded;embeddedPrefix:source_" json:"source"`
+	// AutoBackup is the automatic data backup setting of the app.
+	AutoBackup AppAutoBackup `gorm:"embedded;embeddedPrefix:auto_backup_" json:"auto_backup"`
 
 	// SigningMode is empty for records created before signing modes existed;
 	// use EffectiveSigningMode to read it.

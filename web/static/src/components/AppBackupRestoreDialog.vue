@@ -36,6 +36,16 @@
         >
           {{ $t("home.dialog.backup_restore.manage") }}
         </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          :class="{ 'tab-active': tab === 'auto' }"
+          :aria-selected="tab === 'auto'"
+          @click="tab = 'auto'"
+        >
+          {{ $t("home.dialog.auto_backup.tab") }}
+        </button>
       </div>
 
       <template v-if="isBusy">
@@ -97,9 +107,12 @@
                 name="atv-restore-backup"
                 :value="b.id"
               />
-              <span>{{ formatDate(b.created_at) }}</span>
-              <span v-if="b.app_version" class="text-xs opacity-60">· v{{ b.app_version }}</span>
-              <span class="text-xs opacity-60">· {{ formatSize(b.size) }}</span>
+              <span class="whitespace-nowrap">{{ formatDate(b.created_at) }}</span>
+              <span v-if="b.automatic" class="whitespace-nowrap text-xs opacity-60">
+                · {{ $t("home.dialog.auto_backup.badge") }}
+              </span>
+              <span v-if="b.app_version" class="whitespace-nowrap text-xs opacity-60">· v{{ b.app_version }}</span>
+              <span class="whitespace-nowrap text-xs opacity-60">· {{ formatSize(b.size) }}</span>
             </label>
           </li>
         </ul>
@@ -143,6 +156,43 @@
         </ul>
       </div>
 
+      <div v-else-if="tab === 'auto'">
+        <p class="py-2 text-sm opacity-80">{{ $t("home.dialog.auto_backup.tips") }}</p>
+        <label class="form-control">
+          <span class="label-text py-1">{{ $t("home.dialog.auto_backup.mode") }}</span>
+          <select v-model="autoBackup.mode" class="select select-bordered select-sm">
+            <option value="">{{ $t("home.dialog.auto_backup.mode_off") }}</option>
+            <option value="interval">{{ $t("home.dialog.auto_backup.mode_interval") }}</option>
+            <option value="before_refresh">
+              {{ $t("home.dialog.auto_backup.mode_before_refresh") }}
+            </option>
+          </select>
+        </label>
+        <label v-if="autoBackup.mode === 'interval'" class="form-control">
+          <span class="label-text py-1">{{ $t("home.dialog.auto_backup.interval_days") }}</span>
+          <input
+            v-model.number="autoBackup.interval_days"
+            class="input input-bordered input-sm"
+            type="number"
+            min="1"
+            max="365"
+          />
+        </label>
+        <label v-if="autoBackup.mode" class="form-control">
+          <span class="label-text py-1">{{ $t("home.dialog.auto_backup.keep") }}</span>
+          <input
+            v-model.number="autoBackup.keep"
+            class="input input-bordered input-sm"
+            type="number"
+            min="1"
+            max="100"
+          />
+        </label>
+        <div v-if="autoBackupSaved" class="alert alert-success atv-operation-result">
+          <span>{{ $t("home.dialog.auto_backup.saved") }}</span>
+        </div>
+      </div>
+
       <div v-else>
         <p class="py-2 text-sm opacity-80">
           {{ $t("home.dialog.backup_restore.manage_warning") }}
@@ -151,10 +201,13 @@
           {{ $t("home.dialog.restore_pick.empty") }}
         </p>
         <ul v-else class="atv-restore-list">
-          <li v-for="b in backups" :key="b.id" class="flex items-center gap-2">
-            <span>{{ formatDate(b.created_at) }}</span>
-            <span v-if="b.app_version" class="text-xs opacity-60">· v{{ b.app_version }}</span>
-            <span class="text-xs opacity-60">· {{ formatSize(b.size) }}</span>
+          <li v-for="b in backups" :key="b.id" class="flex flex-wrap items-center gap-2">
+            <span class="whitespace-nowrap">{{ formatDate(b.created_at) }}</span>
+            <span v-if="b.automatic" class="whitespace-nowrap text-xs opacity-60">
+              · {{ $t("home.dialog.auto_backup.badge") }}
+            </span>
+            <span v-if="b.app_version" class="whitespace-nowrap text-xs opacity-60">· v{{ b.app_version }}</span>
+            <span class="whitespace-nowrap text-xs opacity-60">· {{ formatSize(b.size) }}</span>
             <span class="flex-1"></span>
             <a class="btn btn-ghost btn-xs" :href="downloadUrl(b)" :download="b.file_name">
               {{ $t("home.dialog.backup_restore.download") }}
@@ -201,6 +254,14 @@
             {{ $t("home.dialog.operation.execute") }}
           </button>
         </template>
+        <template v-else-if="tab === 'auto'">
+          <button class="btn" @click="close">
+            {{ $t("home.dialog.operation.close") }}
+          </button>
+          <button class="btn btn-primary" @click="saveAutoBackup">
+            {{ $t("home.dialog.auto_backup.save") }}
+          </button>
+        </template>
         <button v-else class="btn" :disabled="isBusy" @click="close">
           {{ $t("home.dialog.operation.close") }}
         </button>
@@ -225,13 +286,14 @@
 import dayjs from "dayjs";
 import api from "@/api/api";
 
-// AppBackupRestoreDialog manages one app's data backups: its three tabs start
-// a backup, pick one to restore, or manage (delete) saved backups. A started
+// AppBackupRestoreDialog manages one app's data backups: its tabs start a
+// backup, pick one to restore, manage (delete) saved backups, or set up the
+// automatic backup of the app. A started
 // backup or restore shows its live progress in this same dialog: it polls the
 // operation progress endpoint until the operation finishes.
 export default {
   name: "AppBackupRestoreDialog",
-  emits: ["started", "settled"],
+  emits: ["started", "settled", "saved"],
   data() {
     return {
       visible: false,
@@ -247,6 +309,8 @@ export default {
       progress: { state: "", step: "", percent: -1, detail: "", error: "" },
       timer: null,
       cancelRequested: false,
+      autoBackup: { mode: "", interval_days: 7, keep: 3 },
+      autoBackupSaved: false,
     };
   },
   computed: {
@@ -291,8 +355,28 @@ export default {
       this.confirmDeleteID = 0;
       this.progress = { state: "", step: "", percent: -1, detail: "", error: "" };
       this.cancelRequested = false;
+      // An app that never had the setting has zero values: offer the defaults.
+      const auto = options.autoBackup || {};
+      this.autoBackup = {
+        mode: auto.mode || "",
+        interval_days: auto.interval_days || 7,
+        keep: auto.keep || 3,
+      };
+      this.autoBackupSaved = false;
       this.visible = true;
       this.loadBackups();
+    },
+    saveAutoBackup() {
+      this.autoBackupSaved = false;
+      api
+        .setAppAutoBackup(this.appID, this.autoBackup)
+        .then(() => {
+          this.autoBackupSaved = true;
+          this.$emit("saved");
+        })
+        .catch(() => {
+          // The request helper already shows the error.
+        });
     },
     loadBackups() {
       api.getAppBackups(this.appID).then((res) => {
@@ -424,8 +508,8 @@ export default {
 
 <style scoped>
 .modal .modal-box.atv-backup-restore-dialog {
-  width: min(520px, calc(100vw - 24px));
-  max-width: 520px;
+  width: min(580px, calc(100vw - 24px));
+  max-width: 580px;
 }
 .atv-restore-list {
   display: flex;

@@ -30,6 +30,7 @@
         "content": "Compte : {{.account}}\nErreur : {{.error}}",
         "batch_title": "Échec de l'exécution de la tâche de renouvellement atvloadly",
         "batch_content": "{{.name}} : {{.error}}\n\n",
+        "backup_title": "atvloadly : échec de la sauvegarde automatique",
         "update_title": "atvloadly : mises à jour des apps",
         "update_available": "{{.name}} : {{.version}} est disponible\n",
         "update_attention": "{{.name}} : la mise à jour demande votre attention : {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Gérer",
                 "manage_warning": "Gérez les sauvegardes enregistrées. Supprimez celles dont vous n'avez plus besoin.",
                 "download": "Télécharger"
+            },
+            "auto_backup": {
+                "tab": "Automatique",
+                "tips": "Sauvegarde automatiquement les données de cette app pendant la plage horaire du renouvellement automatique. L'app doit être fermée sur l'appareil au moment de la sauvegarde.",
+                "mode": "Sauvegarder",
+                "mode_off": "Jamais",
+                "mode_interval": "Tous les quelques jours",
+                "mode_before_refresh": "Avant chaque renouvellement ou mise à jour",
+                "interval_days": "Jours entre deux sauvegardes",
+                "keep": "Sauvegardes automatiques à conserver",
+                "save": "Enregistrer",
+                "saved": "Enregistré.",
+                "badge": "auto"
             },
             "operation": {
                 "backup_title": "Sauvegarde de {{name}} en cours",

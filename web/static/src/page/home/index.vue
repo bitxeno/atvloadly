@@ -333,6 +333,7 @@
       ref="backupRestoreDialog"
       @started="onOperationStarted"
       @settled="onOperationSettled"
+      @saved="fetchAppList"
     />
 
     <SourceDialog
@@ -569,6 +570,7 @@ export default {
         appID: item.ID,
         appName: this.appName(item),
         appVersion: item.version || "",
+        autoBackup: item.auto_backup,
       });
     },
     // onOperationStarted records a backup/restore operation the dialog has
