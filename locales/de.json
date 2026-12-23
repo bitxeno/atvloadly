@@ -145,7 +145,7 @@
         "source": {
             "track": "Updates überwachen",
             "manage": "Quelle verwalten",
-            "auto": "Automatisch",
+            "auto": "Auto",
             "available": "{{version}} verfügbar",
             "check_updates": "Nach Updates suchen",
             "update_failed": "Die Installation von {{version}} ist fehlgeschlagen und wird nicht automatisch wiederholt. Verwende „Aktualisieren“, um es erneut zu versuchen."
