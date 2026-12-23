@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.x"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Build frontend
+        run: cd web/static && npm install && npm run build
+
+      - name: Fetch plumesign
+        run: desktop/scripts/fetch-plumesign.sh
+
+      - name: Install NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+
+      - name: Build Windows desktop apps
+        working-directory: desktop/app
+        env:
+          VERSION: 0.0.0-test.${{ github.run_number }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          npm install
+          npm run build:release -- -platform=windows/amd64
+
+      - name: Collect installers
+        run: |
+          set -euo pipefail
+          mkdir -p desktop/app/installers
+          find desktop/app/build -maxdepth 2 -type f -name '*Setup*.exe' \
+            -exec cp {} desktop/app/installers/ \;
+          ls -la desktop/app/installers/
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: test
+          path: desktop/app/installers/
+          retention-days: 7
