@@ -639,7 +639,8 @@
                 "devices": "Dispositivi",
                 "logout": "Esci",
                 "app_ids": "App ID",
-                "nickname": "Soprannome"
+                "nickname": "Soprannome",
+                "relogin": "Accedi di nuovo"
             },
             "empty": "Nessun account trovato"
         },

@@ -639,7 +639,8 @@
                 "devices": "设备管理",
                 "logout": "登出",
                 "app_ids": "App ID",
-                "nickname": "昵称"
+                "nickname": "昵称",
+                "relogin": "重新登录"
             },
             "empty": "未找到帐号"
         },

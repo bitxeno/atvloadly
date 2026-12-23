@@ -452,6 +452,9 @@ func runLoginMessage(mgr *manager.WebsocketManager, loginMgr *manager.LoginManag
 		mgr.WriteMessage("Login Failed!")
 		return
 	}
+	if err := ClearAccountInvalid(account); err != nil {
+		log.Err(err).Msg("Failed to clear the invalid account state after login")
+	}
 	mgr.WriteMessage("Login Succeeded!")
 }
 

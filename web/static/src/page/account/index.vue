@@ -34,6 +34,8 @@
               <td class="atv-field" :data-label="$t('account.table.header.status')"><span class="atv-status" :class="statusClass(account.status)">{{ statusLabel(account.status) }}</span></td>
               <td class="atv-action-cell">
                 <div class="atv-account-action-row">
+                <button v-if="account.status === 'invalid'" type="button" class="btn btn-sm btn-primary atv-account-action"
+                  @click="showLoginDialog(email)">{{ $t("account.table.button.relogin") }}</button>
                 <button type="button" class="btn btn-sm btn-ghost atv-account-action"
                   @click="openNicknameModal(email, account.nickname)">{{ $t("account.table.button.nickname") }}</button>
                 <button type="button" class="btn btn-sm btn-ghost atv-account-action" @click="openCertModal(email)">{{
@@ -854,8 +856,10 @@ export default {
         });
     },
 
-    showLoginDialog() {
-      this.$refs.loginModal.show();
+    // showLoginDialog opens the login dialog, prefilled with email when an
+    // existing account logs in again.
+    showLoginDialog(email = "") {
+      this.$refs.loginModal.show(typeof email === "string" ? email : "");
     },
   },
 };

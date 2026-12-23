@@ -636,7 +636,8 @@
                 "devices": "Appareils",
                 "logout": "Déconnexion",
                 "app_ids": "App IDs",
-                "nickname": "Surnom"
+                "nickname": "Surnom",
+                "relogin": "Se reconnecter"
             },
             "empty": "Aucun compte trouvé"
         },

@@ -133,9 +133,11 @@ export default {
         };
     },
     methods: {
-        show() {
+        // show opens the login dialog. account prefills the Apple ID when an
+        // existing account has to log in again.
+        show(account = "") {
             this.loginDialogVisible = true;
-            this.loginForm.account = "";
+            this.loginForm.account = account;
             this.loginForm.password = "";
             this.authForm.authcode = "";
             this.loginErr = "";

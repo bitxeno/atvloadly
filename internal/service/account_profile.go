@@ -39,15 +39,40 @@ func GetAppleAccounts() (*model.Accounts, error) {
 		nicknames[p.ID] = p.Nickname
 	}
 
+	// The engine's account list has no status. An account is invalid when a
+	// refresh of one of its apps ended with Apple asking to log in again.
+	var invalidEmails []string
+	if result := db.Store().Model(&model.InstalledApp{}).
+		Where("refreshed_error = ?", model.RefreshedErrorInvalidAccount).
+		Distinct().Pluck("LOWER(account)", &invalidEmails); result.Error != nil {
+		return nil, result.Error
+	}
+	invalid := make(map[string]bool, len(invalidEmails))
+	for _, email := range invalidEmails {
+		invalid[email] = true
+	}
+
 	for key, account := range accounts.Accounts {
 		email := account.Email
 		if email == "" {
 			email = key
 		}
 		account.Nickname = nicknames[accountProfileID(email)]
+		if invalid[strings.ToLower(email)] {
+			account.Status = "invalid"
+		}
 		accounts.Accounts[key] = account
 	}
 	return accounts, nil
+}
+
+// ClearAccountInvalid forgets that the apps of an account failed because it
+// had to log in again. It is called after a successful login, so the account
+// shows as valid and automatic refresh picks its apps up again.
+func ClearAccountInvalid(email string) error {
+	return db.Store().Model(&model.InstalledApp{}).
+		Where("LOWER(account) = LOWER(?) AND refreshed_error = ?", strings.TrimSpace(email), model.RefreshedErrorInvalidAccount).
+		Update("refreshed_error", model.RefreshedErrorNone).Error
 }
 
 // LogoutAppleAccount signs the account out and removes its profile: signing

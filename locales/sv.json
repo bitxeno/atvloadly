@@ -639,7 +639,8 @@
         "devices": "Enheter",
         "logout": "Logga ut",
         "app_ids": "App-ID:n",
-        "nickname": "Smeknamn"
+        "nickname": "Smeknamn",
+        "relogin": "Logga in igen"
       },
       "empty": "Inga konton hittades"
     },
