@@ -154,10 +154,8 @@ func (t *Task) RunSchedule() error {
 	// Recover keeps a panicking job (a refresh or an update check) from
 	// taking the whole service down.
 	next := cron.New(cron.WithChain(cron.Recover(cron.DefaultLogger)))
-	if app.Settings.Task.Enabled {
-		if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.Run); err != nil {
-			return err
-		}
+	if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.runScheduled); err != nil {
+		return err
 	}
 	if hours := app.Settings.Update.CheckInterval; hours > 0 {
 		if _, err := next.AddFunc(updateCheckSpec(hours), t.CheckUpdates); err != nil {
@@ -169,11 +167,6 @@ func (t *Task) RunSchedule() error {
 	}
 	// The install page stages uploads and source downloads that only it
 	// releases; an abandoned page leaves them behind.
-	// Automatic backups use the refresh running time, but do not depend on
-	// automatic refresh being enabled.
-	if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.RunAutoBackups); err != nil {
-		return err
-	}
 	if _, err := next.AddFunc("@hourly", removeStaleTempFiles); err != nil {
 		return err
 	}
@@ -626,6 +619,12 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, automatic bo
 	}
 	if v.ID == 0 || v.UDID == "" {
 		return nil, fmt.Errorf("app is not installed, nothing to back up")
+	}
+	// Backups are stored next to the installed IPA. A download URL is not a
+	// place on disk: filepath would turn it into a directory under the
+	// working directory.
+	if ipa.IsRemoteURL(v.IpaPath) {
+		return nil, fmt.Errorf("app record has no local ipa, nothing to back up")
 	}
 	bundleID := installedBundleIDOf(v)
 	if bundleID == "" {

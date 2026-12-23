@@ -1,9 +1,13 @@
 package task
 
 import (
+	"context"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/bitxeno/atvloadly/internal/db"
 	"github.com/bitxeno/atvloadly/internal/model"
 )
 
@@ -62,8 +66,67 @@ func TestRefreshBackupDue(t *testing.T) {
 	if !refreshBackupDue(v, manual) {
 		t.Fatal("a manual backup should not replace the automatic one")
 	}
-	if !refreshBackupDue(model.InstalledApp{}, after) {
-		t.Fatal("an app that was never refreshed should be backed up")
+	// A record that never refreshed successfully is retried on every run.
+	if !refreshBackupDue(model.InstalledApp{}, nil) {
+		t.Fatal("an app that was never refreshed and has no backup should be backed up")
+	}
+	if refreshBackupDue(model.InstalledApp{}, after) {
+		t.Fatal("an app that was never refreshed should not be backed up on every retry")
+	}
+}
+
+// A source update is queued with the build it installs. The backup taken
+// before it must use the installed record: its local IPA path decides where
+// the archive goes, and its version is the one the data belongs to.
+func TestRefreshBackupTargetUsesInstalledRecord(t *testing.T) {
+	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}, &model.AppBackup{}); err != nil {
+		t.Fatal(err)
+	}
+	installed := model.InstalledApp{
+		IpaName: "app", IpaPath: "/data/ipa/1/app.ipa", Version: "1.0", UDID: "DEVICE",
+		AutoBackup: model.AppAutoBackup{Mode: model.AutoBackupBeforeRefresh, Keep: 3},
+	}
+	if err := db.Store().Create(&installed).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	update := installed
+	update.IpaPath = "https://example.com/releases/2.0/app.ipa"
+	update.Version = "2.0"
+
+	target, due := refreshBackupTarget(update)
+	if !due {
+		t.Fatal("an app without backups should be backed up before its update")
+	}
+	if target.IpaPath != installed.IpaPath || target.Version != installed.Version {
+		t.Fatalf("backup target = %s (%s), want the installed record %s (%s)", target.IpaPath, target.Version, installed.IpaPath, installed.Version)
+	}
+
+	off := update
+	off.AutoBackup = model.AppAutoBackup{}
+	if _, due := refreshBackupTarget(off); due {
+		t.Fatal("an app without the setting should not be backed up")
+	}
+}
+
+// A record whose IPA is a download URL has no backup directory: nothing may
+// be created under the working directory.
+func TestRunBackupRejectsRemoteIPA(t *testing.T) {
+	t.Chdir(t.TempDir())
+	v := model.InstalledApp{UDID: "DEVICE", IpaPath: "https://example.com/releases/2.0/app.ipa", BundleIdentifier: "com.example.app"}
+	v.ID = 1
+
+	// The check must come before the device lookup, which also fails here.
+	_, err := new().runBackup(context.Background(), v, true, nil)
+	if err == nil || !strings.Contains(err.Error(), "no local ipa") {
+		t.Fatalf("runBackup(remote ipa) err = %v, want the missing local ipa error", err)
+	}
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("runBackup(remote ipa) created %v in the working directory", entries)
 	}
 }
 

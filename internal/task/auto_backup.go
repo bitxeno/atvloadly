@@ -13,9 +13,20 @@ import (
 	"github.com/bitxeno/atvloadly/internal/service"
 )
 
+// runScheduled is the job of the refresh schedule: the automatic refresh when
+// it is enabled, then the automatic backups, which do not depend on it. They
+// share one job because cron runs separate jobs at the same time, and a backup
+// queued first would make the refresh of the same app be skipped.
+func (t *Task) runScheduled() {
+	if app.Settings.Task.Enabled {
+		t.Run()
+	}
+	t.RunAutoBackups()
+}
+
 // RunAutoBackups queues a backup of every app whose automatic backup interval
-// has passed. It runs on the refresh schedule. Apps whose device is not
-// reachable right now are left for a later run.
+// has passed. Apps whose device is not reachable right now, and apps already
+// queued for another operation, are left for a later run.
 func (t *Task) RunAutoBackups() {
 	apps, err := service.GetEnableAppList()
 	if err != nil {
@@ -60,23 +71,38 @@ func (t *Task) RunAutoBackups() {
 // backup before each refresh, then lets the refresh or update go on. A failed
 // backup never blocks it: an app that is not refreshed stops opening.
 func (t *Task) backupBeforeRefresh(v model.InstalledApp) {
-	if v.ID == 0 || v.AutoBackup.Mode != model.AutoBackupBeforeRefresh {
-		return
-	}
-	backups, err := service.GetAppBackups(v.ID)
-	if err != nil {
-		log.Err(err).Msgf("Failed to list the backups of %s", v.IpaName)
-		return
-	}
-	if !refreshBackupDue(v, backups) {
+	stored, due := refreshBackupTarget(v)
+	if !due {
 		return
 	}
 
-	log.Infof("Backing up %s before its refresh", v.IpaName)
-	if _, err := t.runBackup(context.Background(), v, true, nil); err != nil {
-		log.Err(err).Msgf("Backup before refresh failed: %s", v.IpaName)
-		notifyAutoBackupFailed(v, err)
+	log.Infof("Backing up %s before its refresh", stored.IpaName)
+	if _, err := t.runBackup(context.Background(), stored, true, nil); err != nil {
+		log.Err(err).Msgf("Backup before refresh failed: %s", stored.IpaName)
+		notifyAutoBackupFailed(stored, err)
 	}
+}
+
+// refreshBackupTarget returns the installed record to back up before v is
+// refreshed or updated, and whether a backup is due. A source update is queued
+// with the build it installs, whose IPA path is a download URL and whose
+// version is the new one; the backup belongs to what is installed now, so the
+// stored record is used.
+func refreshBackupTarget(v model.InstalledApp) (model.InstalledApp, bool) {
+	if v.ID == 0 || v.AutoBackup.Mode != model.AutoBackupBeforeRefresh {
+		return v, false
+	}
+	stored, err := service.GetApp(v.ID)
+	if err != nil {
+		log.Err(err).Msgf("Failed to load the installed record of %s", v.IpaName)
+		return v, false
+	}
+	backups, err := service.GetAppBackups(stored.ID)
+	if err != nil {
+		log.Err(err).Msgf("Failed to list the backups of %s", stored.IpaName)
+		return v, false
+	}
+	return *stored, refreshBackupDue(*stored, backups)
 }
 
 // latestAutoBackup returns the newest automatic backup in backups, which are
@@ -103,11 +129,15 @@ func intervalBackupDue(setting model.AppAutoBackup, backups []model.AppBackup, n
 
 // refreshBackupDue reports whether the app has no automatic backup newer than
 // its last successful refresh. A refresh that fails is retried, and the retry
-// must not take the same backup again.
+// must not take the same backup again. An app that never refreshed
+// successfully is retried on every run, so one automatic backup covers it.
 func refreshBackupDue(v model.InstalledApp, backups []model.AppBackup) bool {
 	last, ok := latestAutoBackup(backups)
-	if !ok || v.RefreshedDate == nil {
+	if !ok {
 		return true
+	}
+	if v.RefreshedDate == nil {
+		return false
 	}
 	return !last.CreatedAt.After(*v.RefreshedDate)
 }

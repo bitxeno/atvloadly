@@ -103,8 +103,8 @@ func TestSchedulerConcurrentReload(t *testing.T) {
 		t.Fatal("scheduler missing after concurrent reloads")
 	}
 
-	if n := len(tk.c.Entries()); n != 5 {
-		t.Fatalf("got %d scheduled jobs, want 5", n)
+	if n := len(tk.c.Entries()); n != 4 {
+		t.Fatalf("got %d scheduled jobs, want 4", n)
 	}
 
 	for _, entry := range tk.c.Entries() {
