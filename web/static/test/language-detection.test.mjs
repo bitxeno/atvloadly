@@ -16,7 +16,8 @@ test("the selected UI language survives a change to the generic i18next cache", 
 
   const vite = await createServer({ server: { middlewareMode: true, hmr: false } });
   t.after(() => vite.close());
-  const { default: i18n } = await vite.ssrLoadModule("/src/i18n.js");
+  const { default: i18n, i18nReady, languages } = await vite.ssrLoadModule("/src/i18n.js");
+  await i18nReady;
 
   for (const lang of ["zh-CN", "sv"]) {
     await i18n.changeLanguage(lang);
@@ -29,4 +30,13 @@ test("the selected UI language survives a change to the generic i18next cache", 
   window.location.search = "?lng=zh";
   await i18n.changeLanguage();
   assert.equal(i18n.resolvedLanguage, "zh-CN");
+
+  for (const lang of Object.keys(languages)) {
+    await i18n.changeLanguage(lang);
+    assert.equal(i18n.resolvedLanguage, lang);
+  }
+  for (const [lang, resolved] of [["de-AT", "de"], ["sr-Latn-RS", "sr-Latn"], ["ja", "en"]]) {
+    await i18n.changeLanguage(lang);
+    assert.equal(i18n.resolvedLanguage, resolved);
+  }
 });
