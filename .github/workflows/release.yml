@@ -388,6 +388,24 @@ jobs:
             done
           ls -la dist
 
+      # One sha256 line per uploaded asset, so a download can be verified with
+      # `sha256sum -c checksums.txt` (or `shasum -a 256 -c` on macOS) once
+      # every asset sits in one directory. The format is plain `sha256sum`
+      # output — two spaces and the bare file name — the same layout GitHub
+      # publishes for its own CLI releases.
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          rm -f checksums.txt
+          # File names carry no spaces after the rename step above, and
+          # hashing from inside each directory keeps the path off the line.
+          for file in build/*.tar.gz dist/*.dmg dist/*-setup.exe; do
+            [ -f "$file" ] || continue
+            ( cd "$(dirname "$file")" && sha256sum "$(basename "$file")" ) >> checksums.txt
+          done
+          sort -k2 -o checksums.txt checksums.txt
+          cat checksums.txt
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
@@ -395,6 +413,7 @@ jobs:
             ./build/*.tar.gz
             dist/*.dmg
             dist/*-setup.exe
+            checksums.txt
           # Any hyphen is a prerelease, matching the Docker latest guard.
           prerelease: ${{ contains(github.ref_name, '-') }}
           name: "${{ github.ref_name }} - tvOS 17.4+"
