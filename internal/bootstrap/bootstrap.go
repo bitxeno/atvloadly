@@ -7,6 +7,7 @@ package bootstrap
 import (
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/log"
@@ -17,6 +18,10 @@ import (
 	"github.com/bitxeno/atvloadly/internal/task"
 	"github.com/bitxeno/atvloadly/web"
 )
+
+// stopTimeout limits how long stop waits for a running install. Docker kills
+// the container 10 seconds after asking it to stop.
+const stopTimeout = 8 * time.Second
 
 // Options configures a service run. Zero fields fall back to the same
 // defaults the server command uses.
@@ -42,7 +47,8 @@ type Options struct {
 
 // Run initializes the service and serves the web app. It returns after the
 // listener is bound (the service keeps running in the background); stop shuts
-// the listener down and returns once the web app has stopped.
+// the web app down, gives a running install up to stopTimeout to finish and
+// returns.
 func Run(opts Options) (addr string, stop func(), err error) {
 	conf, err := app.InitConfig(opts.ConfigFile, opts.Debug)
 	if err != nil {
@@ -121,15 +127,13 @@ func Run(opts Options) (addr string, stop func(), err error) {
 		}
 	}()
 
-	stopped := make(chan struct{})
-	go func() {
-		<-stopped
-		manager.StopDeviceManager()
+	stop = func() {
 		_ = listener.Close()
 		<-serving
-	}()
-
-	return listener.Addr().String(), func() { close(stopped) }, nil
+		task.Shutdown(stopTimeout)
+		manager.StopDeviceManager()
+	}
+	return listener.Addr().String(), stop, nil
 }
 
 // initSigning configures the external certificate signing mode and removes

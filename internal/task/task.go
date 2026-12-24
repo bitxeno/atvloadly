@@ -32,6 +32,9 @@ type Task struct {
 	chExitQueue     chan bool
 	queueStartOnce  sync.Once
 	queueStopOnce   sync.Once
+	// itemMu is held while a queued item runs. Shutdown keeps it locked, so
+	// that no other item starts.
+	itemMu sync.Mutex
 
 	// RefreshingDevices prevents concurrent refresh operations for the same device UDID
 	RefreshingDevices sync.Map
@@ -231,6 +234,26 @@ func (t *Task) Stop() {
 	}
 }
 
+// Shutdown stops the schedule and the queue, cancels a running backup and waits
+// up to timeout for the running item to finish.
+func (t *Task) Shutdown(timeout time.Duration) {
+	t.operationCancels.Range(func(_, cancel any) bool {
+		cancel.(context.CancelFunc)()
+		return true
+	})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t.Stop()
+		t.itemMu.Lock()
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		log.Warn("Shutting down while a task is still running")
+	}
+}
+
 // removeStaleTempFiles removes the staged files abandoned in the upload
 // directory, see service.RemoveStaleTempFiles.
 func removeStaleTempFiles() {
@@ -419,6 +442,9 @@ func (t *Task) runQueue() {
 }
 
 func (t *Task) tryInstallApp(item TaskItem) {
+	t.itemMu.Lock()
+	defer t.itemMu.Unlock()
+
 	switch item.Operation {
 	case OpBackup, OpAutoBackup:
 		t.tryBackupApp(item)
@@ -1129,6 +1155,11 @@ func (t *Task) refreshDeviceApps(device model.Device) error {
 
 func ScheduleRefreshApps() error {
 	return instance.RunSchedule()
+}
+
+// Shutdown stops all background work, see Task.Shutdown.
+func Shutdown(timeout time.Duration) {
+	instance.Shutdown(timeout)
 }
 
 func RefreshApp(v model.InstalledApp) {
