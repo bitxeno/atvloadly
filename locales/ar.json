@@ -30,6 +30,7 @@
         "content": "الحساب: {{.account}}\nالخطأ: {{.error}}",
         "batch_title": "فشل تنفيذ مهمة التحديث في atvloadly",
         "batch_content": "{{.name}}: {{.error}}\n\n",
+        "backup_title": "atvloadly: فشل النسخ الاحتياطي التلقائي",
         "update_title": "atvloadly: تحديثات التطبيقات",
         "update_available": "{{.name}}: الإصدار {{.version}} متاح\n",
         "update_attention": "{{.name}}: التحديث يحتاج إلى انتباه: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "إدارة",
                 "manage_warning": "إدارة النسخ الاحتياطية المحفوظة. احذف النسخ التي لم تعد تحتاجها.",
                 "download": "تنزيل"
+            },
+            "auto_backup": {
+                "tab": "تلقائي",
+                "tips": "ينسخ بيانات هذا التطبيق احتياطيًا بشكل تلقائي خلال فترة التحديث التلقائي. يجب أن يكون التطبيق مغلقًا على الجهاز أثناء النسخ الاحتياطي.",
+                "mode": "النسخ الاحتياطي",
+                "mode_off": "أبدًا",
+                "mode_interval": "كل بضعة أيام",
+                "mode_before_refresh": "قبل كل تحديث",
+                "interval_days": "عدد الأيام بين نسخة وأخرى",
+                "keep": "عدد النسخ التلقائية التي يُحتفظ بها",
+                "save": "حفظ",
+                "saved": "تم الحفظ.",
+                "badge": "تلقائي"
             },
             "operation": {
                 "backup_title": "جارٍ نسخ بيانات {{name}} احتياطيًا",

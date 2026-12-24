@@ -85,6 +85,9 @@ const (
 	OpBackup
 	// OpRestore restores one of the app's saved data backups.
 	OpRestore
+	// OpAutoBackup is an OpBackup started by the app's automatic backup
+	// setting instead of the user.
+	OpAutoBackup
 )
 
 // installOperationKey identifies one queued installation. Installed apps have
@@ -151,10 +154,8 @@ func (t *Task) RunSchedule() error {
 	// Recover keeps a panicking job (a refresh or an update check) from
 	// taking the whole service down.
 	next := cron.New(cron.WithChain(cron.Recover(cron.DefaultLogger)))
-	if app.Settings.Task.Enabled {
-		if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.Run); err != nil {
-			return err
-		}
+	if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.runScheduled); err != nil {
+		return err
 	}
 	if hours := app.Settings.Update.CheckInterval; hours > 0 {
 		if _, err := next.AddFunc(updateCheckSpec(hours), t.CheckUpdates); err != nil {
@@ -348,7 +349,7 @@ func (t *Task) startInstallAppInternal(v model.InstalledApp, notify bool, batchI
 	select {
 	case t.InstallAppQueue <- TaskItem{App: v, Notify: notify, BatchID: batchID, Key: key, Operation: op, RevokeCertificateSerial: revokeSerial, BackupID: backupID, invalidAccounts: invalidAccounts}:
 		switch op {
-		case OpBackup:
+		case OpBackup, OpAutoBackup:
 			t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateQueued, Step: OperationStepQueued, Percent: -1, Cancelable: true})
 		case OpRestore:
 			t.setOperationProgress(v.ID, OperationProgress{Operation: OperationRestore, State: OperationStateQueued, Step: OperationStepQueued, Percent: -1})
@@ -415,13 +416,15 @@ func (t *Task) runQueue() {
 
 func (t *Task) tryInstallApp(item TaskItem) {
 	switch item.Operation {
-	case OpBackup:
+	case OpBackup, OpAutoBackup:
 		t.tryBackupApp(item)
 		return
 	case OpRestore:
 		t.tryRestoreApp(item)
 		return
 	}
+
+	t.backupBeforeRefresh(item.App)
 
 	// Decide before resolveIPA replaces a remote IpaPath with the downloaded file.
 	refresh := usesRefreshMode(item.App, item.Operation == OpReinstall)
@@ -574,7 +577,8 @@ func (t *Task) tryBackupApp(item TaskItem) {
 	}()
 
 	t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateRunning, Step: OperationStepPrepare, Percent: -1, Cancelable: true})
-	_, err := t.runBackup(ctx, v, func(step string, percent int, detail string) {
+	automatic := item.Operation == OpAutoBackup
+	_, err := t.runBackup(ctx, v, automatic, func(step string, percent int, detail string) {
 		t.setOperationProgress(v.ID, OperationProgress{Operation: OperationBackup, State: OperationStateRunning, Step: step, Percent: percent, Detail: detail, Cancelable: backupStepCancelable(step)})
 	})
 	if err != nil {
@@ -591,6 +595,9 @@ func (t *Task) tryBackupApp(item TaskItem) {
 		}
 		t.failOperationProgress(v.ID, err)
 		t.trackBatchProgress(item, false, err)
+		if automatic {
+			notifyAutoBackupFailed(v, err)
+		}
 		return
 	}
 	if setErr := service.SetAppOperationError(v.ID, ""); setErr != nil {
@@ -603,13 +610,21 @@ func (t *Task) tryBackupApp(item TaskItem) {
 // runBackup packs the data container into a new zip archive in the app's
 // backup directory and records it. onStep receives the step updates of the
 // operation (may be nil). Canceling ctx stops the backup: the partial staging
-// directory and archive are removed and no backup record is created.
-func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(step string, percent int, detail string)) (*model.AppBackup, error) {
+// directory and archive are removed and no backup record is created. An
+// automatic backup is recorded as such and then removes the automatic backups
+// the app no longer keeps.
+func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, automatic bool, onStep func(step string, percent int, detail string)) (*model.AppBackup, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	if v.ID == 0 || v.UDID == "" {
 		return nil, fmt.Errorf("app is not installed, nothing to back up")
+	}
+	// Backups are stored next to the installed IPA. A download URL is not a
+	// place on disk: filepath would turn it into a directory under the
+	// working directory.
+	if ipa.IsRemoteURL(v.IpaPath) {
+		return nil, fmt.Errorf("app record has no local ipa, nothing to back up")
 	}
 	bundleID := installedBundleIDOf(v)
 	if bundleID == "" {
@@ -671,10 +686,13 @@ func (t *Task) runBackup(ctx context.Context, v model.InstalledApp, onStep func(
 		_ = os.Remove(archivePath)
 		return nil, err
 	}
-	backup := &model.AppBackup{AppID: v.ID, FileName: name, Size: info.Size(), AppVersion: v.Version}
+	backup := &model.AppBackup{AppID: v.ID, FileName: name, Size: info.Size(), AppVersion: v.Version, Automatic: automatic}
 	if err := service.CreateAppBackup(backup); err != nil {
 		_ = os.Remove(archivePath)
 		return nil, fmt.Errorf("save backup record: %w", err)
+	}
+	if automatic {
+		pruneAutoBackups(v)
 	}
 	return backup, nil
 }

@@ -30,6 +30,7 @@
         "content": "Account: {{.account}}\nErrore: {{.error}}",
         "batch_title": "atvloadly: esecuzione dell'attività di aggiornamento non riuscita",
         "batch_content": "{{.name}}: {{.error}}\n\n",
+        "backup_title": "atvloadly: backup automatico non riuscito",
         "update_title": "atvloadly: aggiornamenti delle app",
         "update_available": "{{.name}}: è disponibile la versione {{.version}}\n",
         "update_attention": "{{.name}}: l'aggiornamento richiede attenzione: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Gestisci",
                 "manage_warning": "Gestisci i backup salvati. Elimina i backup che non ti servono più.",
                 "download": "Scarica"
+            },
+            "auto_backup": {
+                "tab": "Automatico",
+                "tips": "Esegue il backup dei dati di questa app in automatico, nella fascia oraria del rinnovo automatico. Quando parte il backup l'app deve essere chiusa sul dispositivo.",
+                "mode": "Esegui il backup",
+                "mode_off": "Mai",
+                "mode_interval": "Ogni tot giorni",
+                "mode_before_refresh": "Prima di ogni rinnovo o aggiornamento",
+                "interval_days": "Giorni tra un backup e l'altro",
+                "keep": "Backup automatici da conservare",
+                "save": "Salva",
+                "saved": "Salvato.",
+                "badge": "auto"
             },
             "operation": {
                 "backup_title": "Backup di {{name}} in corso",

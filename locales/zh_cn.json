@@ -30,6 +30,7 @@
         "content": "帐号：{{.account}}\n错误日志：{{.error}}",
         "batch_title": "atvloadly 刷新任务执行失败",
         "batch_content": "{{.name}}: {{.error}}\n\n",
+        "backup_title": "atvloadly：自动备份失败",
         "update_title": "atvloadly：应用更新",
         "update_available": "{{.name}}：新版本 {{.version}} 可用\n",
         "update_attention": "{{.name}}：更新需要处理：{{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "管理",
                 "manage_warning": "管理已保存的备份，可以删除不再需要的备份。",
                 "download": "下载"
+            },
+            "auto_backup": {
+                "tab": "自动",
+                "tips": "在自动刷新的运行时间段内自动备份此应用的数据。备份时设备上的应用必须处于关闭状态。",
+                "mode": "备份时机",
+                "mode_off": "从不",
+                "mode_interval": "每隔几天",
+                "mode_before_refresh": "每次刷新或更新之前",
+                "interval_days": "两次备份间隔的天数",
+                "keep": "保留的自动备份数量",
+                "save": "保存",
+                "saved": "已保存。",
+                "badge": "自动"
             },
             "operation": {
                 "backup_title": "正在备份 {{name}}",

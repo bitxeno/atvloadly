@@ -368,6 +368,14 @@ export default {
     });
   },
 
+  setAppAutoBackup: (id, setting) => {
+    return request({
+      url: `/api/apps/${id}/auto-backup`,
+      method: "post",
+      data: setting,
+    });
+  },
+
   getOperationProgress: (id) => {
     return request({
       url: `/api/apps/${id}/operation-progress`,

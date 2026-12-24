@@ -30,6 +30,7 @@
         "content": "Account: {{.account}}\nFehler: {{.error}}",
         "batch_title": "atvloadly: Auffrischen fehlgeschlagen",
         "batch_content": "{{.name}}: {{.error}}\n\n",
+        "backup_title": "atvloadly: automatische Sicherung fehlgeschlagen",
         "update_title": "atvloadly: App-Updates",
         "update_available": "{{.name}}: {{.version}} ist verfügbar\n",
         "update_attention": "{{.name}}: Update erfordert Aufmerksamkeit: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Verwalten",
                 "manage_warning": "Verwalte gespeicherte Sicherungen. Lösche Sicherungen, die du nicht mehr brauchst.",
                 "download": "Herunterladen"
+            },
+            "auto_backup": {
+                "tab": "Automatisch",
+                "tips": "Sichert die Daten dieser App automatisch im Zeitfenster des automatischen Auffrischens. Die App muss auf dem Gerät geschlossen sein, wenn die Sicherung läuft.",
+                "mode": "Sichern",
+                "mode_off": "Nie",
+                "mode_interval": "Alle paar Tage",
+                "mode_before_refresh": "Vor jedem Auffrischen oder Update",
+                "interval_days": "Tage zwischen zwei Sicherungen",
+                "keep": "Automatische Sicherungen, die behalten werden",
+                "save": "Speichern",
+                "saved": "Gespeichert.",
+                "badge": "auto"
             },
             "operation": {
                 "backup_title": "{{name}} wird gesichert",

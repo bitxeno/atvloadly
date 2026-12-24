@@ -30,6 +30,7 @@
         "content": "Account: {{.account}}\nError: {{.error}}",
         "batch_title": "atvloadly refresh task execution failed",
         "batch_content": "{{.name}}: {{.error}}\n\n",
+        "backup_title": "atvloadly: automatic backup failed",
         "update_title": "atvloadly: app updates",
         "update_available": "{{.name}}: {{.version}} is available\n",
         "update_attention": "{{.name}}: update needs attention: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Manage",
                 "manage_warning": "Manage saved backups. Delete backups you no longer need.",
                 "download": "Download"
+            },
+            "auto_backup": {
+                "tab": "Automatic",
+                "tips": "Back up this app's data automatically during the Auto Refresh running time period. The app must be closed on the device when the backup runs.",
+                "mode": "Back up",
+                "mode_off": "Never",
+                "mode_interval": "Every few days",
+                "mode_before_refresh": "Before each refresh or update",
+                "interval_days": "Days between backups",
+                "keep": "Automatic backups to keep",
+                "save": "Save",
+                "saved": "Saved.",
+                "badge": "auto"
             },
             "operation": {
                 "backup_title": "Backing up {{name}}",

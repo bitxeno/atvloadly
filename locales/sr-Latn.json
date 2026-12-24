@@ -30,6 +30,7 @@
     "content": "Nalog: {{.account}}\nGreška: {{.error}}",
     "batch_title": "atvloadly: osvežavanje nije uspelo",
     "batch_content": "{{.name}}: {{.error}}\n\n",
+    "backup_title": "atvloadly: automatska rezervna kopija nije uspela",
     "update_title": "atvloadly: dostupna ažuriranja aplikacija",
     "update_available": "{{.name}}: dostupna je verzija {{.version}}\n",
     "update_attention": "{{.name}}: ažuriranje zahteva pažnju: {{.error}}\n",
@@ -110,6 +111,19 @@
                 "manage": "Upravljanje",
                 "manage_warning": "Upravljajte sačuvanim kopijama. Obrišite nepotrebne.",
                 "download": "Preuzmi"
+      },
+      "auto_backup": {
+          "tab": "Automatski",
+          "tips": "Automatski pravi rezervnu kopiju podataka ove aplikacije u vreme automatskog osvežavanja. Aplikacija mora biti zatvorena na uređaju dok se pravi kopija.",
+          "mode": "Pravi rezervnu kopiju",
+          "mode_off": "Nikad",
+          "mode_interval": "Na svakih nekoliko dana",
+          "mode_before_refresh": "Pre svakog osvežavanja ili ažuriranja",
+          "interval_days": "Dana između dve kopije",
+          "keep": "Broj automatskih kopija koje se čuvaju",
+          "save": "Sačuvaj",
+          "saved": "Sačuvano.",
+          "badge": "auto"
       },
       "operation": {
           "backup_title": "Pravi se rezervna kopija aplikacije {{name}}",
