@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/bitxeno/atvloadly/internal/db"
 	"github.com/bitxeno/atvloadly/internal/ipa"
 	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
@@ -505,5 +507,48 @@ func TestInstallKeySeparatesCustomIdentifiers(t *testing.T) {
 	customKey.CustomIdentifier, plainKey.CustomIdentifier = "", ""
 	if customKey != plainKey {
 		t.Fatalf("the keys differ by more than the custom identifier:\n%+v\n%+v", customKey, plainKey)
+	}
+}
+
+func TestRunItemRecordsPanicAsFailure(t *testing.T) {
+	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}); err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.Store().DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	record := model.InstalledApp{IpaName: "Broken", UDID: "udid", Account: "user@example.com", RefreshedResult: true, Enabled: true}
+	if err := db.Store().Create(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	tk := new()
+	for _, op := range []ItemOperation{OpInstall, OpBackup} {
+		if tk.enqueueOps([]model.InstalledApp{record}, false, op, "", 0) != 1 {
+			t.Fatal("failed to queue test app")
+		}
+		tk.runItem(<-tk.InstallAppQueue, func(TaskItem) { panic("unexpected data") })
+		if tk.isInstalling(record.ID) {
+			t.Fatal("app is still marked as installing")
+		}
+		if tk.currentBatch != nil {
+			t.Fatal("batch is not complete")
+		}
+	}
+
+	var got model.InstalledApp
+	if err := db.Store().First(&got, record.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.RefreshedResult || got.RefreshedError != model.RefreshedErrorInvalidOther {
+		t.Fatalf("refreshed_result = %v, refreshed_error = %v", got.RefreshedResult, got.RefreshedError)
+	}
+	if !strings.Contains(got.OperationError, "unexpected data") {
+		t.Fatalf("operation_error = %q", got.OperationError)
+	}
+	if p, _ := tk.operationProgressOf(record.ID); p.State != OperationStateError {
+		t.Fatalf("backup state = %q, want %q", p.State, OperationStateError)
 	}
 }
