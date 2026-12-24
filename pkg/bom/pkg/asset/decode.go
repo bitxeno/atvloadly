@@ -102,13 +102,12 @@ func (a *asset) KeyFormat() (*RenditionKeyFmt, error) {
 		return nil, err
 	}
 	// read key tokens
-	c.RenditionKeyTokens = make([]RenditionAttributeType, c.MaximumRenditionKeyTokenCount)
 	for i := uint32(0); i < c.MaximumRenditionKeyTokenCount; i++ {
 		t := RenditionAttributeType(0)
 		if err := binary.Read(buf, binary.LittleEndian, &t); err != nil {
 			return nil, err
 		}
-		c.RenditionKeyTokens[i] = t
+		c.RenditionKeyTokens = append(c.RenditionKeyTokens, t)
 	}
 
 	return c, nil
@@ -255,12 +254,11 @@ func (a *asset) Renditions(loop func(cb *RenditionCallback) (stop bool)) error {
 		}
 
 		// TODO: skip TLV for now
-		tmp := make([]byte, c.Csibitmaplist.TvlLength)
-		if _, err := io.ReadFull(d, tmp); err != nil {
+		if _, err := io.CopyN(io.Discard, d, int64(c.Csibitmaplist.TvlLength)); err != nil {
 			return err
 		}
 
-		// log.Printf("%s: %s: %s attrs: %+v TVL: %+v %v", c.Tag.String(), c.PixelFormat.String(), c.Csimetadata.Name.String(), attrs, c, len(tmp))
+		// log.Printf("%s: %s: %s attrs: %+v TVL: %+v %v", c.Tag.String(), c.PixelFormat.String(), c.Csimetadata.Name.String(), attrs, c, c.Csibitmaplist.TvlLength)
 		// Skip renditions the caller does not want before decompressing
 		// them. Decoding every rendition of a large Assets.car can
 		// allocate hundreds of megabytes of pixel data for a single

@@ -40,5 +40,5 @@ func (b *blockReader) Read(p []byte) (n int, err error) {
 	n, err = b.r.Read(p[:maxLen])
 	b.off += int64(n)
 
-	return n, nil
+	return n, err
 }

@@ -40,6 +40,7 @@ var (
 	// ErrBlockLengthZero = errors.New("block length is zero")
 	ErrBlockNotFound = errors.New("block not found")
 	ErrNameNotMatch  = errors.New("name not match")
+	ErrTreeLoop      = errors.New("tree nodes refer to each other")
 )
 
 func New(r io.ReadSeeker) BomParser {
@@ -64,13 +65,16 @@ func (b *bom) Parse() error {
 	b.header = header
 
 	// blockTable
-	f.Seek(int64(b.header.IndexOffset), 0)
+	if _, err := f.Seek(int64(b.header.IndexOffset), io.SeekStart); err != nil {
+		return err
+	}
 	blockTable := &BlockTable{}
 	// read table block length
-	binary.Read(f, binary.BigEndian, &blockTable.NumberOfBlockTablePointers)
+	if err := binary.Read(f, binary.BigEndian, &blockTable.NumberOfBlockTablePointers); err != nil {
+		return err
+	}
 	// read table block pointers
-	blockTable.BlockPointers = make([]*Pointer, blockTable.NumberOfBlockTablePointers)
-	for i := 0; i < int(blockTable.NumberOfBlockTablePointers); i++ {
+	for i := uint32(0); i < blockTable.NumberOfBlockTablePointers; i++ {
 		p := &Pointer{}
 		if err := binary.Read(f, binary.BigEndian, p); err != nil {
 			return err
@@ -79,19 +83,26 @@ func (b *bom) Parse() error {
 		if i == 0 && (p.Address != 0 || p.Length != 0) {
 			return errors.New("first entry not be a null entry")
 		}
-		blockTable.BlockPointers[i] = p
+		blockTable.BlockPointers = append(blockTable.BlockPointers, p)
 	}
 	b.blockTable = blockTable
 
 	// read vars
-	f.Seek(int64(header.VarsOffset), 0)
+	if _, err := f.Seek(int64(header.VarsOffset), io.SeekStart); err != nil {
+		return err
+	}
 	vars := &Vars{}
-	binary.Read(f, binary.BigEndian, &vars.Count)
-	vars.List = make([]Var, vars.Count)
-	for i := 0; i < int(vars.Count); i++ {
+	if err := binary.Read(f, binary.BigEndian, &vars.Count); err != nil {
+		return err
+	}
+	for i := uint32(0); i < vars.Count; i++ {
 		v := Var{}
-		binary.Read(f, binary.BigEndian, &v.Index)
-		binary.Read(f, binary.BigEndian, &v.Length)
+		if err := binary.Read(f, binary.BigEndian, &v.Index); err != nil {
+			return err
+		}
+		if err := binary.Read(f, binary.BigEndian, &v.Length); err != nil {
+			return err
+		}
 
 		// parse name
 		name, err := helper.ReadString(f, int(v.Length))
@@ -101,7 +112,7 @@ func (b *bom) Parse() error {
 		}
 		v.Name = name
 
-		vars.List[i] = v
+		vars.List = append(vars.List, v)
 	}
 	b.vars = vars.List
 
@@ -162,7 +173,12 @@ func (b *bom) ReadTree(name string, loop func(k io.Reader, d io.Reader) error) e
 		if err != nil {
 			return err
 		}
+		// A valid tree reads every block at most once.
+		nodes := 1
 		for tree.IsLeaf == 0 {
+			if nodes++; nodes > len(b.blockTable.BlockPointers) {
+				return ErrTreeLoop
+			}
 			pi := TreeIndex{}
 			if err := binary.Read(buf, binary.BigEndian, &pi); err != nil {
 				return err
@@ -177,7 +193,9 @@ func (b *bom) ReadTree(name string, loop func(k io.Reader, d io.Reader) error) e
 			tree.List = make([]TreeIndex, tree.Count)
 			for i := uint16(0); i < tree.Count; i++ {
 				pi := TreeIndex{}
-				binary.Read(buf, binary.BigEndian, &pi)
+				if err := binary.Read(buf, binary.BigEndian, &pi); err != nil {
+					return err
+				}
 				tree.List[i] = pi
 
 				// get key and data
@@ -194,7 +212,7 @@ func (b *bom) ReadTree(name string, loop func(k io.Reader, d io.Reader) error) e
 				}
 				vbuf, err := b.blockReader(pi.ValueIndex)
 				if err != nil {
-					// return err
+					return err
 				}
 				// loop callback entry
 				if err := loop(kbuf, vbuf); err != nil {
@@ -204,6 +222,9 @@ func (b *bom) ReadTree(name string, loop func(k io.Reader, d io.Reader) error) e
 
 			if tree.Forward == 0 {
 				return nil
+			}
+			if nodes++; nodes > len(b.blockTable.BlockPointers) {
+				return ErrTreeLoop
 			}
 
 			tree, buf, err = b.readTree(tree.Forward)
@@ -223,9 +244,10 @@ func (b *bom) readTree(index uint32) (*Tree, io.Reader, error) {
 	}
 
 	tree := &Tree{}
-	binary.Read(buf, binary.BigEndian, &tree.IsLeaf)
-	binary.Read(buf, binary.BigEndian, &tree.Count)
-	binary.Read(buf, binary.BigEndian, &tree.Forward)
-	binary.Read(buf, binary.BigEndian, &tree.Backward)
+	for _, field := range []any{&tree.IsLeaf, &tree.Count, &tree.Forward, &tree.Backward} {
+		if err := binary.Read(buf, binary.BigEndian, field); err != nil {
+			return nil, nil, err
+		}
+	}
 	return tree, buf, nil
 }
