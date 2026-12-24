@@ -542,14 +542,14 @@
         "update": {
             "title": "应用更新",
             "interval": {
-                "label": "检查更新",
+                "label": "检查应用更新",
                 "off": "关闭",
                 "every_hour": "每小时",
                 "every_hours": "每 {{num}} 小时"
             },
             "release_notify": {
                 "label": "atvloadly 新版本",
-                "tips": "atvloadly 发布新版本时发送通知。使用上方的通知渠道，桌面应用还会显示系统通知。"
+                "tips": "atvloadly 发布新版本时发送通知。atvloadly 会在后台独立检查新版本，不受应用更新设置影响。使用上方的通知渠道，桌面应用还会显示系统通知。"
             },
             "github_token": {
                 "label": "GitHub Token",
@@ -558,7 +558,7 @@
                 "configured_placeholder": "已配置 - 输入新值可替换",
                 "clear": "移除"
             },
-            "tips": "从 GitHub 仓库或 AltStore 来源安装的应用会在后台检查新版本，启用通知后有新版本时会通知你。自动更新会在自动刷新的运行时间段内安装，即使应用还不需要刷新。GitHub 未认证请求每小时限 60 次。",
+            "tips": "从 GitHub 仓库或 AltStore 来源安装的应用会按此间隔在后台检查更新，启用通知后有新版本时会通知你。自动更新会在自动刷新的运行时间段内安装，即使应用还不需要刷新。GitHub 未认证请求每小时限 60 次。",
             "task_disabled": "自动刷新 App 已关闭：仍会检测新版本，但不会自动安装更新。",
             "button": {
                 "submit": "保 存"

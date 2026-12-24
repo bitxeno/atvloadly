@@ -83,6 +83,11 @@ func updateCheckSpec(hours int) string {
 	}
 }
 
+// releaseCheckSpec is the cron spec of the background check for new atvloadly
+// releases. It is separate from the app update interval, so turning app update
+// checks off does not disable release checks or their notifications.
+const releaseCheckSpec = "17 */6 * * *"
+
 // UpdateApp queues the installation of target, an installed app with a new
 // build applied (see service.PrepareSourceUpdate). It returns false when the
 // app is already installing.
