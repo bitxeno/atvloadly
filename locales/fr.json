@@ -540,14 +540,14 @@
         "update": {
             "title": "Mises à jour des apps",
             "interval": {
-                "label": "Vérifier les mises à jour",
+                "label": "Vérifier les mises à jour des apps",
                 "off": "Désactivé",
                 "every_hour": "Chaque heure",
                 "every_hours": "Toutes les {{num}} heures"
             },
             "release_notify": {
                 "label": "Nouvelles versions d'atvloadly",
-                "tips": "Notifie quand une nouvelle version d'atvloadly sort. Utilise le canal de notification ci-dessus et, sur l'appli desktop, une notification système."
+                "tips": "Notifie quand une nouvelle version d'atvloadly sort. atvloadly vérifie en arrière-plan les nouvelles versions indépendamment du réglage des mises à jour des apps. Utilise le canal de notification ci-dessus et, sur l'appli desktop, une notification système."
             },
             "github_token": {
                 "label": "Jeton GitHub",
@@ -556,7 +556,7 @@
                 "configured_placeholder": "Configuré — saisissez une nouvelle valeur pour le remplacer",
                 "clear": "Retirer"
             },
-            "tips": "Les apps installées depuis un dépôt GitHub ou une source AltStore sont vérifiées en arrière-plan, et vous êtes notifié des nouvelles versions si les notifications sont activées. Les mises à jour automatiques sont installées pendant la plage horaire du renouvellement automatique, même si l'app n'a pas encore besoin d'être renouvelée. GitHub autorise 60 requêtes anonymes par heure.",
+            "tips": "Les apps installées depuis un dépôt GitHub ou une source AltStore sont vérifiées en arrière-plan à cet intervalle, et vous êtes notifié des nouvelles versions si les notifications sont activées. Les mises à jour automatiques sont installées pendant la plage horaire du renouvellement automatique, même si l'app n'a pas encore besoin d'être renouvelée. GitHub autorise 60 requêtes anonymes par heure.",
             "task_disabled": "Le renouvellement automatique des apps est désactivé : les nouvelles versions sont toujours détectées, mais les mises à jour automatiques ne sont pas installées.",
             "button": {
                 "submit": "Enregistrer"

@@ -151,7 +151,7 @@ func (t *Task) RunSchedule() error {
 		return err
 	}
 
-	// Recover keeps a panicking job (a refresh or an update check) from
+	// Recover keeps a panicking job (a refresh, update or release check) from
 	// taking the whole service down.
 	next := cron.New(cron.WithChain(cron.Recover(cron.DefaultLogger)))
 	if _, err := next.AddFunc(app.Settings.Task.CrodTime, t.runScheduled); err != nil {
@@ -161,9 +161,12 @@ func (t *Task) RunSchedule() error {
 		if _, err := next.AddFunc(updateCheckSpec(hours), t.CheckUpdates); err != nil {
 			return err
 		}
-		if _, err := next.AddFunc(updateCheckSpec(hours), CheckRelease); err != nil {
-			return err
-		}
+	}
+	// Release checks are independent of the app update interval: turning off
+	// app update checks must not silence new-release notifications or hide
+	// the release banner and the desktop tray update entry.
+	if _, err := next.AddFunc(releaseCheckSpec, CheckRelease); err != nil {
+		return err
 	}
 	// The install page stages uploads and source downloads that only it
 	// releases; an abandoned page leaves them behind.
@@ -199,6 +202,7 @@ func (t *Task) startLocked() {
 	if hours := app.Settings.Update.CheckInterval; hours > 0 {
 		log.Infof("App update check scheduled task has started, time: %s", updateCheckSpec(hours))
 	}
+	log.Infof("Release check scheduled task has started, time: %s", releaseCheckSpec)
 	t.c.Start()
 
 	// Register device connection callback to automatically refresh the application when the device is connected

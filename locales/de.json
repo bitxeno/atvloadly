@@ -540,14 +540,14 @@
         "update": {
             "title": "App-Updates",
             "interval": {
-                "label": "Nach Updates suchen",
+                "label": "Apps auf Updates prüfen",
                 "off": "Aus",
                 "every_hour": "Stündlich",
                 "every_hours": "Alle {{num}} Stunden"
             },
             "release_notify": {
                 "label": "Neue atvloadly-Releases",
-                "tips": "Benachrichtigt, wenn eine neue Version von atvloadly veröffentlicht wird. Verwendet den obigen Benachrichtigungskanal und in der Desktop-App eine Systembenachrichtigung."
+                "tips": "Benachrichtigt, wenn eine neue Version von atvloadly veröffentlicht wird. atvloadly prüft unabhängig von der App-Update-Einstellung im Hintergrund auf neue Versionen. Verwendet den obigen Benachrichtigungskanal und in der Desktop-App eine Systembenachrichtigung."
             },
             "github_token": {
                 "label": "GitHub-Token",
@@ -556,7 +556,7 @@
                 "configured_placeholder": "Konfiguriert – gib einen neuen Wert ein, um ihn zu ersetzen",
                 "clear": "Entfernen"
             },
-            "tips": "Apps, die aus einem GitHub-Repository oder einer AltStore-Quelle installiert wurden, werden im Hintergrund geprüft; bei aktivierten Benachrichtigungen wirst du über neue Versionen informiert. Automatische Updates werden im Zeitfenster des automatischen Auffrischens installiert, auch wenn die App noch nicht aufgefrischt werden muss. GitHub erlaubt 60 nicht authentifizierte Anfragen pro Stunde.",
+            "tips": "Apps, die aus einem GitHub-Repository oder einer AltStore-Quelle installiert wurden, werden in diesem Intervall im Hintergrund auf Updates geprüft; bei aktivierten Benachrichtigungen wirst du über neue Versionen informiert. Automatische Updates werden im Zeitfenster des automatischen Auffrischens installiert, auch wenn die App noch nicht aufgefrischt werden muss. GitHub erlaubt 60 nicht authentifizierte Anfragen pro Stunde.",
             "task_disabled": "„Apps automatisch auffrischen“ ist deaktiviert: Neue Versionen werden weiterhin erkannt, automatische Updates aber nicht installiert.",
             "button": {
                 "submit": "Speichern"

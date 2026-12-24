@@ -540,14 +540,14 @@
     "update": {
       "title": "Ažuriranja aplikacija",
       "interval": {
-        "label": "Provera ažuriranja",
+        "label": "Provera ažuriranja aplikacija",
         "off": "Isključeno",
         "every_hour": "Svakog sata",
         "every_hours": "Svakih {{num}} sati"
       },
       "release_notify": {
         "label": "Nova izdanja atvloadly-ja",
-        "tips": "Obavesti kada izađe nova verzija atvloadly-ja. Koristi kanal obaveštenja iznad, a u desktop aplikaciji sistemsko obaveštenje."
+        "tips": "Obavesti kada izađe nova verzija atvloadly-ja. atvloadly u pozadini proverava nove verzije nezavisno od podešavanja ažuriranja aplikacija. Koristi kanal obaveštenja iznad, a u desktop aplikaciji sistemsko obaveštenje."
       },
       "github_token": {
         "label": "GitHub token",
@@ -556,7 +556,7 @@
         "configured_placeholder": "Podešeno — unesite novu vrednost da biste zamenili postojeću",
         "clear": "Ukloni"
       },
-      "tips": "Aplikacije instalirane iz GitHub repozitorijuma ili AltStore izvora proveravaju se u pozadini, a kada su obaveštenja omogućena dobićete obaveštenje o novim verzijama. Automatska ažuriranja se instaliraju tokom perioda automatskog osvežavanja, čak i kada aplikaciju još nije potrebno osvežiti. GitHub dozvoljava 60 neautentifikovanih zahteva na sat.",
+      "tips": "Aplikacije instalirane iz GitHub repozitorijuma ili AltStore izvora proveravaju se na ažuriranja u pozadini sa ovim intervalom, a kada su obaveštenja omogućena dobićete obaveštenje o novim verzijama. Automatska ažuriranja se instaliraju tokom perioda automatskog osvežavanja, čak i kada aplikaciju još nije potrebno osvežiti. GitHub dozvoljava 60 neautentifikovanih zahteva na sat.",
       "task_disabled": "Automatsko osvežavanje aplikacija je isključeno: nove verzije će i dalje biti otkrivene, ali se automatska ažuriranja neće instalirati.",
       "button": {
         "submit": "Sačuvaj"

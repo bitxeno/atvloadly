@@ -540,14 +540,14 @@
         "update": {
             "title": "Aggiornamenti delle app",
             "interval": {
-                "label": "Controlla gli aggiornamenti",
+                "label": "Controlla gli aggiornamenti delle app",
                 "off": "Disattivato",
                 "every_hour": "Ogni ora",
                 "every_hours": "Ogni {{num}} ore"
             },
             "release_notify": {
                 "label": "Nuove release di atvloadly",
-                "tips": "Avvisa quando viene pubblicata una nuova versione di atvloadly. Usa il canale di notifica configurato sopra e, nell'app desktop, una notifica di sistema."
+                "tips": "Avvisa quando viene pubblicata una nuova versione di atvloadly. atvloadly controlla in background le nuove versioni indipendentemente dall'impostazione degli aggiornamenti delle app. Usa il canale di notifica configurato sopra e, nell'app desktop, una notifica di sistema."
             },
             "github_token": {
                 "label": "Token GitHub",
@@ -556,7 +556,7 @@
                 "configured_placeholder": "Configurato: inserisci un nuovo valore per sostituirlo",
                 "clear": "Rimuovi"
             },
-            "tips": "Le app installate da un repository GitHub o da una sorgente AltStore vengono controllate in background e, se le notifiche sono abilitate, ricevi un avviso per le nuove versioni. Gli aggiornamenti automatici vengono installati nella fascia oraria del rinnovo automatico, anche se l'app non deve ancora essere rinnovata. GitHub consente 60 richieste non autenticate all'ora.",
+            "tips": "Le app installate da un repository GitHub o da una sorgente AltStore vengono controllate in background a questo intervallo e, se le notifiche sono abilitate, ricevi un avviso per le nuove versioni. Gli aggiornamenti automatici vengono installati nella fascia oraria del rinnovo automatico, anche se l'app non deve ancora essere rinnovata. GitHub consente 60 richieste non autenticate all'ora.",
             "task_disabled": "Il rinnovo automatico delle app è disattivato: le nuove versioni vengono comunque rilevate, ma gli aggiornamenti automatici non vengono installati.",
             "button": {
                 "submit": "Salva"
