@@ -13,7 +13,7 @@ require (
 	github.com/go-resty/resty/v2 v2.6.0
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/gofiber/contrib/websocket v1.0.0
-	github.com/gofiber/fiber/v2 v2.52.14
+	github.com/gofiber/fiber/v2 v2.52.16
 	github.com/google/uuid v1.6.0
 	github.com/gookit/event v1.1.2
 	github.com/holoplot/go-avahi v1.1.0
@@ -82,8 +82,7 @@ require (
 	github.com/stretchr/testify v1.9.0 // indirect
 	github.com/technoweenie/multipartstreamer v1.0.1 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
-	github.com/valyala/fasthttp v1.55.0 // indirect
-	github.com/valyala/tcplisten v1.0.0 // indirect
+	github.com/valyala/fasthttp v1.70.0 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
