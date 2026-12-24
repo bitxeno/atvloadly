@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -51,7 +52,25 @@ func TestParseFileReturnsErrorForMissingFile(t *testing.T) {
 	}
 }
 
-func writeFixtureIPA(t *testing.T, ipaPath string) {
+func TestParseFileIgnoresNestedApp(t *testing.T) {
+	ipaPath := filepath.Join(t.TempDir(), "fixture.ipa")
+	writeFixtureIPA(t, ipaPath, "Payload/Fixture.app/Watch/Companion.app")
+
+	parsed, err := ParseFile(ipaPath)
+	if err != nil {
+		t.Fatalf("ParseFile returned error: %v", err)
+	}
+	if parsed.Identifier() != "com.example.fixture" {
+		t.Fatalf("Identifier() = %q, want %q", parsed.Identifier(), "com.example.fixture")
+	}
+	if got := parsed.Icon().Bounds().Dx(); got != 120 {
+		t.Fatalf("icon width = %d, want 120", got)
+	}
+}
+
+// writeFixtureIPA writes an IPA with one app. Each of nestedDirs gets another
+// app with its own identifier and a larger icon.
+func writeFixtureIPA(t *testing.T, ipaPath string, nestedDirs ...string) {
 	t.Helper()
 
 	file, err := os.Create(ipaPath)
@@ -60,20 +79,10 @@ func writeFixtureIPA(t *testing.T, ipaPath string) {
 	}
 
 	archive := zip.NewWriter(file)
-	plistFile, err := archive.Create("Payload/Fixture.app/Info.plist")
-	if err != nil {
-		t.Fatalf("create Info.plist: %v", err)
-	}
-	if _, err := io.WriteString(plistFile, fixtureInfoPlist); err != nil {
-		t.Fatalf("write Info.plist: %v", err)
-	}
-
-	iconFile, err := archive.Create("Payload/Fixture.app/AppIcon60x60@2x.png")
-	if err != nil {
-		t.Fatalf("create icon: %v", err)
-	}
-	if err := png.Encode(iconFile, image.NewRGBA(image.Rect(0, 0, 120, 120))); err != nil {
-		t.Fatalf("write icon: %v", err)
+	writeFixtureApp(t, archive, "Payload/Fixture.app/", fixtureInfoPlist, "AppIcon60x60@2x.png", 120)
+	for _, dir := range nestedDirs {
+		plist := strings.Replace(fixtureInfoPlist, "com.example.fixture", "com.example.fixture.nested", 1)
+		writeFixtureApp(t, archive, dir+"/", plist, "AppIcon100x100@2x.png", 200)
 	}
 
 	if err := archive.Close(); err != nil {
@@ -81,6 +90,26 @@ func writeFixtureIPA(t *testing.T, ipaPath string) {
 	}
 	if err := file.Close(); err != nil {
 		t.Fatalf("close IPA file: %v", err)
+	}
+}
+
+func writeFixtureApp(t *testing.T, archive *zip.Writer, dir, infoPlist, iconName string, iconSize int) {
+	t.Helper()
+
+	plistFile, err := archive.Create(dir + "Info.plist")
+	if err != nil {
+		t.Fatalf("create Info.plist: %v", err)
+	}
+	if _, err := io.WriteString(plistFile, infoPlist); err != nil {
+		t.Fatalf("write Info.plist: %v", err)
+	}
+
+	iconFile, err := archive.Create(dir + iconName)
+	if err != nil {
+		t.Fatalf("create icon: %v", err)
+	}
+	if err := png.Encode(iconFile, image.NewRGBA(image.Rect(0, 0, iconSize, iconSize))); err != nil {
+		t.Fatalf("write icon: %v", err)
 	}
 }
 
