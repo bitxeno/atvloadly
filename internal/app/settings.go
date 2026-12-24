@@ -1,11 +1,11 @@
 package app
 
 import (
-	"math"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
-	"time"
+	"sync"
 
 	"github.com/bitxeno/atvloadly/internal/log"
 	"github.com/bitxeno/atvloadly/internal/utils"
@@ -13,8 +13,10 @@ import (
 
 var (
 	Settings *SettingsConfiguration
+
+	settingsPath   string
+	saveSettingsMu sync.Mutex
 )
-var saveTimer *time.Timer = time.NewTimer(math.MaxInt64)
 
 const (
 	OneDayAgoMode TaskMode = "1"
@@ -94,7 +96,45 @@ type SettingsConfiguration struct {
 }
 
 func SaveSettings() {
-	saveTimer.Reset(100 * time.Millisecond)
+	saveSettingsMu.Lock()
+	defer saveSettingsMu.Unlock()
+
+	if settingsPath == "" {
+		log.Info("Setting path is empty.")
+		return
+	}
+	if err := writeSettings(settingsPath, utils.ToIndentJSON(Settings)); err != nil {
+		log.Err(err).Msg("Save settings error.")
+		return
+	}
+	log.Infof("Save settings success. %s", settingsPath)
+}
+
+// writeSettings replaces the file at path in one step, so a crash or a full
+// disk leaves the previous settings in place. os.CreateTemp creates the file
+// with mode 0600: the settings hold tokens and passwords.
+// A settings.json that is mounted into the container on its own cannot be
+// replaced and is written in place.
+func writeSettings(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".settings-*.json")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	if _, err = tmp.Write(data); err == nil {
+		err = tmp.Sync()
+	}
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		log.Warnf("Could not replace %s, writing it in place: %v", path, err)
+		return os.WriteFile(path, data, 0o600)
+	}
+	return nil
 }
 
 // redactSecret reports whether a secret value is set without revealing it.
@@ -161,25 +201,4 @@ func printRedactedSettings() {
 		},
 	}
 	log.Infof("Load settings (redacted): %s", utils.ToJSON(redacted))
-}
-
-func startSaveSettingsJob(settingsPath string) {
-	go func() {
-		for {
-			<-saveTimer.C
-			log.Infof("Start to save settings... %s", settingsPath)
-
-			if settingsPath == "" {
-				log.Info("Setting path is empty.")
-				continue
-			}
-
-			data := utils.ToIndentJSON(Settings)
-			if err := os.WriteFile(settingsPath, data, os.ModePerm); err != nil {
-				log.Err(err).Msg("Save settings error.")
-			} else {
-				log.Infof("Save settings success. %s", settingsPath)
-			}
-		}
-	}()
 }

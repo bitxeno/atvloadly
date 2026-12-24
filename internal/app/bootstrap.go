@@ -87,7 +87,7 @@ func InitSettings(conf *Configuration, debug bool) (*SettingsConfiguration, erro
 	if err := c.BindStruct(&settings); err != nil {
 		return nil, err
 	}
-	go startSaveSettingsJob(path)
+	settingsPath = path
 	Settings = &settings
 
 	if debug {
