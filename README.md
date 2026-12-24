@@ -181,6 +181,8 @@ The private keys are stored encrypted with a deployment key file (`signing.key_f
 
 - `/mcp`: MCP service api, streamable http transport, can connect to AI Agent to install or refresh apps. Set `mcp.enabled: false` (or `MCP_ENABLED=false`) to turn it off, or `mcp.token` (`MCP_TOKEN`) to require `Authorization: Bearer <token>`.
 
+atvloadly has no login, so only expose it on a trusted network. Set `server.check_origin: true` (or `CHECK_ORIGIN=true`) to reject requests that other websites make through your browser. Origins in `server.trusted_origins` are still allowed.
+
 ## How to build
 
 [>> wiki](https://github.com/bitxeno/atvloadly/wiki/How-to-build)

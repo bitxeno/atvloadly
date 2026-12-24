@@ -48,7 +48,7 @@ func InitConfig(path string, debug bool) (*Configuration, error) {
 			log.Warnf("Ignoring invalid ZEROCONF_ENABLED=%q, want true or false", v)
 		}
 	}
-	// Same for MCP_ENABLED and MCP_TOKEN.
+	// Same for MCP_ENABLED, MCP_TOKEN and CHECK_ORIGIN.
 	if v := os.Getenv("MCP_ENABLED"); v != "" {
 		if enabled, err := strconv.ParseBool(v); err == nil {
 			configuration.MCP.Enabled = enabled
@@ -58,6 +58,13 @@ func InitConfig(path string, debug bool) (*Configuration, error) {
 	}
 	if v := os.Getenv("MCP_TOKEN"); v != "" {
 		configuration.MCP.Token = v
+	}
+	if v := os.Getenv("CHECK_ORIGIN"); v != "" {
+		if enabled, err := strconv.ParseBool(v); err == nil {
+			configuration.Server.CheckOrigin = enabled
+		} else {
+			log.Warnf("Ignoring invalid CHECK_ORIGIN=%q, want true or false", v)
+		}
 	}
 	Config = &configuration
 
