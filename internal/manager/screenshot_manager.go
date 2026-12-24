@@ -239,7 +239,8 @@ func downloadDeveloperDiskImageFile(subdir, fileName, destination string) error 
 	}
 
 	url := strings.TrimRight(developerDiskImageDownloadBaseURL(), "/") + "/" + subdir + "/" + fileName
-	resp, err := stdhttp.Get(url)
+	client := &stdhttp.Client{Timeout: 30 * time.Minute}
+	resp, err := client.Get(url)
 	if err != nil {
 		return fmt.Errorf("download %s: %w", fileName, err)
 	}
