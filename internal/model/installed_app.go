@@ -19,7 +19,6 @@ type InstalledApp struct {
 	DeviceClass      string         `json:"device_class"`
 	UDID             string         `gorm:"column:udid" json:"udid"`
 	Account          string         `json:"account"`
-	Password         string         `json:"password"`
 	InstalledDate    *time.Time     `json:"installed_date"`
 	RefreshedDate    *time.Time     `json:"refreshed_date"`
 	ExpirationDate   *time.Time     `json:"expiration_date"`
@@ -99,17 +98,14 @@ func (t InstalledApp) IsExternalSigning() bool {
 	return t.EffectiveSigningMode() == SigningModeExternalCertificate
 }
 
-// 输出json时，清空密码字段，提高安全性
-// The effective signing mode is emitted so historical records read as apple_id.
+// MarshalJSON emits the effective signing mode so historical records read as apple_id.
 func (t InstalledApp) MarshalJSON() ([]byte, error) {
 	type Alias InstalledApp
 	return json.Marshal(&struct {
 		*Alias
-		Password    string      `json:"password"`
 		SigningMode SigningMode `json:"signing_mode"`
 	}{
 		Alias:       (*Alias)(&t),
-		Password:    "",
 		SigningMode: t.EffectiveSigningMode(),
 	})
 }

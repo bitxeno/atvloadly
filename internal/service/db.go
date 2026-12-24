@@ -98,7 +98,6 @@ func SaveApp(app model.InstalledApp) (*model.InstalledApp, error) {
 		cur.ExpirationDate = app.ExpirationDate
 		cur.RefreshedResult = app.RefreshedResult
 		cur.RefreshedError = app.RefreshedError
-		cur.Password = app.Password
 		cur.CustomName = app.CustomName
 		cur.SigningMode = app.SigningMode
 		cur.SigningIdentityID = app.SigningIdentityID
@@ -137,7 +136,6 @@ func SaveApp(app model.InstalledApp) (*model.InstalledApp, error) {
 			"expiration_date":            cur.ExpirationDate,
 			"refreshed_result":           cur.RefreshedResult,
 			"refreshed_error":            cur.RefreshedError,
-			"password":                   cur.Password,
 			"custom_name":                cur.CustomName,
 			"signing_mode":               cur.SigningMode,
 			"signing_identity_id":        cur.SigningIdentityID,

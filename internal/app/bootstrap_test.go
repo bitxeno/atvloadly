@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -106,7 +108,7 @@ func TestInitDbMigratesLegacyInstalledApps(t *testing.T) {
 			t.Fatalf("run %d: apps = %d, want 1", run, len(apps))
 		}
 		got := apps[0]
-		if got.ID != legacyRow.ID || got.Account != legacyRow.Account || got.Password != legacyRow.Password ||
+		if got.ID != legacyRow.ID || got.Account != legacyRow.Account ||
 			got.BundleIdentifier != legacyRow.BundleIdentifier || got.UDID != legacyRow.UDID ||
 			got.ExpirationDate == nil || !got.ExpirationDate.Equal(expiration) || !got.Enabled {
 			t.Fatalf("run %d: legacy row not preserved: %+v", run, got)
@@ -121,13 +123,20 @@ func TestInitDbMigratesLegacyInstalledApps(t *testing.T) {
 		}
 		var decoded struct {
 			SigningMode string `json:"signing_mode"`
-			Password    string `json:"password"`
 		}
 		if err := json.Unmarshal(data, &decoded); err != nil {
 			t.Fatalf("run %d: unmarshal: %v", run, err)
 		}
-		if decoded.SigningMode != string(model.SigningModeAppleID) || decoded.Password != "" {
-			t.Fatalf("run %d: JSON signing_mode %q password %q", run, decoded.SigningMode, decoded.Password)
+		if decoded.SigningMode != string(model.SigningModeAppleID) {
+			t.Fatalf("run %d: JSON signing_mode %q", run, decoded.SigningMode)
+		}
+
+		stored, err := os.ReadFile(filepath.Join(dir, "app.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(stored, []byte(legacyRow.Password)) || db.Store().Migrator().HasColumn(&model.InstalledApp{}, "password") {
+			t.Fatalf("run %d: the password is still in the database", run)
 		}
 	}
 }

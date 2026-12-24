@@ -140,18 +140,15 @@ function page(upload = async () => [{ name: "app.ipa", path: "/tmp/app.ipa" }], 
 
 const settle = () => new Promise(setImmediate);
 
-test("does not log Apple ID credentials when submitting an install", async () => {
+test("does not log the Apple ID when submitting an install", async () => {
   const { state, sockets, consoleMessages } = page();
-  const password = "secret-only-for-the-websocket";
   state.form.account = "user@example.com";
-  state.form.password = password;
   const pending = state.onSubmit();
   sockets[0].open();
   await pending;
 
-  const sent = JSON.parse(sockets[0].sent[0].d);
-  assert.equal(sent.password, password);
-  assert.equal(consoleMessages.some((message) => message.includes(password)), false);
+  assert.equal(JSON.parse(sockets[0].sent[0].d).account, "user@example.com");
+  assert.equal(consoleMessages.some((message) => message.includes("user@example.com")), false);
 });
 
 test("waits for the install socket to open before sending", async () => {
