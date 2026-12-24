@@ -30,6 +30,7 @@ import (
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
+	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
 	"github.com/robfig/cron/v3"
 )
@@ -42,6 +43,7 @@ func route(fi *fiber.App) {
 	}
 
 	fi.Use("/", preventDocumentCaching)
+	fi.Use("/assets", compress.New(), cacheAssets)
 	fi.Use("/", filesystem.New(filesystem.Config{
 		Root: http.FS(StaticAssets()),
 	}))
@@ -1336,4 +1338,16 @@ func preventDocumentCaching(c *fiber.Ctx) error {
 	}
 
 	return c.Next()
+}
+
+// cacheAssets lets browsers keep the files in /assets: Vite puts a hash of the
+// contents in their names, so a new build uses new names.
+func cacheAssets(c *fiber.Ctx) error {
+	if err := c.Next(); err != nil {
+		return err
+	}
+	if c.Response().StatusCode() == http.StatusOK {
+		c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
+	}
+	return nil
 }
