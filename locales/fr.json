@@ -301,7 +301,8 @@
                     "placeholder": ""
                 },
                 "button": {
-                    "submit": "Confirmer"
+                    "submit": "Confirmer",
+                    "sms": "Recevoir un code par SMS"
                 }
             }
         },

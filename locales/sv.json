@@ -301,7 +301,8 @@
           "placeholder": ""
         },
         "button": {
-          "submit": "Bekräfta"
+          "submit": "Bekräfta",
+          "sms": "Skicka kod via SMS"
         }
       }
     },

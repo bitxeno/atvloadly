@@ -301,7 +301,8 @@
                     "placeholder": ""
                 },
                 "button": {
-                    "submit": "确 定"
+                    "submit": "确 定",
+                    "sms": "通过短信接收验证码"
                 }
             }
         },

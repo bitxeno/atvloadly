@@ -301,7 +301,8 @@
           "placeholder": ""
         },
         "button": {
-          "submit": "Потврди"
+          "submit": "Потврди",
+          "sms": "Пошаљи код SMS-ом"
         }
       }
     },
