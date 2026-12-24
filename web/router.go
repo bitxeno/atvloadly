@@ -1282,7 +1282,7 @@ func route(fi *fiber.App) {
 		title := c.Query("title")
 		desc := c.Query("desc")
 
-		if err := notify.Send(title, desc); err != nil {
+		if err := notify.Send(notify.Notification{Event: notify.EventMessage, Title: title, Message: desc}); err != nil {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		} else {
 			return c.Status(http.StatusOK).JSON(apiSuccess(true))
@@ -1306,7 +1306,7 @@ func route(fi *fiber.App) {
 			settings = merged
 		}
 
-		if err := notify.SendWithConfig("atvloadly", "test message", settings); err != nil {
+		if err := notify.SendWithConfig(notify.Notification{Event: notify.EventTest, Title: "atvloadly", Message: "test message"}, settings); err != nil {
 			return c.Status(http.StatusOK).JSON(apiError(err.Error()))
 		} else {
 			return c.Status(http.StatusOK).JSON(apiSuccess(true))

@@ -492,13 +492,13 @@
       },
       "webhook": {
         "url": "URL",
-        "url_placeholder": "Stöder mallvariablerna {{title}} och {{message}}",
+        "url_placeholder": "Stöder mallvariablerna {{title}}, {{message}}, {{event}} och {{apps}}",
         "method": "HTTP-metod",
         "content_type": "Innehållstyp",
         "header": "HTTP-rubriker",
         "header_placeholder": "Avgränsa flera rubriker med semikolon, t.ex.: Authorization: Bearer token; X-Custom: value",
         "body": "Begärans innehåll",
-        "body_placeholder": "Stöder mallvariablerna {{title}} och {{message}}\nExempel: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+        "body_placeholder": "Stöder mallvariablerna {{title}}, {{message}}, {{event}} och {{apps}}\nExempel: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
       },
       "secret": {
           "configured_placeholder": "Konfigurerad - ange ett nytt värde för att ersätta",

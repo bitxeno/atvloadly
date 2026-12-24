@@ -31,7 +31,7 @@ func TestSendWithConfig_WebhookJSONBodyTemplate(t *testing.T) {
 	settings.Notification.Webhook.ContentType = "application/json"
 	settings.Notification.Webhook.Body = `{"content":"Installation Failed: {{title}} - {{message}}"}`
 
-	if err := SendWithConfig("atvloadly", "test message", settings); err != nil {
+	if err := SendWithConfig(Notification{Title: "atvloadly", Message: "test message"}, settings); err != nil {
 		t.Fatalf("SendWithConfig() error = %v", err)
 	}
 
@@ -41,6 +41,34 @@ func TestSendWithConfig_WebhookJSONBodyTemplate(t *testing.T) {
 	}
 	if gotUserAgent != "atvloadly" {
 		t.Fatalf("unexpected User-Agent\nwant: %s\ngot:  %s", "atvloadly", gotUserAgent)
+	}
+}
+
+func TestSendWithConfig_WebhookVariables(t *testing.T) {
+	var gotBody, gotQuery string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("failed to read request body: %v", err)
+		}
+		gotBody, gotQuery = string(body), r.URL.RawQuery
+	}))
+	defer server.Close()
+
+	var settings app.SettingsConfiguration
+	settings.Notification.Type = "webhook"
+	settings.Notification.Webhook.URL = server.URL + "?event={{event}}&apps={{apps}}"
+	settings.Notification.Webhook.Body = `{"event":"{{event}}","apps":"{{apps}}","text":"{{message}}"}`
+
+	n := Notification{Event: EventRefreshFailed, Title: "Failed", Message: "see {{event}}", Apps: []string{"One", `The "Two"`}}
+	if err := SendWithConfig(n, settings); err != nil {
+		t.Fatalf("SendWithConfig() error = %v", err)
+	}
+	if want := `{"apps":"One, The \"Two\"","event":"refresh_failed","text":"see {{event}}"}`; gotBody != want {
+		t.Errorf("body = %s, want %s", gotBody, want)
+	}
+	if want := "event=refresh_failed&apps=One%2C+The+%22Two%22"; gotQuery != want {
+		t.Errorf("query = %s, want %s", gotQuery, want)
 	}
 }
 

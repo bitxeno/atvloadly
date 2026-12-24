@@ -494,13 +494,13 @@
             },
             "webhook": {
                 "url": "URL",
-                "url_placeholder": "Supports {{title}} and {{message}} template variables",
+                "url_placeholder": "Supports {{title}}, {{message}}, {{event}} and {{apps}} template variables",
                 "method": "HTTP Method",
                 "content_type": "Content-Type",
                 "header": "HTTP Headers",
                 "header_placeholder": "Separate multiple headers with semicolons, e.g.: Authorization: Bearer token; X-Custom: value",
                 "body": "Request Body",
-                "body_placeholder": "Supports {{title}} and {{message}} template variables\nExample: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+                "body_placeholder": "Supports {{title}}, {{message}}, {{event}} and {{apps}} template variables\nExample: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
             "secret": {
                 "configured_placeholder": "Configured - enter a new value to replace it",

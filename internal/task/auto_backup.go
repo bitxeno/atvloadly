@@ -192,7 +192,10 @@ func notifyAutoBackupFailed(v model.InstalledApp, err error) {
 	if !app.Settings.Notification.Enabled {
 		return
 	}
-	title := i18n.Localize("notify.backup_title")
-	message := i18n.LocalizeF("notify.batch_content", map[string]any{"name": v.DisplayName(), "error": err.Error()})
-	_ = notify.Send(title, message)
+	_ = notify.Send(notify.Notification{
+		Event:   notify.EventBackupFailed,
+		Title:   i18n.Localize("notify.backup_title"),
+		Message: i18n.LocalizeF("notify.batch_content", map[string]any{"name": v.DisplayName(), "error": err.Error()}),
+		Apps:    []string{v.DisplayName()},
+	})
 }

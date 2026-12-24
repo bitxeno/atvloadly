@@ -8,6 +8,7 @@ import (
 
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/i18n"
+	"github.com/bitxeno/atvloadly/internal/notify"
 )
 
 func TestNewInfoAvailable(t *testing.T) {
@@ -56,8 +57,8 @@ func TestCheckNotifiesOncePerRelease(t *testing.T) {
 	app.Version.Version = "v0.8.2"
 
 	var sent, checks, handled []string
-	sendNotification = func(title, message string) error {
-		sent = append(sent, title)
+	sendNotification = func(n notify.Notification) error {
+		sent = append(sent, n.Title)
 		return nil
 	}
 	oldChecked, oldAnnounced := checked, announced
@@ -94,7 +95,7 @@ func TestAnnounceSkippedWhenDisabled(t *testing.T) {
 	app.Settings.Update.ReleaseNotify = false
 
 	calls := 0
-	sendNotification = func(string, string) error { calls++; return nil }
+	sendNotification = func(notify.Notification) error { calls++; return nil }
 	announce(Info{Latest: "v0.9.0", Available: true}, []func(Info){func(Info) { calls++ }})
 
 	if calls != 0 {

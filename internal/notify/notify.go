@@ -20,11 +20,32 @@ import (
 	"github.com/silenceper/wechat/v2/cache"
 )
 
-func Send(title string, message string) error {
-	return SendWithConfig(title, message, *app.Settings)
+// Event tells a webhook what a notification is about.
+type Event string
+
+const (
+	EventRefreshFailed   Event = "refresh_failed"
+	EventBackupFailed    Event = "backup_failed"
+	EventUpdateAvailable Event = "update_available"
+	EventUpdateInstalled Event = "update_installed"
+	EventRelease         Event = "release"
+	EventMessage         Event = "message"
+	EventTest            Event = "test"
+)
+
+type Notification struct {
+	Event   Event
+	Title   string
+	Message string
+	// Apps names the apps the notification is about, if any.
+	Apps []string
 }
 
-func SendWithConfig(title string, message string, settings app.SettingsConfiguration) error {
+func Send(n Notification) error {
+	return SendWithConfig(n, *app.Settings)
+}
+
+func SendWithConfig(n Notification, settings app.SettingsConfiguration) error {
 	no := notify.New()
 	switch settings.Notification.Type {
 	case "email":
@@ -101,9 +122,7 @@ func SendWithConfig(title string, message string, settings app.SettingsConfigura
 			method = "POST"
 		}
 		httpService := http.New()
-		webhookURL := settings.Notification.Webhook.URL
-		webhookURL = strings.ReplaceAll(webhookURL, "{{title}}", url.QueryEscape(title))
-		webhookURL = strings.ReplaceAll(webhookURL, "{{message}}", url.QueryEscape(message))
+		webhookURL := n.fillTemplate(settings.Notification.Webhook.URL, url.QueryEscape)
 		headers := stdhttp.Header{}
 		if settings.Notification.Webhook.Header != "" {
 			for _, h := range strings.Split(settings.Notification.Webhook.Header, ";") {
@@ -121,14 +140,12 @@ func SendWithConfig(title string, message string, settings app.SettingsConfigura
 			Header:      headers,
 			Method:      method,
 			ContentType: contentType,
-			BuildPayload: func(subject, message string) (payload any) {
+			BuildPayload: func(string, string) (payload any) {
+				escape := func(value string) string { return value }
 				if isJSONContentType(contentType) {
-					subject = sanitizeJSONTemplateValue(subject)
-					message = sanitizeJSONTemplateValue(message)
+					escape = sanitizeJSONTemplateValue
 				}
-				body := settings.Notification.Webhook.Body
-				body = strings.ReplaceAll(body, "{{title}}", subject)
-				body = strings.ReplaceAll(body, "{{message}}", message)
+				body := n.fillTemplate(settings.Notification.Webhook.Body, escape)
 
 				if strings.HasPrefix(strings.ToLower(contentType), "application/json") {
 					var parsed any
@@ -146,9 +163,20 @@ func SendWithConfig(title string, message string, settings app.SettingsConfigura
 
 	return no.Send(
 		context.Background(),
-		title,
-		message,
+		n.Title,
+		n.Message,
 	)
+}
+
+// fillTemplate replaces the variables of a webhook template with the escaped
+// values of the notification.
+func (n Notification) fillTemplate(template string, escape func(string) string) string {
+	return strings.NewReplacer(
+		"{{title}}", escape(n.Title),
+		"{{message}}", escape(n.Message),
+		"{{event}}", escape(string(n.Event)),
+		"{{apps}}", escape(strings.Join(n.Apps, ", ")),
+	).Replace(template)
 }
 
 func isJSONContentType(contentType string) bool {

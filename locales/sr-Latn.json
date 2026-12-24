@@ -492,13 +492,13 @@
       },
       "webhook": {
         "url": "URL",
-        "url_placeholder": "Podržava promenljive šablona {{title}} i {{message}}",
+        "url_placeholder": "Podržava promenljive šablona {{title}}, {{message}}, {{event}} i {{apps}}",
         "method": "HTTP metod",
         "content_type": "Content-Type",
         "header": "HTTP zaglavlja",
         "header_placeholder": "Više zaglavlja odvojite tačkom i zarezom, npr.: Authorization: Bearer token; X-Custom: value",
         "body": "Telo zahteva",
-        "body_placeholder": "Podržava promenljive šablona {{title}} i {{message}}\nPrimer: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+        "body_placeholder": "Podržava promenljive šablona {{title}}, {{message}}, {{event}} i {{apps}}\nPrimer: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
       },
       "secret": {
           "configured_placeholder": "Podešeno — unesite novu vrednost da biste zamenili postojeću",

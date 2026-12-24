@@ -492,13 +492,13 @@
             },
             "webhook": {
                 "url": "الرابط",
-                "url_placeholder": "يدعم متغيرات القالب {{title}} و{{message}}",
+                "url_placeholder": "يدعم متغيرات القالب {{title}}، {{message}}، {{event}} و{{apps}}",
                 "method": "طريقة HTTP",
                 "content_type": "Content-Type",
                 "header": "ترويسات HTTP",
                 "header_placeholder": "افصل بين الترويسات المتعددة بفاصلة منقوطة، مثل: Authorization: Bearer token; X-Custom: value",
                 "body": "متن الطلب",
-                "body_placeholder": "يدعم متغيرات القالب {{title}} و{{message}}\nمثال: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+                "body_placeholder": "يدعم متغيرات القالب {{title}}، {{message}}، {{event}} و{{apps}}\nمثال: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
             "secret": {
                 "configured_placeholder": "مُعدّ مسبقًا، أدخل قيمة جديدة لاستبداله",
