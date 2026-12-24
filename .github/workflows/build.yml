@@ -49,5 +49,5 @@ jobs:
         with:
           version: latest
           args: --timeout=5m
-      # - run: go mod download
-      # - run: go test -coverprofile=coverage.txt -covermode=atomic ./...
+      - name: go test
+        run: go test -race ./...
