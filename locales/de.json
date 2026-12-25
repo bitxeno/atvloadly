@@ -301,7 +301,8 @@
                     "placeholder": ""
                 },
                 "button": {
-                    "submit": "Bestätigen"
+                    "submit": "Bestätigen",
+                    "sms": "Code per SMS senden"
                 }
             }
         },

@@ -301,7 +301,8 @@
                     "placeholder": ""
                 },
                 "button": {
-                    "submit": "Confirm"
+                    "submit": "Confirm",
+                    "sms": "Text me a code"
                 }
             }
         },

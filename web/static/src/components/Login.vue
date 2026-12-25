@@ -87,6 +87,9 @@
             target="_blank"
             rel="noopener noreferrer"
           >{{ $t("install.login_modal.error.help") }}</a>
+          <button v-if="smsAvailable" class="btn" @click="requestSMSCode" :disabled="authLoading">
+            {{ $t("install.dialog.input_pin.button.sms") }}
+          </button>
           <button class="btn" @click="authDialogVisible = false">
             {{ $t("install.login_modal.button.close") }}
           </button>
@@ -123,6 +126,7 @@ export default {
             loginHelpUrl: LOGIN_HELP_URL,
             authDialogVisible: false,
             authLoading: false,
+            smsAvailable: false,
             loginForm: {
                 account: "",
                 password: "",
@@ -187,6 +191,7 @@ export default {
             if (_this.is2FAPrompt(line)) {
                 _this.authLoading = false;
                 _this.authForm.authcode = "";
+                _this.smsAvailable = line.toLowerCase().indexOf("type 'sms'") !== -1;
                 _this.authDialogVisible = true;
                 return;
             }
@@ -250,6 +255,11 @@ export default {
             }
             _this.authLoading = true;
             _this.loginWebsocketsend(2, _this.authForm.authcode);
+        },
+        // plumesign answers with a new prompt for the code from the text message.
+        requestSMSCode() {
+            this.authLoading = true;
+            this.loginWebsocketsend(2, "sms");
         },
     }
 }
