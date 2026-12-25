@@ -33,6 +33,9 @@ var ErrCertificateResetRequired = errors.New("certificate reset required")
 // longer than 30 minutes to sign and install.
 const installTimeout = 60 * time.Minute
 
+// installRetryWait is the delay before the single retry after a failed install.
+var installRetryWait = 30 * time.Second
+
 // The device may still be processing this installation after the engine exits.
 var errDeviceInstallTimeout = fmt.Errorf("%w: IPA upload reached 100%%, timed out waiting for the device to confirm installation", execx.ErrCommandTimeout)
 
@@ -114,14 +117,24 @@ func (t *InstallManager) TryStart(ctx context.Context, opts InstallOptions) erro
 			return err
 		}
 
-		// AppleTV system has reboot/lockdownd sleep, try restart usbmuxd to fix
-		// LOCKDOWN_E_MUX_ERROR / AFC_E_MUX_ERROR /
+		// AppleTV system has reboot/lockdownd sleep. Linux restarts usbmuxd to
+		// fix LOCKDOWN_E_MUX_ERROR / AFC_E_MUX_ERROR; desktop builds have no
+		// usbmuxd service to restart, so they only wait for the device.
 		ipaName := filepath.Base(opts.IpaPath)
-		log.Infof("Try restarting usbmuxd to fix afc connect issue. %s", ipaName)
-		if errmux := usbmuxdManager.Restart(); errmux == nil {
-			// iPhone reconnect may take a while, wait some time
-			usbmuxdManager.TryWaitReady(30 * time.Second)
-			log.Infof("Restart usbmuxd complete, try install ipa again. %s", ipaName)
+		if usbmuxdManager.CanRestart() {
+			log.Infof("Try restarting usbmuxd to fix afc connect issue. %s", ipaName)
+			if errmux := usbmuxdManager.Restart(); errmux == nil {
+				// iPhone reconnect may take a while, wait some time
+				usbmuxdManager.TryWaitReady(installRetryWait)
+				log.Infof("Restart usbmuxd complete, try install ipa again. %s", ipaName)
+				err = t.Start(ctx, opts)
+			}
+		} else {
+			// Desktop builds have no usbmuxd service to restart, but the
+			// device may still be briefly unreachable after an AFC failure.
+			// Wait before the single retry instead of failing immediately.
+			log.Infof("Waiting for the device to reconnect before retrying install. %s", ipaName)
+			time.Sleep(installRetryWait)
 			err = t.Start(ctx, opts)
 		}
 	}
