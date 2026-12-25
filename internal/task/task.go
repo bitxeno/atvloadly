@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -406,8 +407,7 @@ func (t *Task) runQueue() {
 	for {
 		select {
 		case v := <-t.InstallAppQueue:
-			t.tryInstallApp(v)
-			t.InstallingApps.Delete(v.Key)
+			t.runItem(v, t.tryInstallApp)
 
 			// Next execution delayed by 10 seconds.
 			time.Sleep(10 * time.Second)
@@ -524,6 +524,34 @@ func (t *Task) tryInstallApp(item TaskItem) {
 
 	// Track batch progress and send aggregated notification
 	t.trackBatchProgress(item, success, err)
+}
+
+// runItem runs one queued item and records a panic as a failure of that item.
+// The queue has a single worker without a recovering caller, so the panic would
+// stop the whole service.
+func (t *Task) runItem(item TaskItem, run func(TaskItem)) {
+	defer t.InstallingApps.Delete(item.Key)
+	defer func() {
+		e := recover()
+		if e == nil {
+			return
+		}
+		log.Errorf("panic while processing %s: %v\n%s", item.App.IpaName, e, debug.Stack())
+		err := fmt.Errorf("internal error: %v", e)
+		switch item.Operation {
+		case OpBackup, OpAutoBackup, OpRestore:
+			if setErr := service.SetAppOperationError(item.App.ID, err.Error()); setErr != nil {
+				log.Err(setErr).Msgf("Save operation error failed: %s", item.App.IpaName)
+			}
+			t.failOperationProgress(item.App.ID, err)
+			t.trackBatchProgress(item, false, err)
+		default:
+			manager.CleanUploadTempFiles(item.App.IpaPath, item.App.Icon, item.App.CustomIconPath)
+			manager.ReleaseUploadTempFiles(item.App.IpaPath, item.App.Icon, item.App.CustomIconPath)
+			t.handleInstallFailure(item, item.App, err)
+		}
+	}()
+	run(item)
 }
 
 func (t *Task) handleInstallFailure(item TaskItem, v model.InstalledApp, err error) {
