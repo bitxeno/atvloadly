@@ -311,7 +311,6 @@ func TestInstallingAppsCarryDeviceName(t *testing.T) {
 		UDID:             "device-not-discovered",
 		Device:           "aa:bb:cc:dd:ee:ff",
 		Account:          "user@example.com",
-		Password:         "secret",
 		Enabled:          true,
 	}
 	if err := db.Store().Create(&record).Error; err != nil {
@@ -334,7 +333,7 @@ func TestInstallingAppsCarryDeviceName(t *testing.T) {
 	}
 	for _, item := range result.Data {
 		if item["ID"] == float64(appID) {
-			if item["ipa_name"] != "Live" || item["device_name"] != "aa:bb:cc:dd:ee:ff" || item["password"] != "" {
+			if item["ipa_name"] != "Live" || item["device_name"] != "aa:bb:cc:dd:ee:ff" {
 				t.Fatalf("installing app = %v, want its fields plus device_name", item)
 			}
 			return

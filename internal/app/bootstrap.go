@@ -146,8 +146,25 @@ func InitDb(conf *Configuration) error {
 	if err := db.Open(conf.Db).AutoMigrate(&model.InstalledApp{}, &model.SigningIdentity{}, &model.SavedSource{}, &model.AccountProfile{}, &model.AppBackup{}); err != nil {
 		return err
 	}
+	if err := dropPasswordColumn(); err != nil {
+		log.Err(err).Msg("Failed to remove the stored Apple ID passwords")
+	}
 
 	return nil
+}
+
+// dropPasswordColumn removes the column that held the Apple ID password of each
+// app before v0.3.0. SQLite leaves the old values in the file when a column is
+// dropped, so the file is rebuilt as well.
+func dropPasswordColumn() error {
+	store := db.Store()
+	if !store.Migrator().HasColumn(&model.InstalledApp{}, "password") {
+		return nil
+	}
+	if err := store.Exec("ALTER TABLE installed_apps DROP COLUMN password").Error; err != nil {
+		return err
+	}
+	return store.Exec("VACUUM").Error
 }
 
 func InitLanguage(lang string) {

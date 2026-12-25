@@ -637,7 +637,6 @@ export default {
       submittedMode: "",
       form: {
         account: "",
-        password: "",
         custom_name: "",
         remove_extensions: false,
         // Main bundle identifier of the signed app; empty keeps the identifiers
@@ -1224,7 +1223,6 @@ export default {
             device_class: _this.device.device_class,
             udid: _this.device.udid,
             account: external ? "" : _this.form.account,
-            password: external ? "" : _this.form.password,
             icon: _this.ipa.icon,
             bundle_identifier: _this.ipa.bundle_identifier,
             version: _this.ipa.version,
