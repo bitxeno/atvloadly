@@ -92,6 +92,9 @@ func SendWithConfig(n Notification, settings app.SettingsConfiguration) error {
 		if err != nil {
 			return err
 		}
+		// The service sends HTML by default. Titles and messages are plain text,
+		// and Telegram rejects a message with a "<" that starts no valid tag.
+		telegramService.SetParseMode("")
 		telegramService.AddReceivers(chatId)
 		no.UseServices(telegramService)
 	case "weixin":

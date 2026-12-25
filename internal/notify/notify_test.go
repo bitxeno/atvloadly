@@ -4,6 +4,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -135,5 +137,47 @@ func TestSanitizeJSONTemplateValue(t *testing.T) {
 				t.Errorf("expected %q, got %q", tc.expected, actual)
 			}
 		})
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestSendWithConfig_TelegramPlainText(t *testing.T) {
+	var sent url.Values
+	transport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = transport })
+	http.DefaultTransport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if err := r.ParseForm(); err != nil {
+			return nil, err
+		}
+		if strings.HasSuffix(r.URL.Path, "/sendMessage") {
+			sent = r.PostForm
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{},
+			Body:       io.NopCloser(strings.NewReader(`{"ok":true,"result":{}}`)),
+			Request:    r,
+		}, nil
+	})
+
+	var settings app.SettingsConfiguration
+	settings.Notification.Type = "telegram"
+	settings.Notification.Telegram.BotToken = "token"
+	settings.Notification.Telegram.ChatID = "42"
+
+	message := `App: Plist error: Serde("invalid type: string \"<html>\", expected a map")`
+	if err := SendWithConfig(Notification{Title: "Refresh failed", Message: message}, settings); err != nil {
+		t.Fatalf("SendWithConfig() error = %v", err)
+	}
+
+	if got, want := sent.Get("text"), "Refresh failed\n"+message; got != want {
+		t.Errorf("unexpected text\nwant: %s\ngot:  %s", want, got)
+	}
+	// With a parse mode, Telegram answers 400 "can't parse entities" to this text.
+	if got := sent.Get("parse_mode"); got != "" {
+		t.Errorf("parse_mode = %q, want plain text", got)
 	}
 }
