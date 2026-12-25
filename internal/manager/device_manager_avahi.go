@@ -29,6 +29,8 @@ const (
 	avahiRestartDelay = 5 * time.Second
 )
 
+var errAvahiRefresh = errors.New("avahi discovery refresh")
+
 // errAvahiBrowserFreed reports that a discovery browser was freed because the
 // provider dropped a dead D-Bus connection.
 var errAvahiBrowserFreed = errors.New("avahi browser freed")
@@ -219,6 +221,9 @@ func (dm *DeviceManager) Start() {
 				log.Info("Avahi discovery stopped")
 				return
 			}
+			if errors.Is(stopped, errAvahiRefresh) {
+				continue
+			}
 			log.Warnf("Avahi discovery interrupted: %v, restarting in %s", stopped, avahiRestartDelay)
 		}
 
@@ -280,6 +285,11 @@ func (dm *DeviceManager) runDiscovery(ctx context.Context, server *avahi.Server)
 		return fmt.Errorf("remote manual pairing browser unavailable")
 	}
 
+	// Rebrowse cached services after missed announcements or failed lookups,
+	// including after the host wakes. Pairing sessions keep their own context.
+	refresh := time.NewTimer(time.Minute)
+	defer refresh.Stop()
+
 	log.Info("Avahi discovery started...")
 
 	// A closed channel means the browser was freed, which happens when the
@@ -289,6 +299,8 @@ func (dm *DeviceManager) runDiscovery(ctx context.Context, server *avahi.Server)
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-refresh.C:
+			return errAvahiRefresh
 		case service, ok := <-sbAppleMobdev.AddChannel:
 			if !ok {
 				return errAvahiBrowserFreed
