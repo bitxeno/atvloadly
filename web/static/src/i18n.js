@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import en from "@locales/en.json";
+import { reloadOnStaleAssetError } from "@/utils/stale-asset-recovery.mjs";
 
 // English is the fallback, so it is part of the main bundle. The other
 // languages are loaded when they are used.
@@ -26,7 +27,13 @@ const localeLoader = {
       callback(null, {});
       return;
     }
-    load().then((locale) => callback(null, locale.default), callback);
+    load().then(
+      (locale) => callback(null, locale.default),
+      (error) => {
+        reloadOnStaleAssetError(error);
+        callback(error);
+      },
+    );
   },
 };
 
