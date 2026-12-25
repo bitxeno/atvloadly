@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/ioutil"
 
+	"github.com/bitxeno/atvloadly/pkg/bom/pkg/helper"
 	"github.com/bitxeno/atvloadly/pkg/bom/pkg/mreader"
 	lzfse "github.com/bitxeno/lzfse-go"
 )
@@ -69,8 +70,15 @@ func (p *GA8) PixOffset(x, y int) int {
 // usage during an icon lookup.
 const maxDecodedDimension = 4096
 
+// maxDecodedBytes caps the pixel data of one image, for the formats that are
+// not decoded into a buffer of the expected size.
+const maxDecodedBytes = maxDecodedDimension * maxDecodedDimension * 4
+
 // format: "ARGB", "BGRA", "GA8", "RGB5", "RGBW", "GA16"
 func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Image, error) {
+	if c.Width == 0 || c.Height == 0 {
+		return nil, errors.New("image has no size")
+	}
 	if c.Width > maxDecodedDimension || c.Height > maxDecodedDimension {
 		return nil, fmt.Errorf("image too large to decode: %dx%d", c.Width, c.Height)
 	}
@@ -95,8 +103,8 @@ func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Ima
 	// decode header
 	switch p.Version {
 	case 0, 2:
-		buf := make([]byte, p.RawDataLength)
-		if _, err := io.ReadFull(d, buf); err != nil {
+		buf, err := helper.ReadBytes(d, int64(p.RawDataLength))
+		if err != nil {
 			return nil, err
 		}
 		decodedChunk, err := decodeCompressedChunk(p.CompressionType, buf, expectedTotalBytes)
@@ -112,8 +120,7 @@ func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Ima
 			}
 			// v3.RowDataLen alone truncates bands larger than 64KB;
 			// use the full 32-bit band length (see BandDataLen).
-			buf := make([]byte, v3.BandDataLen())
-			_, err := io.ReadFull(d, buf)
+			buf, err := helper.ReadBytes(d, int64(v3.BandDataLen()))
 			if err != nil {
 				return nil, err
 			}
@@ -154,8 +161,8 @@ func (a *asset) decodeJpg(format string, d io.Reader, c *csiheader) (image.Image
 	}
 
 	// decode header
-	buf := make([]byte, p.RawDataLength)
-	if _, err := io.ReadFull(d, buf); err != nil {
+	buf, err := helper.ReadBytes(d, int64(p.RawDataLength))
+	if err != nil {
 		return nil, err
 	}
 
@@ -292,7 +299,7 @@ func decodeLZFSEChunked(data []byte, order binary.ByteOrder) ([]byte, bool) {
 			return nil, false
 		}
 		decoded, err := lzfse.DecodeBuffer(chunk)
-		if err != nil || len(decoded) == 0 {
+		if err != nil || len(decoded) == 0 || out.Len()+len(decoded) > maxDecodedBytes {
 			return nil, false
 		}
 		out.Write(decoded)
@@ -323,7 +330,7 @@ func decodeCompressedChunk(t RenditionCompressionType, data []byte, expectedLen 
 	r, err := umCompression(t, bytes.NewBuffer(data))
 	if err == nil {
 		defer r.Close()
-		decoded, readErr := ioutil.ReadAll(r)
+		decoded, readErr := ioutil.ReadAll(io.LimitReader(r, maxDecodedBytes))
 		if readErr != nil {
 			return nil, readErr
 		}
@@ -352,12 +359,11 @@ func decodeImage(format string, width, height int, r io.Reader) (image.Image, er
 	}
 	switch format {
 	case "ARGB", "BGRA":
-		if v := len(rawData) - int(width*height*4); v != 0 {
-			offset = v / int(height*4)
-		}
-		if offset < 0 {
+		v := len(rawData) - width*height*4
+		if v < 0 {
 			return nil, errors.New("error image content")
 		}
+		offset = v / (height * 4)
 		rect := image.Rectangle{
 			Min: image.Point{0, 0},
 			Max: image.Point{
@@ -373,12 +379,11 @@ func decodeImage(format string, width, height int, r io.Reader) (image.Image, er
 		return bgra, nil
 	case "GA8":
 
-		if v := len(rawData) - int(width*height*2); v != 0 {
-			offset = v / int(height*2)
-		}
-		if offset < 0 {
+		v := len(rawData) - width*height*2
+		if v < 0 {
 			return nil, errors.New("error image content")
 		}
+		offset = v / (height * 2)
 
 		rect := image.Rectangle{
 			Min: image.Point{0, 0},

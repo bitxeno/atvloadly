@@ -1,21 +1,26 @@
 package helper
 
-import "io"
+import (
+	"bytes"
+	"io"
+)
 
 func ReadString(r io.Reader, len int) (string, error) {
-	buf := make([]byte, len)
-	n := 0
-	for {
-		i, err := r.Read(buf)
-		if err != nil {
-			return "", err
+	buf, err := ReadBytes(r, int64(len))
+	return string(buf), err
+}
+
+// ReadBytes reads exactly n bytes. The buffer grows with the data read, so a
+// length taken from a broken file cannot allocate more than the file holds.
+func ReadBytes(r io.Reader, n int64) ([]byte, error) {
+	var buf bytes.Buffer
+	if _, err := io.CopyN(&buf, r, n); err != nil {
+		if err == io.EOF {
+			err = io.ErrUnexpectedEOF
 		}
-		n += i
-		if n >= len {
-			break
-		}
+		return nil, err
 	}
-	return string(buf), nil
+	return buf.Bytes(), nil
 }
 
 func MustReadString(r io.Reader, len int) string {
