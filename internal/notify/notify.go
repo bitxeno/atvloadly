@@ -8,6 +8,7 @@ import (
 	stdhttp "net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/notify/email"
@@ -19,6 +20,12 @@ import (
 	"github.com/nikoksr/notify/service/telegram"
 	"github.com/silenceper/wechat/v2/cache"
 )
+
+// telegramPlainText turns off the HTML mode of the Telegram service. Titles and
+// messages are plain text, and Telegram rejects a message with a "<" that starts
+// no valid tag. The mode is a global in nikoksr/notify, so it is set only
+// once: sends can run at the same time.
+var telegramPlainText sync.Once
 
 // Event tells a webhook what a notification is about.
 type Event string
@@ -92,6 +99,7 @@ func SendWithConfig(n Notification, settings app.SettingsConfiguration) error {
 		if err != nil {
 			return err
 		}
+		telegramPlainText.Do(func() { telegramService.SetParseMode("") })
 		telegramService.AddReceivers(chatId)
 		no.UseServices(telegramService)
 	case "weixin":
