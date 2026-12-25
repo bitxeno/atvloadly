@@ -231,10 +231,17 @@ export default {
         // Only Apple TV devices that are currently advertising the manual
         // pairing service can be handed to the existing pairing flow; devices
         // without a known class are also kept.
-        this.atvDevices = (res.data || []).filter(
+        const devices = res.data || [];
+        this.atvDevices = devices.filter(
           (device) =>
             device.status === "pairable" &&
-            (!device.device_class || this.isAppleTV(device)),
+            (!device.device_class || this.isAppleTV(device)) &&
+            !devices.some(
+              (paired) =>
+                Boolean(device.ip) &&
+                paired.status === "paired" &&
+                paired.ip === device.ip,
+            ),
         );
         this.atvLoaded = true;
       } catch (error) {
