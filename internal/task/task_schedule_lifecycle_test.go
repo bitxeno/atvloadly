@@ -1,7 +1,6 @@
 package task
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -66,14 +65,12 @@ func TestShutdownWaitsForRunningItem(t *testing.T) {
 func TestShutdownGivesUpAfterTimeout(t *testing.T) {
 	tk := new()
 	tk.itemMu.Lock()
-	canceled := false
-	tk.operationCancels.Store(uint(1), context.CancelFunc(func() { canceled = true }))
 	start := time.Now()
 	tk.Shutdown(50 * time.Millisecond)
 	if elapsed := time.Since(start); elapsed > 2*time.Second {
 		t.Fatalf("Shutdown took %v", elapsed)
 	}
-	if !canceled {
+	if tk.ctx.Err() == nil {
 		t.Fatal("the running backup was not canceled")
 	}
 }
