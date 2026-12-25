@@ -247,7 +247,7 @@
   
   <script>
 import api from "@/api/api";
-import { languages } from "@/i18n";
+import { languages as supportedLanguages } from "@/i18n";
 import { homeShell } from "@/utils/home-shell";
 import AppSidebar from "@/components/AppSidebar.vue";
 export default {
@@ -294,7 +294,7 @@ export default {
       this.appVersion = res.data?.version || "unknown";
       this.buildDate = this.formatBuildDate(res.data?.build_date);
     });
-    for (const [key, { name }] of Object.entries(languages)) {
+    for (const [key, { name }] of Object.entries(supportedLanguages)) {
       this.languages.push({ key, name });
     }
   },

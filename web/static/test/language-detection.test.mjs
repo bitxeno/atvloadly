@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "vite";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 test("the selected UI language survives a change to the generic i18next cache", async (t) => {
   const values = new Map();
@@ -39,4 +41,29 @@ test("the selected UI language survives a change to the generic i18next cache", 
     await i18n.changeLanguage(lang);
     assert.equal(i18n.resolvedLanguage, resolved);
   }
+});
+
+test("the language menu marks the selected language", async (t) => {
+  globalThis.window = {
+    location: new URL("http://localhost/#/home"),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false }),
+  };
+  t.after(() => { delete globalThis.window; });
+
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false } });
+  t.after(() => vite.close());
+  const { default: api } = await vite.ssrLoadModule("/src/api/api.js");
+  api.syncLang = api.getVersion = () => Promise.resolve({});
+  const { default: layout } = await vite.ssrLoadModule("/src/page/layout.vue");
+
+  const app = createSSRApp(layout);
+  Object.assign(app.config.globalProperties, {
+    $t: (key) => key,
+    $i18next: { language: "de" },
+    $route: { path: "/home" },
+  });
+  app.config.warnHandler = () => {};
+  const html = await renderToString(app);
+  assert.match(html, /<button class="active"[^>]*>Deutsch</);
 });
