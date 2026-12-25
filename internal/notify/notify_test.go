@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -145,7 +146,8 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestSendWithConfig_TelegramPlainText(t *testing.T) {
-	var sent url.Values
+	var mu sync.Mutex
+	var sent []url.Values
 	transport := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = transport })
 	http.DefaultTransport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
@@ -153,7 +155,9 @@ func TestSendWithConfig_TelegramPlainText(t *testing.T) {
 			return nil, err
 		}
 		if strings.HasSuffix(r.URL.Path, "/sendMessage") {
-			sent = r.PostForm
+			mu.Lock()
+			sent = append(sent, r.PostForm)
+			mu.Unlock()
 		}
 		return &http.Response{
 			StatusCode: http.StatusOK,
@@ -169,15 +173,28 @@ func TestSendWithConfig_TelegramPlainText(t *testing.T) {
 	settings.Notification.Telegram.ChatID = "42"
 
 	message := `App: Plist error: Serde("invalid type: string \"<html>\", expected a map")`
-	if err := SendWithConfig(Notification{Title: "Refresh failed", Message: message}, settings); err != nil {
-		t.Fatalf("SendWithConfig() error = %v", err)
+	// Scheduled checks can send at the same time.
+	const sends = 4
+	var wg sync.WaitGroup
+	for range sends {
+		wg.Go(func() {
+			if err := SendWithConfig(Notification{Title: "Refresh failed", Message: message}, settings); err != nil {
+				t.Errorf("SendWithConfig() error = %v", err)
+			}
+		})
 	}
+	wg.Wait()
 
-	if got, want := sent.Get("text"), "Refresh failed\n"+message; got != want {
-		t.Errorf("unexpected text\nwant: %s\ngot:  %s", want, got)
+	if len(sent) != sends {
+		t.Fatalf("sent %d messages, want %d", len(sent), sends)
 	}
-	// With a parse mode, Telegram answers 400 "can't parse entities" to this text.
-	if got := sent.Get("parse_mode"); got != "" {
-		t.Errorf("parse_mode = %q, want plain text", got)
+	for _, form := range sent {
+		if got, want := form.Get("text"), "Refresh failed\n"+message; got != want {
+			t.Errorf("unexpected text\nwant: %s\ngot:  %s", want, got)
+		}
+		// With a parse mode, Telegram answers 400 "can't parse entities" to this text.
+		if got := form.Get("parse_mode"); got != "" {
+			t.Errorf("parse_mode = %q, want plain text", got)
+		}
 	}
 }
