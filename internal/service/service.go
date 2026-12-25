@@ -197,7 +197,8 @@ func UpdateCoreADI() error {
 	}
 
 	url := "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk"
-	resp, err := stdhttp.Get(url)
+	client := &stdhttp.Client{Timeout: 30 * time.Minute}
+	resp, err := client.Get(url)
 	if err != nil {
 		return fmt.Errorf("download failed: %w", err)
 	}
