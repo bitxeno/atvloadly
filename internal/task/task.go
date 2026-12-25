@@ -120,8 +120,14 @@ type BatchInfo struct {
 	TotalCount   int
 	SuccessCount int
 	FailedApps   []FailedAppInfo
-	UpdatedApps  []string // localized "updated to" lines of successful source updates
+	UpdatedApps  []UpdatedAppInfo
 	Notify       bool
+}
+
+// UpdatedAppInfo is a successful source update.
+type UpdatedAppInfo struct {
+	AppName string
+	Version string
 }
 
 type FailedAppInfo struct {
@@ -879,10 +885,10 @@ func (t *Task) trackBatchProgress(item TaskItem, success bool, err error) {
 	if success {
 		t.currentBatch.SuccessCount++
 		if isSourceUpdate(item.App) {
-			t.currentBatch.UpdatedApps = append(t.currentBatch.UpdatedApps, i18n.LocalizeF("notify.update_installed", map[string]any{
-				"name":    item.App.DisplayName(),
-				"version": item.App.Source.Version,
-			}))
+			t.currentBatch.UpdatedApps = append(t.currentBatch.UpdatedApps, UpdatedAppInfo{
+				AppName: item.App.DisplayName(),
+				Version: item.App.Source.Version,
+			})
 		}
 	} else {
 		t.currentBatch.FailedApps = append(t.currentBatch.FailedApps, FailedAppInfo{
@@ -925,15 +931,32 @@ func (t *Task) sendBatchNotification(batch *BatchInfo) {
 	if len(batch.FailedApps) > 0 {
 		// Some apps failed, send aggregated failure notification
 		var message strings.Builder
+		apps := make([]string, 0, len(batch.FailedApps))
 		for _, failed := range batch.FailedApps {
+			apps = append(apps, failed.AppName)
 			message.WriteString(i18n.LocalizeF("notify.batch_content", map[string]any{"name": failed.AppName, "error": failed.Error}))
 		}
-		title := i18n.LocalizeF("notify.batch_title", map[string]any{})
-		_ = notify.Send(title, message.String())
+		_ = notify.Send(notify.Notification{
+			Event:   notify.EventRefreshFailed,
+			Title:   i18n.LocalizeF("notify.batch_title", map[string]any{}),
+			Message: message.String(),
+			Apps:    apps,
+		})
 	}
 
 	if len(batch.UpdatedApps) > 0 {
-		_ = notify.Send(i18n.Localize("notify.update_installed_title"), strings.Join(batch.UpdatedApps, ""))
+		var message strings.Builder
+		apps := make([]string, 0, len(batch.UpdatedApps))
+		for _, updated := range batch.UpdatedApps {
+			apps = append(apps, updated.AppName)
+			message.WriteString(i18n.LocalizeF("notify.update_installed", map[string]any{"name": updated.AppName, "version": updated.Version}))
+		}
+		_ = notify.Send(notify.Notification{
+			Event:   notify.EventUpdateInstalled,
+			Title:   i18n.Localize("notify.update_installed_title"),
+			Message: message.String(),
+			Apps:    apps,
+		})
 	}
 }
 

@@ -492,13 +492,13 @@
             },
             "webhook": {
                 "url": "URL",
-                "url_placeholder": "Supporta le variabili di template {{title}} e {{message}}",
+                "url_placeholder": "Supporta le variabili di template {{title}}, {{message}}, {{event}} e {{apps}}",
                 "method": "Metodo HTTP",
                 "content_type": "Content-Type",
                 "header": "Header HTTP",
                 "header_placeholder": "Separa più header con il punto e virgola, ad es.: Authorization: Bearer token; X-Custom: value",
                 "body": "Corpo della richiesta",
-                "body_placeholder": "Supporta le variabili di template {{title}} e {{message}}\nEsempio: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+                "body_placeholder": "Supporta le variabili di template {{title}}, {{message}}, {{event}} e {{apps}}\nEsempio: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
             "secret": {
                 "configured_placeholder": "Configurato: inserisci un nuovo valore per sostituirlo",

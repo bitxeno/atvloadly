@@ -130,7 +130,7 @@ func TestSendWithConfigEmail(t *testing.T) {
 
 	title := "atvloadly refresh task execution failed"
 	message := "YouTube: device not found"
-	if err := SendWithConfig(title, message, settings); err != nil {
+	if err := SendWithConfig(Notification{Title: title, Message: message}, settings); err != nil {
 		t.Fatalf("SendWithConfig() error = %v", err)
 	}
 
@@ -223,7 +223,7 @@ func TestSendWithConfigEmailValidation(t *testing.T) {
 			settings := valid()
 			tc.mutate(&settings)
 
-			err := SendWithConfig("title", "message", settings)
+			err := SendWithConfig(Notification{Title: "title", Message: "message"}, settings)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("SendWithConfig() error = %v, want containing %q", err, tc.want)
 			}

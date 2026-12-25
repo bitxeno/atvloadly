@@ -112,9 +112,11 @@ func announce(info Info, handlers []func(Info)) {
 	}
 	done := false
 	if app.Settings.Notification.Enabled {
-		title := i18n.LocalizeF("notify.release_title", map[string]any{"version": info.Latest})
-		message := i18n.LocalizeF("notify.release_content", map[string]any{"current": info.Current, "url": info.URL})
-		if err := sendNotification(title, message); err != nil {
+		if err := sendNotification(notify.Notification{
+			Event:   notify.EventRelease,
+			Title:   i18n.LocalizeF("notify.release_title", map[string]any{"version": info.Latest}),
+			Message: i18n.LocalizeF("notify.release_content", map[string]any{"current": info.Current, "url": info.URL}),
+		}); err != nil {
 			log.Err(err).Msg("Failed to send the release notification")
 		} else {
 			done = true

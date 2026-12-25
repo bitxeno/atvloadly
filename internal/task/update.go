@@ -61,14 +61,21 @@ func sendSourceNotices(notices []service.SourceNotice) {
 	}
 
 	var message strings.Builder
+	apps := make([]string, 0, len(notices))
 	for _, n := range notices {
+		apps = append(apps, n.AppName)
 		if n.Error == "" {
 			message.WriteString(i18n.LocalizeF("notify.update_available", map[string]any{"name": n.AppName, "version": n.Version}))
 		} else {
 			message.WriteString(i18n.LocalizeF("notify.update_attention", map[string]any{"name": n.AppName, "error": n.Error}))
 		}
 	}
-	_ = notify.Send(i18n.Localize("notify.update_title"), message.String())
+	_ = notify.Send(notify.Notification{
+		Event:   notify.EventUpdateAvailable,
+		Title:   i18n.Localize("notify.update_title"),
+		Message: message.String(),
+		Apps:    apps,
+	})
 }
 
 // updateCheckSpec returns the cron spec of the update check every hours hours.

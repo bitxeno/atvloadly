@@ -493,13 +493,13 @@
             },
             "webhook": {
                 "url": "URL",
-                "url_placeholder": "Поддерживаются переменные шаблона {{title}} и {{message}}",
+                "url_placeholder": "Поддерживаются переменные шаблона {{title}}, {{message}}, {{event}} и {{apps}}",
                 "method": "HTTP-метод",
                 "content_type": "Content-Type",
                 "header": "HTTP-заголовки",
                 "header_placeholder": "Разделяйте несколько заголовков точкой с запятой, например: Authorization: Bearer token; X-Custom: value",
                 "body": "Тело запроса",
-                "body_placeholder": "Поддерживаются переменные шаблона {{title}} и {{message}}\nПример: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
+                "body_placeholder": "Поддерживаются переменные шаблона {{title}}, {{message}}, {{event}} и {{apps}}\nПример: {\"title\": \"{{title}}\", \"message\": \"{{message}}\"}"
             },
             "secret": {
                 "configured_placeholder": "Настроен — введите новое значение для замены",
