@@ -90,6 +90,8 @@ func (t *PairManager) Start(ctx context.Context, device model.Device) error {
 	}
 
 	log.Infof("Pairing successful for device %s (%s)", device.Name, device.UDID)
+	// Completion is determined by the command result, not its output wording.
+	_, _ = t.outputStdout.Write([]byte("SUCCESS\n"))
 	return nil
 }
 
