@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
-    "axios": "^1.6.0",
+    "axios": "^1.23.0",
     "braces": "^3.0.3",
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.8",
@@ -18,7 +18,7 @@
     "i18next-browser-languagedetector": "^7.1.0",
     "i18next-vue": "^3.0.0-rc.1",
     "jszip": "^3.10.1",
-    "plist": "^5.0.0",
+    "plist": "~5.0.1",
     "vue": "^3.2.31",
     "vue-router": "^4.2.2",
     "vue3-popper": "^1.5.0",
