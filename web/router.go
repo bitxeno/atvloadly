@@ -341,7 +341,9 @@ func route(fi *fiber.App) {
 			}
 			app.Settings.Notification = merged.Notification
 		case "network":
-			app.Settings.Network = settings.Network
+			if err := saveNetworkSettings(settings); err != nil {
+				return c.Status(http.StatusOK).JSON(apiError(err.Error()))
+			}
 		case "advanced":
 			app.Settings.Advanced = settings.Advanced
 			// Apply the new debug mode to the running process immediately.

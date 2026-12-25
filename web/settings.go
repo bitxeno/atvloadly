@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -67,7 +68,8 @@ type safeNotificationSettings struct {
 }
 
 // safeSettingsResponse mirrors app.SettingsConfiguration but replaces the
-// update and notification sections with their safe projections.
+// update and notification sections with their safe projections and masks the
+// proxy passwords.
 type safeSettingsResponse struct {
 	App          any                      `json:"app"`
 	Task         any                      `json:"task"`
@@ -85,6 +87,9 @@ func safeSettings() safeSettingsResponse {
 		update.ReleaseNotify = s.Update.ReleaseNotify
 		update.GitHubTokenSet = app.GitHubTokenConfigured()
 		notification := s.Notification
+		network := s.Network
+		network.HTTPProxy = maskProxyPassword(network.HTTPProxy)
+		network.HTTPSProxy = maskProxyPassword(network.HTTPSProxy)
 		return safeSettingsResponse{
 			App:    s.App,
 			Task:   s.Task,
@@ -122,11 +127,59 @@ func safeSettings() safeSettingsResponse {
 					Body:        notification.Webhook.Body,
 				},
 			},
-			Network:  s.Network,
+			Network:  network,
 			Advanced: s.Advanced,
 		}
 	}
 	return safeSettingsResponse{Update: update}
+}
+
+const proxyPasswordMask = "******"
+
+// maskProxyPassword replaces the password in a proxy address. It does not parse
+// the address as a URL, because the scheme is optional.
+func maskProxyPassword(proxy string) string {
+	scheme, address, ok := strings.Cut(proxy, "://")
+	if ok {
+		scheme += "://"
+	} else {
+		scheme, address = "", proxy
+	}
+	at := strings.LastIndex(address, "@")
+	if at < 0 {
+		return proxy
+	}
+	user, _, ok := strings.Cut(address[:at], ":")
+	if !ok {
+		return proxy
+	}
+	return scheme + user + ":" + proxyPasswordMask + address[at:]
+}
+
+// mergeProxyPassword returns the proxy address to store: the current one when
+// the client sends it back masked. The password is not kept for a changed
+// address, so that it is never sent to another host.
+func mergeProxyPassword(current, incoming string) (string, error) {
+	if !strings.Contains(incoming, ":"+proxyPasswordMask+"@") {
+		return incoming, nil
+	}
+	if incoming != maskProxyPassword(current) {
+		return "", errors.New("enter the proxy password again to change the proxy address")
+	}
+	return current, nil
+}
+
+func saveNetworkSettings(incoming app.SettingsConfiguration) error {
+	network := incoming.Network
+	var err error
+	if network.HTTPProxy, err = mergeProxyPassword(app.Settings.Network.HTTPProxy, network.HTTPProxy); err != nil {
+		return err
+	}
+	if network.HTTPSProxy, err = mergeProxyPassword(app.Settings.Network.HTTPSProxy, network.HTTPSProxy); err != nil {
+		return err
+	}
+	app.Settings.Network = network
+	return nil
 }
 
 // notificationSecretsRequest records which notification secrets are present in

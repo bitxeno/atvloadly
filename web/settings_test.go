@@ -715,3 +715,65 @@ func TestSendTestNotificationUsesStoredSecrets(t *testing.T) {
 		t.Fatalf("cleared password error = %q, want validation error", msg)
 	}
 }
+
+func TestMaskProxyPassword(t *testing.T) {
+	for proxy, want := range map[string]string{
+		"":                                  "",
+		"http://proxy.example.com:8080":     "http://proxy.example.com:8080",
+		"http://user@proxy.example.com":     "http://user@proxy.example.com",
+		"http://user:p@ss:1@proxy.lan:8080": "http://user:******@proxy.lan:8080",
+		"user:pass@proxy.lan:8080":          "user:******@proxy.lan:8080",
+	} {
+		if got := maskProxyPassword(proxy); got != want {
+			t.Errorf("maskProxyPassword(%q) = %q, want %q", proxy, got, want)
+		}
+	}
+}
+
+func TestSaveNetworkSettingsKeepsMaskedPassword(t *testing.T) {
+	const stored = "http://user:proxy-secret@proxy.lan:8080"
+	previous := app.Settings
+	app.Settings = &app.SettingsConfiguration{}
+	app.Settings.Network.ProxyEnabled = true
+	app.Settings.Network.HTTPProxy = stored
+	t.Cleanup(func() { app.Settings = previous })
+	server, _ := newTestServer(t)
+
+	resp, err := server.Test(httptest.NewRequest(http.MethodGet, "/api/settings", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(decodeAPI(t, resp))
+	if strings.Contains(string(raw), "proxy-secret") {
+		t.Fatal("GET /api/settings returns the proxy password")
+	}
+
+	tests := []struct {
+		name, proxy, want string
+		code              int
+	}{
+		{"unchanged", "http://user:******@proxy.lan:8080", stored, 200},
+		{"other host with the mask", "http://user:******@other.lan:8080", stored, -1},
+		{"new password", "http://user:new@proxy.lan:8080", "http://user:new@proxy.lan:8080", 200},
+		{"cleared", "", "", 200},
+	}
+	for _, tt := range tests {
+		body, _ := json.Marshal(map[string]any{"network": map[string]any{"proxy_enabled": true, "http_proxy": tt.proxy}})
+		req := httptest.NewRequest(http.MethodPost, "/api/settings/network", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := server.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result struct {
+			Code int `json:"code"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if result.Code != tt.code || app.Settings.Network.HTTPProxy != tt.want {
+			t.Fatalf("%s: code %d, proxy %q; want %d, %q", tt.name, result.Code, app.Settings.Network.HTTPProxy, tt.code, tt.want)
+		}
+	}
+}
