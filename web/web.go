@@ -84,5 +84,9 @@ func setup(server *fiber.App) {
 		},
 	}))
 
+	if app.Config != nil && app.Config.Server.CheckOrigin {
+		server.Use(crossOriginProtection(app.Config.Server.TrustedOrigins))
+	}
+
 	route(server)
 }

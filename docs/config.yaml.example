@@ -3,6 +3,13 @@ server:
   # (mode 0660) instead of a TCP port, e.g. for a reverse proxy on this host.
   # listen_addr: unix:/run/atvloadly/atvloadly.sock
   work_dir: /data
+  # Reject requests that a browser makes for another website. Can also be set
+  # with CHECK_ORIGIN=true. Default: false
+  # check_origin: true
+  # Origins (scheme://host[:port]) that check_origin allows, e.g. a separate
+  # dashboard or a reverse proxy that replaces the Host header.
+  # trusted_origins:
+  #   - https://dashboard.example.com
 log:
   log_file: /data/app.log
 # Enable mDNS device discovery (Avahi on Linux). Set to false to start neither

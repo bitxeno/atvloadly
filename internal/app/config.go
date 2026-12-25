@@ -34,6 +34,12 @@ type Configuration struct {
 		ListenAddr string `koanf:"listen_addr" default:"0.0.0.0"`
 		Port       int    `koanf:"port" default:"9000"`
 		DataDir    string `koanf:"work_dir"`
+		// CheckOrigin rejects requests that a browser makes for another
+		// website. Set from the config file or CHECK_ORIGIN.
+		CheckOrigin bool `koanf:"check_origin" json:"check_origin"`
+		// TrustedOrigins lists browser origins (scheme://host[:port]) that
+		// CheckOrigin allows, e.g. a separate dashboard.
+		TrustedOrigins []string `koanf:"trusted_origins" json:"trusted_origins"`
 	} `koanf:"server" json:"server"`
 
 	Db db.Config `koanf:"db" json:"db"`
