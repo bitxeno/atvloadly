@@ -1,7 +1,6 @@
 package task
 
 import (
-	"context"
 	"time"
 
 	"github.com/bitxeno/atvloadly/internal/app"
@@ -77,7 +76,12 @@ func (t *Task) backupBeforeRefresh(v model.InstalledApp) {
 	}
 
 	log.Infof("Backing up %s before its refresh", stored.IpaName)
-	if _, err := t.runBackup(context.Background(), stored, true, nil); err != nil {
+	if _, err := t.runBackup(t.ctx, stored, true, nil); err != nil {
+		if t.ctx.Err() != nil {
+			log.Infof("Backup of %s canceled", stored.IpaName)
+			manager.CleanupBackupStaging(installedBundleIDOf(stored))
+			return
+		}
 		log.Err(err).Msgf("Backup before refresh failed: %s", stored.IpaName)
 		notifyAutoBackupFailed(stored, err)
 	}

@@ -3,12 +3,14 @@ package task
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/bitxeno/atvloadly/internal/db"
 	"github.com/bitxeno/atvloadly/internal/model"
+	"github.com/bitxeno/atvloadly/internal/service"
 )
 
 func backupAt(id uint, at time.Time, automatic bool) model.AppBackup {
@@ -106,6 +108,39 @@ func TestRefreshBackupTargetUsesInstalledRecord(t *testing.T) {
 	off.AutoBackup = model.AppAutoBackup{}
 	if _, due := refreshBackupTarget(off); due {
 		t.Fatal("an app without the setting should not be backed up")
+	}
+}
+
+// Shutdown cancels the backup before a refresh. The refresh must not go on
+// either, or the process would exit in the middle of the install.
+func TestShutdownStopsRefreshAfterItsBackup(t *testing.T) {
+	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}, &model.AppBackup{}); err != nil {
+		t.Fatal(err)
+	}
+	refreshed := time.Now().AddDate(0, 0, -6)
+	v := model.InstalledApp{
+		IpaName:          "app",
+		UDID:             "DEVICE",
+		BundleIdentifier: "com.example.app",
+		IpaPath:          filepath.Join(t.TempDir(), "app.ipa"),
+		RefreshedDate:    &refreshed,
+		RefreshedResult:  true,
+		AutoBackup:       model.AppAutoBackup{Mode: model.AutoBackupBeforeRefresh, Keep: 3},
+	}
+	if err := db.Store().Create(&v).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	tk := new()
+	tk.cancel()
+	tk.tryInstallApp(TaskItem{App: v})
+
+	stored, err := service.GetApp(v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !stored.RefreshedResult {
+		t.Fatal("the refresh went on after its backup was canceled")
 	}
 }
 
