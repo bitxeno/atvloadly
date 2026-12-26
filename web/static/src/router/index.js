@@ -1,8 +1,5 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import {
-  currentBundleURL,
-  recoverFromStaleAssetLoadError,
-} from "@/utils/stale-asset-recovery.mjs";
+import { reloadOnStaleAssetError } from "@/utils/stale-asset-recovery.mjs";
 
 const routes = [
   {
@@ -126,13 +123,6 @@ const router = createRouter({
   routes,
 });
 
-router.onError((error) => {
-  recoverFromStaleAssetLoadError(
-    error,
-    currentBundleURL(document, window.location),
-    window.sessionStorage,
-    () => window.location.reload(),
-  );
-});
+router.onError(reloadOnStaleAssetError);
 
 export default router;

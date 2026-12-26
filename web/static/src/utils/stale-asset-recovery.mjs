@@ -34,3 +34,14 @@ export function recoverFromStaleAssetLoadError(
   reload();
   return true;
 }
+
+// Reloads the page if error means that a server upgrade removed the assets it
+// was built with.
+export function reloadOnStaleAssetError(error) {
+  return recoverFromStaleAssetLoadError(
+    error,
+    currentBundleURL(document, window.location),
+    window.sessionStorage,
+    () => window.location.reload(),
+  );
+}

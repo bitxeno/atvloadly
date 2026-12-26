@@ -1,17 +1,44 @@
 import i18next from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import en from "@locales/en.json";
-import de from "@locales/de.json";
-import fr from "@locales/fr.json";
-import it from "@locales/it.json";
-import zh_cn from "@locales/zh_cn.json";
-import sv from "@locales/sv.json";
-import sr from "@locales/sr.json";
-import srLatn from "@locales/sr-Latn.json";
-import ru from "@locales/ru.json";
-import ar from "@locales/ar.json";
+import { reloadOnStaleAssetError } from "@/utils/stale-asset-recovery.mjs";
 
-i18next.use(LanguageDetector).init({
+// English is the fallback, so it is part of the main bundle. The other
+// languages are loaded when they are used.
+export const languages = {
+  en: { name: "English" },
+  de: { name: "Deutsch", load: () => import("@locales/de.json") },
+  fr: { name: "Français", load: () => import("@locales/fr.json") },
+  it: { name: "Italiano", load: () => import("@locales/it.json") },
+  "zh-CN": { name: "中文", load: () => import("@locales/zh_cn.json") },
+  sv: { name: "Svenska", load: () => import("@locales/sv.json") },
+  sr: { name: "Српски (ћирилица)", load: () => import("@locales/sr.json") },
+  "sr-Latn": { name: "Srpski (latinica)", load: () => import("@locales/sr-Latn.json") },
+  ru: { name: "Русский", load: () => import("@locales/ru.json") },
+  ar: { name: "العربية", load: () => import("@locales/ar.json") },
+};
+
+const localeLoader = {
+  type: "backend",
+  read(language, namespace, callback) {
+    // Also called for codes without a file of their own, such as de-AT.
+    const load = languages[language]?.load;
+    if (!load) {
+      callback(null, {});
+      return;
+    }
+    load().then(
+      (locale) => callback(null, locale.default),
+      (error) => {
+        reloadOnStaleAssetError(error);
+        callback(error);
+      },
+    );
+  },
+};
+
+// Resolves once the detected language is loaded.
+export const i18nReady = i18next.use(LanguageDetector).use(localeLoader).init({
   detection: {
     lookupLocalStorage: "atvloadly-language",
     order: ["querystring", "localStorage", "cookie", "sessionStorage", "navigator", "htmlTag"],
@@ -23,47 +50,9 @@ i18next.use(LanguageDetector).init({
   interpolation: {
     escapeValue: false,
   },
+  partialBundledLanguages: true,
   resources: {
-    en: {
-      name: "English",
-      translation: en,
-    },
-    de: {
-      name: "Deutsch",
-      translation: de,
-    },
-    fr: {
-      name: "Français",
-      translation: fr,
-    },
-    it: {
-      name: "Italiano",
-      translation: it,
-    },
-    "zh-CN": {
-      name: "中文",
-      translation: zh_cn,
-    },
-    sv: {
-      name: "Svenska",
-      translation: sv,
-    },
-    sr: {
-      name: "Српски (ћирилица)",
-      translation: sr,
-    },
-    "sr-Latn": {
-      name: "Srpski (latinica)",
-      translation: srLatn,
-    },
-    ru: {
-      name: "Русский",
-      translation: ru,
-    },
-    ar: {
-      name: "العربية",
-      translation: ar,
-    },
+    en: { translation: en },
   },
 });
 
