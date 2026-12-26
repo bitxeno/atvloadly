@@ -61,13 +61,19 @@ func TestInstallAppRefusesUnusableCustomIdentifier(t *testing.T) {
 // the call reaches device selection, which is the first step needing a device.
 // The tool must not report the identifier as unusable.
 func TestInstallAppAppleIDAcceptsCustomIdentifier(t *testing.T) {
+	// Manual devices come from the pairing files of the user running the
+	// tests. Without this isolation a developer machine with a paired device
+	// continues to account selection, which needs the server database.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("APPDATA", t.TempDir())
+
 	_, _, err := handleInstallApp(context.Background(), nil, installAppInput{
 		IpaURL:           "https://example.com/App.ipa",
 		AccountID:        "account",
 		CustomIdentifier: "com.example.custom",
 	})
-	if err != nil && strings.Contains(err.Error(), "custom_identifier") {
-		t.Fatalf("a valid custom identifier was refused: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "no available devices found") {
+		t.Fatalf("install_app error = %v, want device selection to be reached", err)
 	}
 	if signing.CodeOf(err) == signing.CodeCustomIdentifierInvalid {
 		t.Fatalf("a valid custom identifier was refused: %v", err)

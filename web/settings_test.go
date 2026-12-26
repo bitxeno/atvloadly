@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -18,6 +19,32 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/rs/zerolog"
 )
+
+const settingsChildEnv = "ATVLOADLY_WEB_SETTINGS_CHILD"
+
+// runSettingsUpdateInFreshProcess reruns the calling test in its own test
+// process and reports whether the current process is that child. Saving update
+// settings calls task.ReloadTask, which starts the process-wide install worker.
+// In the full web test binary that worker drains installs left queued by the
+// router tests and writes into their temporary directories while Go removes
+// them. A fresh process has an empty queue, so the worker stays idle.
+func runSettingsUpdateInFreshProcess(t *testing.T) bool {
+	t.Helper()
+	if os.Getenv(settingsChildEnv) == "1" {
+		return true
+	}
+
+	cmd := exec.Command(os.Args[0], "-test.v", "-test.run=^"+t.Name()+"$")
+	cmd.Env = append(os.Environ(), settingsChildEnv+"=1")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("isolated test process failed: %v\n%s", err, output)
+	}
+	if !strings.Contains(string(output), "--- PASS: "+t.Name()) {
+		t.Fatalf("isolated test process did not run %s:\n%s", t.Name(), output)
+	}
+	return false
+}
 
 func setupGithubTokenSettings(t *testing.T, token string) {
 	t.Helper()
@@ -105,6 +132,9 @@ func TestGetSettingsNeverLeaksGitHubToken(t *testing.T) {
 }
 
 func TestSaveUpdateSettingsBlankRemovesToken(t *testing.T) {
+	if !runSettingsUpdateInFreshProcess(t) {
+		return
+	}
 	const token = "ghp_1234567890abcdef1234567890ab"
 	setupGithubTokenSettings(t, token)
 	server, _ := newTestServer(t)
@@ -125,6 +155,9 @@ func TestSaveUpdateSettingsBlankRemovesToken(t *testing.T) {
 }
 
 func TestSaveUpdateSettingsAbsentTokenKeepsIt(t *testing.T) {
+	if !runSettingsUpdateInFreshProcess(t) {
+		return
+	}
 	const token = "ghp_1234567890abcdef1234567890ab"
 	setupGithubTokenSettings(t, token)
 	server, _ := newTestServer(t)
@@ -142,6 +175,9 @@ func TestSaveUpdateSettingsAbsentTokenKeepsIt(t *testing.T) {
 }
 
 func TestSaveUpdateSettingsReplacesAndClearsToken(t *testing.T) {
+	if !runSettingsUpdateInFreshProcess(t) {
+		return
+	}
 	setupGithubTokenSettings(t, "")
 	server, _ := newTestServer(t)
 
@@ -344,6 +380,9 @@ func TestRemoveAnisetteRouteRunsEngineCommandForAccount(t *testing.T) {
 }
 
 func TestSaveUpdateSettingsReleaseNotify(t *testing.T) {
+	if !runSettingsUpdateInFreshProcess(t) {
+		return
+	}
 	setupGithubTokenSettings(t, "ghp_1234567890abcdef1234567890ab")
 	app.Settings.Update.ReleaseNotify = true
 	server, _ := newTestServer(t)
