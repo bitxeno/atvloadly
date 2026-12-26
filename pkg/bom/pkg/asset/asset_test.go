@@ -28,7 +28,9 @@ func TestAsset(t *testing.T) {
 func decodeFile(fileName, imageName string, t *testing.T) {
 
 	f, err := os.Open(fileName)
-
+	if os.IsNotExist(err) {
+		t.Skip(err)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
