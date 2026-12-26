@@ -122,7 +122,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >{{ $t("install.login_modal.error.help") }}</a>
-          <button v-if="smsAvailable" class="btn" @click="requestSMSCode" :disabled="authLoading">
+          <button v-if="smsAvailable" class="btn" @click="requestSMSCode" :disabled="authLoading || loginFailed">
             {{ $t("install.dialog.input_pin.button.sms") }}
           </button>
           <button class="btn" @click="authDialogVisible = false">
@@ -131,7 +131,7 @@
           <button
             class="btn btn-primary"
             @click="onSubmit2FA"
-            :disabled="authLoading"
+            :disabled="authLoading || loginFailed"
           >
             <span class="loading loading-spinner" v-show="authLoading"></span>
             {{ $t("install.dialog.input_pin.button.submit") }}
