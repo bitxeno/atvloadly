@@ -438,6 +438,13 @@
         "close": "Zatvori",
         "login": "Prijavi se",
         "add_account": "Dodaj nalog"
+      },
+      "delete_anisette": {
+        "title": "Obrisati Anisette podatke?",
+        "message": "Prilikom prijave došlo je do greške -29004 i verifikacija Anisette podataka nije uspela. Želite li da obrišete stare Anisette podatke i ponovo se prijavite?",
+        "confirm": "Obriši i pokušaj ponovo",
+        "cancel": "Otkaži",
+        "failed": "Brisanje Anisette podataka nije uspelo. Pokušajte ponovo."
       }
     },
     "screenshot": {

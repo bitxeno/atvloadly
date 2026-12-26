@@ -438,6 +438,13 @@
                 "close": "Schließen",
                 "login": "Anmelden",
                 "add_account": "Account hinzufügen"
+            },
+            "delete_anisette": {
+                "title": "Anisette-Daten löschen?",
+                "message": "Beim Anmelden ist der Fehler -29004 aufgetreten und die Überprüfung der Anisette-Daten ist fehlgeschlagen. Möchtest du die alten Anisette-Daten löschen und dich erneut anmelden?",
+                "confirm": "Löschen und erneut versuchen",
+                "cancel": "Abbrechen",
+                "failed": "Die Anisette-Daten konnten nicht gelöscht werden. Bitte versuche es erneut."
             }
         },
         "screenshot": {

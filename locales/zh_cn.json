@@ -440,6 +440,13 @@
                 "close": "关闭",
                 "login": "登录",
                 "add_account": "添加帐号"
+            },
+            "delete_anisette": {
+                "title": "删除 Anisette 数据？",
+                "message": "登录时出现 -29004 错误，Anisette 数据验证失败。是否删除旧的 Anisette 数据并重新登录？",
+                "confirm": "删除并重试",
+                "cancel": "取消",
+                "failed": "删除 Anisette 数据失败，请重试。"
             }
         },
         "screenshot": {

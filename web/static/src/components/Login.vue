@@ -59,6 +59,41 @@
       </div>
     </dialog>
 
+    <!-- Delete Anisette Modal -->
+    <dialog
+      ref="deleteAnisetteModal"
+      :class="['modal', { 'modal-open': deleteAnisetteDialogVisible }]"
+      @cancel.prevent="cancelAnisetteDelete"
+    >
+      <div class="modal-box">
+        <h3 class="font-bold text-lg">
+          {{ $t("install.login_modal.delete_anisette.title") }}
+        </h3>
+        <p class="py-4 whitespace-pre-line">
+          {{ $t("install.login_modal.delete_anisette.message") }}
+        </p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            class="btn"
+            @click="cancelAnisetteDelete"
+            :disabled="deleteAnisetteLoading"
+          >
+            {{ $t("install.login_modal.delete_anisette.cancel") }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            @click="confirmAnisetteDelete"
+            :disabled="deleteAnisetteLoading"
+          >
+            <span class="loading loading-spinner" v-show="deleteAnisetteLoading"></span>
+            {{ $t("install.login_modal.delete_anisette.confirm") }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Auth Modal (2FA) -->
     <dialog
       ref="authModal"
@@ -108,6 +143,7 @@
 </template>
 
 <script>
+import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import { wsUrl } from "@/utils/app-url.mjs";
 
@@ -123,10 +159,14 @@ export default {
             loginLoading: false,
             loginErr: "",
             loginFailed: false,
+            loginRequiresAnisetteDeletion: false,
+            loginAttemptAccount: "",
             loginHelpUrl: LOGIN_HELP_URL,
             authDialogVisible: false,
             authLoading: false,
             smsAvailable: false,
+            deleteAnisetteDialogVisible: false,
+            deleteAnisetteLoading: false,
             loginForm: {
                 account: "",
                 password: "",
@@ -140,12 +180,21 @@ export default {
         // show opens the login dialog. account prefills the Apple ID when an
         // existing account has to log in again.
         show(account = "") {
+            this.closeLoginWebSocket();
             this.loginDialogVisible = true;
             this.loginForm.account = account;
             this.loginForm.password = "";
             this.authForm.authcode = "";
             this.loginErr = "";
             this.loginFailed = false;
+            this.loginLoading = false;
+            this.authLoading = false;
+            this.authDialogVisible = false;
+            this.smsAvailable = false;
+            this.loginRequiresAnisetteDeletion = false;
+            this.loginAttemptAccount = "";
+            this.deleteAnisetteDialogVisible = false;
+            this.deleteAnisetteLoading = false;
         },
         validateForm(formRef) {
             const form = this.$refs[formRef];
@@ -160,10 +209,30 @@ export default {
             if (!this.validateForm("loginForm")) {
                 return;
             }
+            this.loginAttemptAccount = this.loginForm.account;
+            this.startLogin();
+        },
+        startLogin() {
+            this.closeLoginWebSocket();
             this.loginLoading = true;
             this.loginErr = "";
             this.loginFailed = false;
+            this.loginRequiresAnisetteDeletion = false;
+            this.authLoading = false;
+            this.smsAvailable = false;
             this.initLoginWebSocket();
+        },
+        closeLoginWebSocket() {
+            const socket = this.loginWebsock;
+            this.loginWebsock = null;
+            if (!socket) return;
+            socket.onopen = null;
+            socket.onerror = null;
+            socket.onmessage = null;
+            socket.onclose = null;
+            if (typeof socket.close === "function") {
+                socket.close();
+            }
         },
         initLoginWebSocket() {
             const wsuri = wsUrl("ws/login");
@@ -183,6 +252,10 @@ export default {
         loginWebsocketonmessage(e) {
             let _this = this;
             let line = e.data;
+            const deleteError = _this.isAnisetteDeleteError(line);
+            if (deleteError) {
+                _this.loginRequiresAnisetteDeletion = true;
+            }
 
             // plumesign prompts for a code on every 2FA channel (device push and
             // SMS fallback). Match any of them rather than a single fixed
@@ -202,8 +275,12 @@ export default {
                 toast.success(_this.$t("install.toast.login_success"));
                 _this.loginDialogVisible = false;
                 _this.authDialogVisible = false;
+                _this.deleteAnisetteDialogVisible = false;
+                _this.deleteAnisetteLoading = false;
+                _this.loginRequiresAnisetteDeletion = false;
+                _this.loginAttemptAccount = "";
                 _this.$emit("success");
-                _this.loginWebsock.close();
+                _this.closeLoginWebSocket();
                 return;
             }
 
@@ -211,11 +288,18 @@ export default {
                 _this.loginLoading = false;
                 _this.authLoading = false;
                 _this.loginFailed = true;
-                toast.error(_this.loginErr, { autoClose: 7000 });
+                const needsDelete = _this.loginRequiresAnisetteDeletion || _this.isAnisetteDeleteError(_this.loginErr);
+                _this.loginRequiresAnisetteDeletion = needsDelete;
+                _this.closeLoginWebSocket();
+                if (needsDelete && _this.loginAttemptAccount) {
+                    _this.deleteAnisetteDialogVisible = true;
+                } else {
+                    toast.error(_this.loginErr, { autoClose: 7000 });
+                }
                 return;
             }
 
-            if (line.toLowerCase().indexOf("error") !== -1 || _this.loginErr !== "") {
+            if (deleteError || line.toLowerCase().indexOf("error") !== -1 || _this.loginErr !== "") {
                 _this.loginErr += line;
                 return;
             }
@@ -247,6 +331,50 @@ export default {
                 text.indexOf("enter 2fa code") !== -1 ||
                 text.indexOf("enter the code sent") !== -1
             );
+        },
+        // -29004 is Apple's SRP environment mismatch. It is commonly fixed by
+        // deleting the account's cached Anisette data before trying again.
+        isAnisetteDeleteError(line) {
+            if (typeof line !== "string") return false;
+            return /(^|[^0-9])-29004(?![0-9])/.test(line);
+        },
+        cancelAnisetteDelete() {
+            if (this.deleteAnisetteLoading) return;
+            this.deleteAnisetteDialogVisible = false;
+            this.loginRequiresAnisetteDeletion = false;
+            this.loginAttemptAccount = "";
+        },
+        confirmAnisetteDelete() {
+            if (this.deleteAnisetteLoading) {
+                return Promise.resolve(false);
+            }
+            const account = this.loginAttemptAccount;
+            if (!account) {
+                this.cancelAnisetteDelete();
+                return Promise.resolve(false);
+            }
+
+            this.deleteAnisetteLoading = true;
+            return api.removeAnisette({ email: account })
+                .then((res) => {
+                    if (!res || !res.data) {
+                        toast.error(this.$t("install.login_modal.delete_anisette.failed"));
+                        return false;
+                    }
+                    this.deleteAnisetteDialogVisible = false;
+                    this.loginRequiresAnisetteDeletion = false;
+                    this.loginForm.account = account;
+                    this.startLogin();
+                    return true;
+                })
+                .catch((err) => {
+                    // request.js already shows the error.
+                    console.error(err);
+                    return false;
+                })
+                .finally(() => {
+                    this.deleteAnisetteLoading = false;
+                });
         },
         onSubmit2FA() {
             let _this = this;

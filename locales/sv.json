@@ -438,6 +438,13 @@
         "close": "Stäng",
         "login": "Logga in",
         "add_account": "Lägg till konto"
+      },
+      "delete_anisette": {
+        "title": "Ta bort Anisette-data?",
+        "message": "Autentiseringsfelet -29004 uppstod vid inloggningen och verifieringen av Anisette-data misslyckades. Vill du ta bort de gamla Anisette-data och logga in igen?",
+        "confirm": "Ta bort och försök igen",
+        "cancel": "Avbryt",
+        "failed": "Det gick inte att ta bort Anisette-data. Försök igen."
       }
     },
     "screenshot": {

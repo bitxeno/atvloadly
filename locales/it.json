@@ -438,6 +438,13 @@
                 "close": "Chiudi",
                 "login": "Accedi",
                 "add_account": "Aggiungi account"
+            },
+            "delete_anisette": {
+                "title": "Eliminare i dati Anisette?",
+                "message": "Durante l'accesso si è verificato l'errore -29004 e la verifica dei dati Anisette non è riuscita. Vuoi eliminare i vecchi dati Anisette e accedere di nuovo?",
+                "confirm": "Elimina e riprova",
+                "cancel": "Annulla",
+                "failed": "Impossibile eliminare i dati Anisette. Riprova."
             }
         },
         "screenshot": {

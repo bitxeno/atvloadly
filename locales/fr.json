@@ -438,6 +438,13 @@
                 "close": "Fermer",
                 "login": "Se connecter",
                 "add_account": "Ajouter un compte"
+            },
+            "delete_anisette": {
+                "title": "Supprimer les données Anisette ?",
+                "message": "L'erreur -29004 s'est produite lors de la connexion et la vérification des données Anisette a échoué. Voulez-vous supprimer les anciennes données Anisette et vous reconnecter ?",
+                "confirm": "Supprimer et réessayer",
+                "cancel": "Annuler",
+                "failed": "Impossible de supprimer les données Anisette. Veuillez réessayer."
             }
         },
         "screenshot": {

@@ -440,6 +440,13 @@
                 "close": "Close",
                 "login": "Login",
                 "add_account": "Add Account"
+            },
+            "delete_anisette": {
+                "title": "Delete Anisette Data?",
+                "message": "A -29004 error occurred while logging in, and Anisette data verification failed. Do you want to delete the old Anisette data and log in again?",
+                "confirm": "Delete and Retry",
+                "cancel": "Cancel",
+                "failed": "Could not delete Anisette data. Please try again."
             }
         },
         "screenshot": {
