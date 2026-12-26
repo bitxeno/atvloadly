@@ -21,6 +21,11 @@ func newUsbmuxdManager() *UsbmuxdManager {
 	}
 }
 
+// CanRestart reports whether this platform has a usbmuxd service to restart.
+func (m *UsbmuxdManager) CanRestart() bool {
+	return m.isSupport
+}
+
 func (m *UsbmuxdManager) TryWaitReady(d time.Duration) {
 	if !m.isSupport {
 		return
