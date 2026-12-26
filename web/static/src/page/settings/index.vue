@@ -699,6 +699,7 @@ export default {
         { name: "Jkcoxson (Mac)", url: "https://mac-ani.jkcoxson.com", default: true },
         { name: "SideStore (Mac)", url: "https://new.ani.sidestore.io" },
         { name: "StikStore (Mac)", url: "https://ani3.stikstore.app" },
+        { name: "iLoader (Mac)", url: "https://ani.iloader.app" },
       ],
       savedSources: [],
       newSourceUrl: "",
