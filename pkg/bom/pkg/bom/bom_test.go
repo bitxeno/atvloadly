@@ -58,7 +58,7 @@ func TestParser(t *testing.T) {
 	}
 
 	keys := []string{}
-	tkeys := []string{"LaunchImage", "icon", "icon/Layer1/Content", "icon/Layer2/Content", "icon/Layer3/Content", "icon/Layer4/Content", "topshelf_wide"}
+	tkeys := []string{"AppIcon", "test", "test2", "test3"}
 	if err := b.ReadTree("FACETKEYS", func(k io.Reader, d io.Reader) error {
 		b, err := ioutil.ReadAll(k)
 		if err != nil {
@@ -87,7 +87,7 @@ func TestReadTreeTraversesAllFacetKeys(t *testing.T) {
 	}
 
 	keys := []string{}
-	want := []string{"LaunchImage", "icon", "icon/Layer1/Content", "icon/Layer2/Content", "icon/Layer3/Content", "icon/Layer4/Content", "topshelf_wide"}
+	want := []string{"AppIcon", "test", "test2", "test3"}
 	if err := b.ReadTree("FACETKEYS", func(k io.Reader, d io.Reader) error {
 		name, err := ioutil.ReadAll(k)
 		if err != nil {
