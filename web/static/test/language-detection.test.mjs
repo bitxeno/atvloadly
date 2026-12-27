@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createServer } from "vite";
 import { createSSRApp } from "vue";
@@ -66,4 +67,17 @@ test("the language menu marks the selected language", async (t) => {
   app.config.warnHandler = () => {};
   const html = await renderToString(app);
   assert.match(html, /<button class="active"[^>]*>Deutsch</);
+});
+
+test("the app is shown once its language is loaded, or if that fails", async () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  const start = main.slice(main.indexOf("i18nReady."));
+  const run = new Function("i18nReady", "app", `return ${start}`);
+  for (const result of [Promise.resolve(), Promise.reject(new Error("offline"))]) {
+    const mounted = [];
+    const shown = run(result, { mount: (id) => mounted.push(id) });
+    assert.deepEqual(mounted, []);
+    await shown.catch(() => {});
+    assert.deepEqual(mounted, ["#app"]);
+  }
 });

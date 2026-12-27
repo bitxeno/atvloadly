@@ -62,8 +62,8 @@ func TestListenUnixSocket(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode()&os.ModeSocket == 0 || info.Mode().Perm() != unixSocketMode {
-		t.Fatalf("socket mode = %v, want socket with %v", info.Mode(), unixSocketMode)
+	if info.Mode()&os.ModeSocket == 0 || info.Mode().Perm() != 0o660 {
+		t.Fatalf("socket mode = %v, want a socket with mode 0660", info.Mode())
 	}
 
 	accepted := make(chan error, 1)
