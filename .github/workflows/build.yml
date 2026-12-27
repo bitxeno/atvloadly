@@ -54,3 +54,23 @@ jobs:
           go test -race ./...
           cd pkg/bom
           go test -race ./...
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/checkout@v6
+      - name: build frontend
+        run: cd ./web/static && npm install && npm run build
+      - name: build image
+        run: |
+          CGO_ENABLED=0 go build -o build/atvloadly-linux-amd64 .
+          docker build --build-arg APP_NAME=atvloadly -t atvloadly:test .
+      - name: test image
+        run: .github/scripts/test-image.sh atvloadly:test

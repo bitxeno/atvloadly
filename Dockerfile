@@ -10,7 +10,7 @@ RUN echo "I'm building for $TARGETPLATFORM"
 
 # Install dependencies. tzdata supports timezone updates.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y install \
-    wget unzip libavahi-compat-libdnssd-dev curl tzdata \
+    wget unzip libavahi-compat-libdnssd-dev curl tzdata tini \
     && rm -rf /var/lib/apt/lists/*
 
 RUN case ${TARGETARCH} in \
@@ -84,7 +84,8 @@ RUN chmod +x /etc/init.d/usbmuxd
 COPY ./docs/scripts/entrypoint.sh /entrypoint.sh
 RUN sed -i "s#@APP_NAME@#${APP_NAME}#" /entrypoint.sh && chmod +x /entrypoint.sh
 
-ENTRYPOINT ["/entrypoint.sh"]
+# tini cleans up the usbmuxd processes that a restart of usbmuxd leaves behind.
+ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
 
 EXPOSE 80
 VOLUME /data

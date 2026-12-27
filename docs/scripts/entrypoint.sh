@@ -26,7 +26,7 @@ fi
 
 /etc/init.d/usbmuxd start
 
-# exec, so the server is PID 1 and gets the SIGTERM from docker stop.
+# exec, so the server gets the SIGTERM from docker stop.
 # CONFIG_FILE lets an image built on this one run the server from another
 # config file. /data/config.yaml is still created above either way.
 exec /usr/bin/@APP_NAME@ server -p ${SERVICE_PORT:-80} -c "${CONFIG_FILE:-/data/config.yaml}"
