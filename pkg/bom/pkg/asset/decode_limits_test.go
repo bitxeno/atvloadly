@@ -35,6 +35,17 @@ func compress(t *testing.T, data []byte) []byte {
 	return compressed
 }
 
+// compressChunks compresses the parts one by one, each after its length.
+func compressChunks(t *testing.T, order binary.AppendByteOrder, parts ...[]byte) []byte {
+	t.Helper()
+	var data []byte
+	for _, part := range parts {
+		chunk := compress(t, part)
+		data = append(order.AppendUint32(data, uint32(len(chunk))), chunk...)
+	}
+	return data
+}
+
 // bandedImage builds a version 3 rendition.
 func bandedImage(compression RenditionCompressionType, bands ...testBand) []byte {
 	data := []byte("MLEC")
@@ -66,9 +77,15 @@ func TestDecodeImageReadsLZFSE(t *testing.T) {
 		"plain":                 whole(plain),
 		"after a prefix":        whole(append(make([]byte, 12), plain...)),
 		"band without a height": {{data: plain}},
+		"chunks":                whole(compressChunks(t, binary.LittleEndian, pixels[:5000], pixels[5000:])),
+		"big-endian chunks":     whole(compressChunks(t, binary.BigEndian, pixels[:5000], pixels[5000:])),
 		"two bands": {
 			{height: testHeight / 2, data: compress(t, pixels[:half])},
 			{height: testHeight / 2, data: compress(t, pixels[half:])},
+		},
+		"uneven bands": {
+			{height: testHeight / 2, data: compress(t, pixels[:half+testWidth*4])},
+			{height: testHeight / 2, data: compress(t, pixels[half+testWidth*4:])},
 		},
 	} {
 		img, err := decodeTestImage(bandedImage(kRenditionCompressionType_lzfse, bands...))
@@ -84,11 +101,7 @@ func TestDecodeImageReadsLZFSE(t *testing.T) {
 
 func TestDecodeLZFSEChunked(t *testing.T) {
 	pixels := testPixels(testHeight)
-	var data []byte
-	for _, part := range [][]byte{pixels[:5000], pixels[5000:]} {
-		chunk := compress(t, part)
-		data = append(binary.BigEndian.AppendUint32(data, uint32(len(chunk))), chunk...)
-	}
+	data := compressChunks(t, binary.BigEndian, pixels[:5000], pixels[5000:])
 
 	got, ok := decodeLZFSEChunked(data, make([]byte, len(pixels)+1), binary.BigEndian)
 	if !ok || !bytes.Equal(got, pixels) {

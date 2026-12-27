@@ -260,6 +260,15 @@ func decodeLZFSE(data []byte, maxOutput int, allowPlain bool) ([]byte, error) {
 	}
 	dst := make([]byte, limit)
 
+	// Before the plain streams, because the first chunk looks like one after a
+	// prefix.
+	if out, ok := decodeLZFSEChunked(data, dst, binary.LittleEndian); ok {
+		return out, nil
+	}
+	if out, ok := decodeLZFSEChunked(data, dst, binary.BigEndian); ok {
+		return out, nil
+	}
+
 	// Plain lzfse streams are identified by their magic header.
 	if allowPlain {
 		for _, skip := range []int{0, 4, 8, 12, 16} {
@@ -274,13 +283,6 @@ func decodeLZFSE(data []byte, maxOutput int, allowPlain bool) ([]byte, error) {
 				return dst[:n], nil
 			}
 		}
-	}
-
-	if out, ok := decodeLZFSEChunked(data, dst, binary.LittleEndian); ok {
-		return out, nil
-	}
-	if out, ok := decodeLZFSEChunked(data, dst, binary.BigEndian); ok {
-		return out, nil
 	}
 
 	return nil, fmt.Errorf("lzfse decode failed: empty output")
