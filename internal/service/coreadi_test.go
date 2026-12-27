@@ -2,6 +2,8 @@ package service
 
 import (
 	"archive/zip"
+	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -152,5 +154,26 @@ func TestBadSecondLibraryPreservesOriginals(t *testing.T) {
 		if err != nil || string(b) != value {
 			t.Fatalf("%s changed to %q (%v)", name, b, err)
 		}
+	}
+}
+
+type transportFunc func(*http.Request) (*http.Response, error)
+
+func (f transportFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+func TestUpdateCoreADILimitsTheDownload(t *testing.T) {
+	transport := http.DefaultTransport
+	defer func() { http.DefaultTransport = transport }()
+	limited := false
+	http.DefaultTransport = transportFunc(func(req *http.Request) (*http.Response, error) {
+		_, limited = req.Context().Deadline()
+		return nil, errors.New("no network")
+	})
+
+	if err := UpdateCoreADI(); err == nil {
+		t.Fatal("the failed download was not reported")
+	}
+	if !limited {
+		t.Fatal("a download that stalls is never given up")
 	}
 }
