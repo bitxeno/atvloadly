@@ -48,3 +48,23 @@ func TestSaveSettingsReplacesFile(t *testing.T) {
 		t.Fatalf("settings.json mode = %o, want 600", info.Mode().Perm())
 	}
 }
+
+func TestWriteSettingsKeepsSymlink(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.WriteFile(target, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "settings.json")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks are not available: %v", err)
+	}
+	if err := writeSettings(link, []byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.Readlink(link); err != nil || got != target {
+		t.Fatalf("link = %q, %v; want %q", got, err, target)
+	}
+	if got, err := os.ReadFile(target); err != nil || string(got) != "new" {
+		t.Fatalf("linked file = %q, %v; want new", got, err)
+	}
+}

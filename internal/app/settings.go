@@ -116,6 +116,10 @@ func SaveSettings() {
 // A settings.json that is mounted into the container on its own cannot be
 // replaced and is written in place.
 func writeSettings(path string, data []byte) error {
+	// Replace the file a symlink points to, not the link.
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".settings-*.json")
 	if err != nil {
 		return err
