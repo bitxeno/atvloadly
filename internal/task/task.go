@@ -892,7 +892,7 @@ func (t *Task) trackBatchProgress(item TaskItem, success bool, err error) {
 		}
 	} else {
 		t.currentBatch.FailedApps = append(t.currentBatch.FailedApps, FailedAppInfo{
-			AppName: item.App.IpaName,
+			AppName: item.App.DisplayName(),
 			Account: item.App.Account,
 			Error:   failureDescription(err),
 		})

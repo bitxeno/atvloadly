@@ -510,6 +510,21 @@ func TestInstallKeySeparatesCustomIdentifiers(t *testing.T) {
 	}
 }
 
+func TestFailedAppUsesCustomName(t *testing.T) {
+	tk := new()
+	first := model.InstalledApp{IpaName: "YouTube", CustomName: "Living Room"}
+	first.ID = 1
+	second := model.InstalledApp{IpaName: "app"}
+	second.ID = 2
+	if n := tk.StartInstallApps([]model.InstalledApp{first, second}, false); n != 2 {
+		t.Fatalf("queued %d apps, want 2", n)
+	}
+	tk.trackBatchProgress(<-tk.InstallAppQueue, false, errors.New("boom"))
+	if got := tk.currentBatch.FailedApps; len(got) != 1 || got[0].AppName != "Living Room" {
+		t.Fatalf("failed apps = %+v, want Living Room", got)
+	}
+}
+
 func TestRunItemRecordsPanicAsFailure(t *testing.T) {
 	if err := db.Open(db.Config{Path: t.TempDir(), FileName: "test.db"}).AutoMigrate(&model.InstalledApp{}); err != nil {
 		t.Fatal(err)
