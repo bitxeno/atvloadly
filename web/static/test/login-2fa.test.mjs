@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { createServer } from "vite";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 test("a second login challenge accepts a new 2FA code on the same socket", () => {
   const source = readFileSync(new URL("../src/components/Login.vue", import.meta.url), "utf8");
@@ -63,4 +66,23 @@ test("a text message can be requested when plumesign offers it", () => {
   assert.equal(login.smsAvailable, false);
   assert.equal(login.authLoading, false);
   assert.equal(login.authDialogVisible, true);
+});
+
+test("the 2FA dialog can't be submitted after the login failed", async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false } });
+  t.after(() => vite.close());
+  const { default: Login } = await vite.ssrLoadModule("/src/components/Login.vue");
+
+  const enabledButtons = async (loginFailed) => {
+    const app = createSSRApp({
+      ...Login,
+      data: () => ({ ...Login.data(), smsAvailable: true, loginFailed }),
+    });
+    app.config.globalProperties.$t = (key) => key;
+    const buttons = (await renderToString(app)).match(/<button.*?<\/button>/gs);
+    return ["sms", "submit"].filter((name) =>
+      buttons.some((button) => button.includes(`input_pin.button.${name}`) && !button.includes(" disabled")));
+  };
+  assert.deepEqual(await enabledButtons(false), ["sms", "submit"]);
+  assert.deepEqual(await enabledButtons(true), []);
 });
