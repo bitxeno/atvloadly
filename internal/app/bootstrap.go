@@ -161,17 +161,24 @@ func InitDb(conf *Configuration) error {
 }
 
 // dropPasswordColumn removes the column that held the Apple ID password of each
-// app before v0.3.0. SQLite leaves the old values in the file when a column is
-// dropped, so the file is rebuilt as well.
+// app before v0.3.0. SQLite leaves old values in the file, so the file is rebuilt
+// as well. That needs free disk space: the column goes last, so that the next
+// start tries again.
 func dropPasswordColumn() error {
 	store := db.Store()
 	if !store.Migrator().HasColumn(&model.InstalledApp{}, "password") {
 		return nil
 	}
-	if err := store.Exec("ALTER TABLE installed_apps DROP COLUMN password").Error; err != nil {
-		return err
+	for _, statement := range []string{
+		"UPDATE installed_apps SET password = ''",
+		"VACUUM",
+		"ALTER TABLE installed_apps DROP COLUMN password",
+	} {
+		if err := store.Exec(statement).Error; err != nil {
+			return err
+		}
 	}
-	return store.Exec("VACUUM").Error
+	return nil
 }
 
 func InitLanguage(lang string) {
