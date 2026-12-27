@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "vite";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
 
 test("the selected UI language survives a change to the generic i18next cache", async (t) => {
   const values = new Map();
@@ -16,7 +18,8 @@ test("the selected UI language survives a change to the generic i18next cache", 
 
   const vite = await createServer({ server: { middlewareMode: true, hmr: false } });
   t.after(() => vite.close());
-  const { default: i18n } = await vite.ssrLoadModule("/src/i18n.js");
+  const { default: i18n, i18nReady, languages } = await vite.ssrLoadModule("/src/i18n.js");
+  await i18nReady;
 
   for (const lang of ["zh-CN", "sv"]) {
     await i18n.changeLanguage(lang);
@@ -29,4 +32,38 @@ test("the selected UI language survives a change to the generic i18next cache", 
   window.location.search = "?lng=zh";
   await i18n.changeLanguage();
   assert.equal(i18n.resolvedLanguage, "zh-CN");
+
+  for (const lang of Object.keys(languages)) {
+    await i18n.changeLanguage(lang);
+    assert.equal(i18n.resolvedLanguage, lang);
+  }
+  for (const [lang, resolved] of [["de-AT", "de"], ["sr-Latn-RS", "sr-Latn"], ["ja", "en"]]) {
+    await i18n.changeLanguage(lang);
+    assert.equal(i18n.resolvedLanguage, resolved);
+  }
+});
+
+test("the language menu marks the selected language", async (t) => {
+  globalThis.window = {
+    location: new URL("http://localhost/#/home"),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false }),
+  };
+  t.after(() => { delete globalThis.window; });
+
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false } });
+  t.after(() => vite.close());
+  const { default: api } = await vite.ssrLoadModule("/src/api/api.js");
+  api.syncLang = api.getVersion = () => Promise.resolve({});
+  const { default: layout } = await vite.ssrLoadModule("/src/page/layout.vue");
+
+  const app = createSSRApp(layout);
+  Object.assign(app.config.globalProperties, {
+    $t: (key) => key,
+    $i18next: { language: "de" },
+    $route: { path: "/home" },
+  });
+  app.config.warnHandler = () => {};
+  const html = await renderToString(app);
+  assert.match(html, /<button class="active"[^>]*>Deutsch</);
 });
