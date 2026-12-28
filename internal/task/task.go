@@ -33,6 +33,12 @@ type Task struct {
 	chExitQueue     chan bool
 	queueStartOnce  sync.Once
 	queueStopOnce   sync.Once
+	// itemMu is held while a queued item runs. Shutdown keeps it locked, so
+	// that no other item starts.
+	itemMu sync.Mutex
+	// ctx is canceled by Shutdown, which stops a running backup.
+	ctx    context.Context
+	cancel context.CancelFunc
 
 	// RefreshingDevices prevents concurrent refresh operations for the same device UDID
 	RefreshingDevices sync.Map
@@ -137,9 +143,12 @@ type FailedAppInfo struct {
 }
 
 func new() *Task {
+	ctx, cancel := context.WithCancel(context.Background())
 	return &Task{
 		InstallAppQueue: make(chan TaskItem, 100),
 		chExitQueue:     make(chan bool, 1),
+		ctx:             ctx,
+		cancel:          cancel,
 	}
 }
 
@@ -235,6 +244,23 @@ func (t *Task) Stop() {
 	if t.c != nil {
 		<-t.c.Stop().Done()
 		t.c = nil
+	}
+}
+
+// Shutdown stops the schedule and the queue, cancels a running backup and waits
+// up to timeout for the running item to finish.
+func (t *Task) Shutdown(timeout time.Duration) {
+	t.cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t.Stop()
+		t.itemMu.Lock()
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		log.Warn("Shutting down while a task is still running")
 	}
 }
 
@@ -425,6 +451,9 @@ func (t *Task) runQueue() {
 }
 
 func (t *Task) tryInstallApp(item TaskItem) {
+	t.itemMu.Lock()
+	defer t.itemMu.Unlock()
+
 	switch item.Operation {
 	case OpBackup, OpAutoBackup:
 		t.tryBackupApp(item)
@@ -435,6 +464,10 @@ func (t *Task) tryInstallApp(item TaskItem) {
 	}
 
 	t.backupBeforeRefresh(item.App)
+	// Shutdown canceled the backup. The refresh stays due for the next run.
+	if t.ctx.Err() != nil {
+		return
+	}
 
 	// Decide before resolveIPA replaces a remote IpaPath with the downloaded file.
 	refresh := usesRefreshMode(item.App, item.Operation == OpReinstall)
@@ -607,7 +640,7 @@ func (t *Task) tryBackupApp(item TaskItem) {
 		return
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.ctx)
 	t.operationCancels.Store(v.ID, cancel)
 	defer func() {
 		t.operationCancels.Delete(v.ID)
@@ -621,7 +654,7 @@ func (t *Task) tryBackupApp(item TaskItem) {
 	})
 	if err != nil {
 		if errors.Is(ctx.Err(), context.Canceled) {
-			log.Infof("Backup of %s canceled by the user", v.IpaName)
+			log.Infof("Backup of %s canceled", v.IpaName)
 			manager.CleanupBackupStaging(installedBundleIDOf(v))
 			t.markOperationCanceled(v.ID)
 			t.trackBatchProgress(item, false, err)
@@ -1180,6 +1213,11 @@ func (t *Task) refreshDeviceApps(device model.Device) error {
 
 func ScheduleRefreshApps() error {
 	return instance.RunSchedule()
+}
+
+// Shutdown stops all background work, see Task.Shutdown.
+func Shutdown(timeout time.Duration) {
+	instance.Shutdown(timeout)
 }
 
 func RefreshApp(v model.InstalledApp) {
