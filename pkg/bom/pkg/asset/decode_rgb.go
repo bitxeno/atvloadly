@@ -98,6 +98,9 @@ func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Ima
 
 	rawData := mreader.New()
 	bytesPerPixel := imageBytesPerPixel(format)
+	if bytesPerPixel == 0 {
+		return nil, fmt.Errorf("unsupport image format: %v", format)
+	}
 	expectedTotalBytes := int(c.Width) * int(c.Height) * bytesPerPixel
 
 	// decode header
@@ -113,6 +116,7 @@ func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Ima
 		}
 		rawData.Add(io.NopCloser(bytes.NewReader(decodedChunk)))
 	case 1, 3:
+		expectedBandBytes := 0
 		for i := 0; i < int(p.RawDataLength); i++ {
 			v3 := &CUIThemePixelRenditionV3{}
 			if err := binary.Read(d, binary.LittleEndian, v3); err != nil {
@@ -128,6 +132,9 @@ func (a *asset) decodeImage(format string, d io.Reader, c *csiheader) (image.Ima
 			expectedChunkBytes := int(v3.Height) * int(c.Width) * bytesPerPixel
 			if expectedChunkBytes <= 0 {
 				expectedChunkBytes = expectedTotalBytes
+			}
+			if expectedBandBytes += expectedChunkBytes; expectedBandBytes > maxDecodedBytes {
+				return nil, errors.New("image bands too large to decode")
 			}
 			decodedChunk, err := decodeCompressedChunk(p.CompressionType, buf, expectedChunkBytes)
 			if err != nil {
@@ -207,10 +214,8 @@ func umCompression(t RenditionCompressionType, r io.Reader) (decoded io.ReadClos
 
 // The four-byte stream magics that begin a plain lzfse-family payload:
 // "bvx6" (lzfse), "bvx2" (older lzfse) and "bvxn" (lzvn). Chunked and
-// bitmap payloads do not carry them, and feeding those to lzfse's
-// DecodeBuffer makes it grow its output buffer up to ~50MB per failed
-// attempt, so DecodeBuffer is only ever called on data that actually
-// starts with one of these magics.
+// bitmap payloads do not carry them, so only data that actually starts with
+// one of these magics is decoded as such.
 func looksLikePlainLZFSE(data []byte) bool {
 	if len(data) < 4 {
 		return false
@@ -233,26 +238,38 @@ func decodeLZFSE(data []byte, maxOutput int, allowPlain bool) ([]byte, error) {
 	// Try with metadata prefixes skipped first: many CoreUI payloads
 	// prefix lzfse bytes with small headers, and decoding the full
 	// payload fails before the correctly-aligned attempt succeeds.
-	// Decompress into a fixed-size buffer so a failing attempt cannot
-	// balloon memory (lzfse's DecodeBuffer grows its output buffer
-	// up to ~50MB whenever a decode fails).
-	for _, skip := range []int{0, 4, 8, 12, 16} {
-		if len(data) <= skip {
-			continue
-		}
-		if maxOutput > 0 {
-			dst := make([]byte, maxOutput)
+	// Always decompress into a fixed-size buffer: lzfse's DecodeBuffer grows
+	// its own to 256MB whenever a decode fails.
+	if maxOutput > 0 {
+		dst := make([]byte, maxOutput)
+		for _, skip := range []int{0, 4, 8, 12, 16} {
+			if len(data) <= skip {
+				continue
+			}
 			if n, err := lzfse.DecodeZBMBuffer(data[skip:], dst); err == nil && n > 0 && n <= len(dst) {
 				return dst[:n], nil
 			}
 		}
 	}
 
-	// Plain lzfse streams (identified by their magic header) are decoded
-	// with DecodeBuffer. A valid stream succeeds on the first attempt
-	// without growing its buffer; the output-size bound additionally
-	// rejects any inflated result. Non-lzfse payloads (chunked, deepmap)
-	// never reach DecodeBuffer, so they cannot trigger the ~50MB growth.
+	// The other formats can hold more than the expected size, for example
+	// because the rows are padded.
+	limit := maxDecodedBytes
+	if maxOutput > 0 {
+		limit = min(limit, maxOutput*2+1<<20)
+	}
+	dst := make([]byte, limit)
+
+	// Before the plain streams, because the first chunk looks like one after a
+	// prefix.
+	if out, ok := decodeLZFSEChunked(data, dst, binary.LittleEndian); ok {
+		return out, nil
+	}
+	if out, ok := decodeLZFSEChunked(data, dst, binary.BigEndian); ok {
+		return out, nil
+	}
+
+	// Plain lzfse streams are identified by their magic header.
 	if allowPlain {
 		for _, skip := range []int{0, 4, 8, 12, 16} {
 			if len(data) <= skip {
@@ -262,26 +279,18 @@ func decodeLZFSE(data []byte, maxOutput int, allowPlain bool) ([]byte, error) {
 			if !looksLikePlainLZFSE(chunk) {
 				continue
 			}
-			out, err := lzfse.DecodeBuffer(chunk)
-			if err == nil && len(out) > 0 && (maxOutput <= 0 || len(out) <= maxOutput*2) {
-				return out, nil
+			if n, err := lzfse.DecodeBufferInto(chunk, dst); err == nil && n > 0 {
+				return dst[:n], nil
 			}
 		}
-	}
-
-	if out, ok := decodeLZFSEChunked(data, binary.LittleEndian); ok {
-		return out, nil
-	}
-	if out, ok := decodeLZFSEChunked(data, binary.BigEndian); ok {
-		return out, nil
 	}
 
 	return nil, fmt.Errorf("lzfse decode failed: empty output")
 }
 
-func decodeLZFSEChunked(data []byte, order binary.ByteOrder) ([]byte, bool) {
+func decodeLZFSEChunked(data, dst []byte, order binary.ByteOrder) ([]byte, bool) {
 	r := bytes.NewReader(data)
-	out := bytes.NewBuffer(nil)
+	size := 0
 
 	for r.Len() > 0 {
 		if r.Len() < 4 {
@@ -298,32 +307,25 @@ func decodeLZFSEChunked(data []byte, order binary.ByteOrder) ([]byte, bool) {
 		if _, err := io.ReadFull(r, chunk); err != nil {
 			return nil, false
 		}
-		decoded, err := lzfse.DecodeBuffer(chunk)
-		if err != nil || len(decoded) == 0 || out.Len()+len(decoded) > maxDecodedBytes {
+		decoded, err := lzfse.DecodeBufferInto(chunk, dst[size:])
+		if err != nil || decoded == 0 {
 			return nil, false
 		}
-		out.Write(decoded)
+		size += decoded
 	}
 
-	if out.Len() == 0 {
-		return nil, false
-	}
-	return out.Bytes(), true
+	return dst[:size], size > 0
 }
 
 func decodeCompressedChunk(t RenditionCompressionType, data []byte, expectedLen int) ([]byte, error) {
-	// lzfse payloads are decompressed into a fixed-size buffer first:
-	// lzfse's DecodeBuffer grows its output buffer up to ~50MB when a
-	// decode fails, so a single corrupt rendition would balloon memory.
-	// With the expected pixel size known, decoding never allocates more
-	// than expectedLen bytes.
+	// lzfse payloads are decompressed into fixed-size buffers, see
+	// decodeLZFSE.
 	switch t {
 	case kRenditionCompressionType_lzfse:
 		return decodeLZFSE(data, expectedLen, true)
 	case kRenditionCompressionType_blurred, kRenditionCompressionType_deepmap_lzfse,
 		kRenditionCompressionType_deepmap_2:
-		// Not plain lzfse streams: only try the bounded bitmap decoder,
-		// never DecodeBuffer (which would balloon on these formats).
+		// Not plain lzfse streams.
 		return decodeLZFSE(data, expectedLen, false)
 	}
 
