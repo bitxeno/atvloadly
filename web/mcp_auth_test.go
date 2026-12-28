@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -72,5 +73,28 @@ func TestRequireBearerTokenSetsWWWAuthenticate(t *testing.T) {
 	_ = resp.Body.Close()
 	if got := resp.Header.Get("WWW-Authenticate"); got == "" {
 		t.Fatal("missing WWW-Authenticate header on 401")
+	}
+}
+
+func TestMCPSettings(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		enabled bool
+		token   string
+		want    int
+	}{
+		{name: "disabled", want: http.StatusNotFound},
+		{name: "token", enabled: true, token: "s3cret-token", want: http.StatusUnauthorized},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			newTestServer(t)
+			app.Config.MCP.Enabled = tc.enabled
+			app.Config.MCP.Token = tc.token
+			server := fiber.New()
+			route(server)
+			if got := bearerStatus(t, server, ""); got != tc.want {
+				t.Fatalf("status = %d, want %d", got, tc.want)
+			}
+		})
 	}
 }

@@ -39,24 +39,32 @@ func TestCountsLargerThanFile(t *testing.T) {
 }
 
 func TestTreeLoop(t *testing.T) {
-	// A tree entry followed by its only node, an empty leaf that names itself
-	// as the next leaf.
-	var data bytes.Buffer
-	for _, v := range []any{TreeEntry{Index: 2}, uint16(1), uint16(0), uint32(2), uint32(0)} {
-		if err := binary.Write(&data, binary.BigEndian, v); err != nil {
-			t.Fatal(err)
-		}
-	}
-	entrySize := uint32(binary.Size(TreeEntry{}))
-	b := &bom{
-		r:    bytes.NewReader(data.Bytes()),
-		vars: []Var{{Name: "TREE", Index: 1}},
-		blockTable: &BlockTable{BlockPointers: []*Pointer{
-			{}, {Address: 0, Length: entrySize}, {Address: entrySize, Length: 12},
-		}},
-	}
-	err := b.ReadTree("TREE", func(k, d io.Reader) error { return nil })
-	if !errors.Is(err, ErrTreeLoop) {
-		t.Fatalf("ReadTree = %v, want %v", err, ErrTreeLoop)
+	for name, node := range map[string][]any{
+		// An empty leaf that names itself as the next leaf.
+		"leaf": {uint16(1), uint16(0), uint32(2), uint32(0)},
+		// An index node whose first child is itself.
+		"index node": {uint16(0), uint16(1), uint32(0), uint32(0), TreeIndex{ValueIndex: 2}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// A tree entry followed by its only node.
+			var data bytes.Buffer
+			for _, v := range append([]any{TreeEntry{Index: 2}}, node...) {
+				if err := binary.Write(&data, binary.BigEndian, v); err != nil {
+					t.Fatal(err)
+				}
+			}
+			entrySize := uint32(binary.Size(TreeEntry{}))
+			b := &bom{
+				r:    bytes.NewReader(data.Bytes()),
+				vars: []Var{{Name: "TREE", Index: 1}},
+				blockTable: &BlockTable{BlockPointers: []*Pointer{
+					{}, {Address: 0, Length: entrySize}, {Address: entrySize, Length: uint32(data.Len()) - entrySize},
+				}},
+			}
+			err := b.ReadTree("TREE", func(k, d io.Reader) error { return nil })
+			if !errors.Is(err, ErrTreeLoop) {
+				t.Fatalf("ReadTree = %v, want %v", err, ErrTreeLoop)
+			}
+		})
 	}
 }

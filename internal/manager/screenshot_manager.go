@@ -36,6 +36,9 @@ const defaultDeveloperDiskImageRepoBaseURL = "https://raw.githubusercontent.com/
 
 var developerDiskImageRepoBaseURL string
 
+// Limits the whole download of one file.
+var developerDiskImageDownloadTimeout = 30 * time.Minute
+
 // ScreenshotManager orchestrates mounting the developer disk image
 // and capturing a screenshot of the target device over an RSD tunnel.
 type ScreenshotManager struct {
@@ -239,7 +242,7 @@ func downloadDeveloperDiskImageFile(subdir, fileName, destination string) error 
 	}
 
 	url := strings.TrimRight(developerDiskImageDownloadBaseURL(), "/") + "/" + subdir + "/" + fileName
-	client := &stdhttp.Client{Timeout: 30 * time.Minute}
+	client := &stdhttp.Client{Timeout: developerDiskImageDownloadTimeout}
 	resp, err := client.Get(url)
 	if err != nil {
 		return fmt.Errorf("download %s: %w", fileName, err)

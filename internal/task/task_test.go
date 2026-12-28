@@ -3,12 +3,17 @@ package task
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bitxeno/atvloadly/internal/app"
 	"github.com/bitxeno/atvloadly/internal/db"
+	"github.com/bitxeno/atvloadly/internal/i18n"
 	"github.com/bitxeno/atvloadly/internal/ipa"
 	"github.com/bitxeno/atvloadly/internal/manager"
 	"github.com/bitxeno/atvloadly/internal/model"
@@ -522,6 +527,30 @@ func TestFailedAppUsesCustomName(t *testing.T) {
 	tk.trackBatchProgress(<-tk.InstallAppQueue, false, errors.New("boom"))
 	if got := tk.currentBatch.FailedApps; len(got) != 1 || got[0].AppName != "Living Room" {
 		t.Fatalf("failed apps = %+v, want Living Room", got)
+	}
+}
+
+func TestBatchNotificationNamesTheApps(t *testing.T) {
+	i18n.Init(os.DirFS("../.."))
+	var got []string
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.Query().Get("event")+": "+r.URL.Query().Get("apps"))
+	}))
+	defer server.Close()
+	previous := app.Settings
+	defer func() { app.Settings = previous }()
+	app.Settings = &app.SettingsConfiguration{}
+	app.Settings.Notification.Enabled = true
+	app.Settings.Notification.Type = "webhook"
+	app.Settings.Notification.Webhook.URL = server.URL + "?event={{event}}&apps={{apps}}"
+
+	new().sendBatchNotification(&BatchInfo{
+		Notify:      true,
+		FailedApps:  []FailedAppInfo{{AppName: "One", Error: "boom"}, {AppName: "Two", Error: "boom"}},
+		UpdatedApps: []UpdatedAppInfo{{AppName: "Three", Version: "2.0"}},
+	})
+	if want := []string{"refresh_failed: One, Two", "update_installed: Three"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("notifications = %q, want %q", got, want)
 	}
 }
 

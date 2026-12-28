@@ -84,3 +84,34 @@ func TestResolveDeveloperDiskImageDownloadsMissingFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestDeveloperDiskImageDownloadTimesOut(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("the start"))
+		_ = http.NewResponseController(w).Flush()
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+	baseURL, timeout := developerDiskImageRepoBaseURL, developerDiskImageDownloadTimeout
+	defer func() { developerDiskImageRepoBaseURL, developerDiskImageDownloadTimeout = baseURL, timeout }()
+	developerDiskImageRepoBaseURL, developerDiskImageDownloadTimeout = server.URL, 100*time.Millisecond
+
+	dir := t.TempDir()
+	failed := make(chan error, 1)
+	go func() {
+		failed <- downloadDeveloperDiskImageFile("tvOS_DDI", "Image.dmg", filepath.Join(dir, "Image.dmg"))
+	}()
+	select {
+	case err := <-failed:
+		if err == nil {
+			t.Fatal("a download that stalled was accepted")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("a download that stalled did not time out")
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+}
