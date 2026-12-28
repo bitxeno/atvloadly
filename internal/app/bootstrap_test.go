@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -138,6 +139,47 @@ func TestInitDbMigratesLegacyInstalledApps(t *testing.T) {
 		if bytes.Contains(stored, []byte(legacyRow.Password)) || db.Store().Migrator().HasColumn(&model.InstalledApp{}, "password") {
 			t.Fatalf("run %d: the password is still in the database", run)
 		}
+	}
+}
+
+// VACUUM is the statement that fails when the disk is full.
+func TestPasswordRemovalIsTriedAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.db")
+	const password = "legacy-password"
+	createLegacyDatabase(t, path, &legacyInstalledApp{IpaName: "Legacy", Password: password})
+	db.Open(db.Config{Path: filepath.Dir(path), FileName: "app.db"})
+	store := db.Store()
+	sqlDB, err := store.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	full := true
+	if err := store.Callback().Raw().Before("gorm:raw").Register("test:full_disk", func(tx *gorm.DB) {
+		if full && tx.Statement.SQL.String() == "VACUUM" {
+			_ = tx.AddError(errors.New("database or disk is full"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := dropPasswordColumn(); err == nil {
+		t.Fatal("the failed VACUUM was not reported")
+	}
+	if !store.Migrator().HasColumn(&model.InstalledApp{}, "password") {
+		t.Fatal("without the column, the next start does not try again")
+	}
+	full = false
+	if err := dropPasswordColumn(); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(stored, []byte(password)) || store.Migrator().HasColumn(&model.InstalledApp{}, "password") {
+		t.Fatal("the password is still in the database")
 	}
 }
 
