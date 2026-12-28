@@ -11,7 +11,8 @@ import (
 )
 
 // crossOriginProtection applies net/http.CrossOriginProtection to every route.
-// WebSocket upgrades are GETs, which it always allows, so they are checked as
+// It always allows GETs, but some API routes do something on a GET, such as
+// /api/apps/refresh, and WebSocket upgrades are GETs too. Those are checked as
 // POSTs.
 func crossOriginProtection(trustedOrigins []string) fiber.Handler {
 	protection := http.NewCrossOriginProtection()
@@ -22,7 +23,9 @@ func crossOriginProtection(trustedOrigins []string) fiber.Handler {
 	}
 	return func(c *fiber.Ctx) error {
 		method := c.Method()
-		if websocket.IsWebSocketUpgrade(c) {
+		// Routes are not case-sensitive.
+		api := strings.HasPrefix(strings.ToLower(c.Path()), "/api/")
+		if api || websocket.IsWebSocketUpgrade(c) {
 			method = http.MethodPost
 		}
 		origin := c.Get(fiber.HeaderOrigin)

@@ -18,6 +18,7 @@ func TestCrossOriginProtection(t *testing.T) {
 	tests := []struct {
 		name    string
 		method  string
+		path    string
 		host    string
 		origin  string
 		site    string
@@ -28,7 +29,11 @@ func TestCrossOriginProtection(t *testing.T) {
 		{name: "other site", method: http.MethodPost, origin: "https://other.example", site: "cross-site", want: http.StatusForbidden},
 		{name: "no browser headers", method: http.MethodPost, want: http.StatusOK},
 		{name: "trusted origin", method: http.MethodPost, origin: "https://dashboard.example.com", site: "cross-site", want: http.StatusOK},
-		{name: "GET from other site", method: http.MethodGet, origin: "https://other.example", site: "cross-site", want: http.StatusOK},
+		{name: "GET same origin", method: http.MethodGet, site: "same-origin", want: http.StatusOK},
+		{name: "GET without browser headers", method: http.MethodGet, want: http.StatusOK},
+		{name: "GET from other site", method: http.MethodGet, site: "cross-site", want: http.StatusForbidden},
+		{name: "GET from other site, other case", method: http.MethodGet, path: "/API/upload", site: "cross-site", want: http.StatusForbidden},
+		{name: "page opened from other site", method: http.MethodGet, path: "/", site: "cross-site", want: http.StatusOK},
 		{name: "WebSocket same origin", method: http.MethodGet, origin: "http://atv:9000", headers: websocket, want: http.StatusOK},
 		{name: "WebSocket from other site", method: http.MethodGet, origin: "https://other.example", headers: websocket, want: http.StatusForbidden},
 		{name: "plain HTTP same origin", method: http.MethodPost, origin: "http://atv:9000", want: http.StatusOK},
@@ -39,7 +44,11 @@ func TestCrossOriginProtection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, "/api/upload", nil)
+			path := tt.path
+			if path == "" {
+				path = "/api/upload"
+			}
+			req := httptest.NewRequest(tt.method, path, nil)
 			req.Host = "atv:9000"
 			if tt.host != "" {
 				req.Host = tt.host
