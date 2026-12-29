@@ -172,8 +172,6 @@ Les clés privées sont stockées chiffrées avec un fichier de clé de déploie
 
 [idevice](https://github.com/jkcoxson/idevice) : libimobiledevice en Rust pur
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2) : implémentation d'usbmuxd pour Linux
-
 [frida-core :](https://github.com/frida/frida-core) : référence pour la connexion d'appairage à distance
 
 ## Avertissement

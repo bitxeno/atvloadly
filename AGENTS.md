@@ -130,7 +130,6 @@ c.Status(http.StatusOK).JSON(apiError("error message"))
 ## Security Considerations
 
 - Filter sensitive data (passwords) from logs
-- Container requires `--privileged` for USB access
 
 ## Git Commit Messages
 
@@ -179,7 +178,7 @@ subject, so a non-conventional title is dropped from the changelog. Enforced by
 
 ## Platforms
 
-- **Docker server**: Linux/OpenWrt (requires `avahi-daemon` for device discovery and `usbmuxd2` for iOS device communication)
+- **Docker server**: Linux/OpenWrt (requires `avahi-daemon` for device discovery)
 - **Desktop app** (`desktop/`): macOS 12+ and Windows 10/11 (x64 / arm64); bundles the server and plumesign, no Docker or `avahi-daemon` needed
 - On non-Linux targets the device manager discovers Apple TV over mDNS (`internal/manager/device_manager_mdns.go`) instead of D-Bus/avahi
 - The desktop app imports the root server module, so changes to system-related resources must keep both desktop platforms working (see [System-Related Resources](#system-related-resources))

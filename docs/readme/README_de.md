@@ -173,8 +173,6 @@ Die privaten Schlüssel werden mit einer Schlüsseldatei der Installation versch
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice in reinem Rust
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): usbmuxd-Implementierung für Linux
-
 [frida-core:](https://github.com/frida/frida-core): Referenz für die Remote-Pairing-Verbindung
 
 ## Haftungsausschluss

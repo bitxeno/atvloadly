@@ -172,8 +172,6 @@ Privata nycklar lagras krypterat med hjälp av en nyckelfil (`signing.key_file`,
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice implementerat i ren Rust
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): usbmuxd-implementation för Linux
-
 [frida-core:](https://github.com/frida/frida-core): referens för fjärrparkoppling
 
 ## Ansvarsfriskrivning

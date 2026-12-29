@@ -81,7 +81,7 @@ func TestNeedsAnisetteReset(t *testing.T) {
 
 // The anisette server rejected the stored Anisette data: only resetting it and
 // logging in again fixes that. The device connection is fine, so TryStart must
-// not restart usbmuxd or retry the installation.
+// not retry the installation.
 func TestTryStartDoesNotRetryWhenAnisetteDataRejected(t *testing.T) {
 	const udid = "TEST-ANISETTE-UDID"
 	dir := t.TempDir()
@@ -97,11 +97,8 @@ func TestTryStartDoesNotRetryWhenAnisetteDataRejected(t *testing.T) {
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	setupAppleIDInstall(t, udid)
 
-	// Without a usbmuxd service a retry would sleep and run the engine again.
-	// Keep the wait short so a regression fails fast instead of hanging.
-	previousUsbmuxd := usbmuxdManager
-	usbmuxdManager = &UsbmuxdManager{isSupport: false}
-	t.Cleanup(func() { usbmuxdManager = previousUsbmuxd })
+	// A retry would sleep and run the engine again. Keep the wait short so a
+	// regression fails fast instead of hanging.
 	previousWait := installRetryWait
 	installRetryWait = 100 * time.Millisecond
 	t.Cleanup(func() { installRetryWait = previousWait })

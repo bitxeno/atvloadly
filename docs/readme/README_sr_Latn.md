@@ -162,7 +162,6 @@ Trenutno nije podržana.
 
 - [Impactor](https://github.com/claration/Impactor): osnova tehnologije za instaliranje
 - [idevice](https://github.com/jkcoxson/idevice): implementacija libimobiledevice u jeziku Rust
-- [usbmuxd2](https://github.com/tihmstar/usbmuxd2): implementacija usbmuxd za Linux
 - [frida-core](https://github.com/frida/frida-core): referenca za udaljeno uparivanje
 
 ## Odricanje od odgovornosti

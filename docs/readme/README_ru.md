@@ -172,8 +172,6 @@ brew install --cask bitxeno/tap/atvloadly
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice на чистом Rust
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): реализация usbmuxd для Linux
-
 [frida-core:](https://github.com/frida/frida-core): справочная реализация подключения для удалённого сопряжения
 
 ## Отказ от ответственности

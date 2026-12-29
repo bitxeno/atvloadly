@@ -247,7 +247,3 @@ func GetRunEnvs() []string {
 	}
 	return utils.MergeEnvs(os.Environ(), envs)
 }
-
-func Usbmuxd() *UsbmuxdManager {
-	return usbmuxdManager
-}

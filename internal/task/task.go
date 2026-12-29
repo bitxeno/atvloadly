@@ -238,8 +238,8 @@ func (t *Task) Stop() {
 	t.scheduleMu.Lock()
 	defer t.scheduleMu.Unlock()
 
-	// Closing is non-blocking even when runQueue is still waiting for
-	// usbmuxd, and the once guard makes repeated Stop calls safe.
+	// Closing is non-blocking even when runQueue is still waiting on the
+	// queue, and the once guard makes repeated Stop calls safe.
 	t.queueStopOnce.Do(func() { close(t.chExitQueue) })
 	if t.c != nil {
 		<-t.c.Stop().Done()
@@ -433,9 +433,6 @@ func installKey(v model.InstalledApp) installOperationKey {
 }
 
 func (t *Task) runQueue() {
-	// Wait for one minute before install at startup to avoid the usbmuxd service not being ready.
-	manager.Usbmuxd().TryWaitReady(30 * time.Second)
-
 	for {
 		select {
 		case v := <-t.InstallAppQueue:

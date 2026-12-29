@@ -248,7 +248,7 @@
         "toast": {
             "pin_incorrect": "Code PIN incorrect",
             "pair_error": "Erreur d'appairage. Consultez la console pour plus d'informations.",
-            "no_device_found": "Appareil introuvable. Assurez-vous que le service usbmuxd est en cours d'exécution."
+            "no_device_found": "Appareil introuvable. Assurez-vous que l'appareil est en mode appairage et accessible sur le réseau."
         },
         "manual": {
             "discovering": "Découverte du port d'appairage…",

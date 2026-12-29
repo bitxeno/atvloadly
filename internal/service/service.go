@@ -150,11 +150,9 @@ func CheckAfcService(ctx context.Context, id string) error {
 	var err error
 	if err = manager.CheckAfcServiceStatus(device.UDID); err != nil {
 		log.Infof("check afc service status error: %s", err)
-		// try restart usbmuxd to fix afc connect issue
-		if err = manager.Usbmuxd().Restart(); err == nil {
-			time.Sleep(5 * time.Second)
-			err = manager.CheckAfcServiceStatus(device.UDID)
-		}
+		// The device may still be briefly unreachable; wait and check again.
+		time.Sleep(5 * time.Second)
+		err = manager.CheckAfcServiceStatus(device.UDID)
 	}
 
 	return err

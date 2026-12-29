@@ -248,7 +248,7 @@
         "toast": {
             "pin_incorrect": "PIN码不正确",
             "pair_error": "配对出错，请到控制台查看详细信息",
-            "no_device_found": "找不到设备，请确认 usbmuxd 服务已启动"
+            "no_device_found": "找不到设备，请确认设备已进入配对模式且网络可达"
         },
         "manual": {
             "discovering": "正在探测配对端口…",

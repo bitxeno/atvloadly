@@ -173,8 +173,6 @@ Khóa riêng tư (private key) được lưu ở dạng mã hóa bằng một fi
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice viết hoàn toàn bằng Rust
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): bản triển khai usbmuxd cho Linux
-
 [frida-core](https://github.com/frida/frida-core): tài liệu tham khảo cho kết nối ghép đôi từ xa
 
 ## Miễn trừ trách nhiệm

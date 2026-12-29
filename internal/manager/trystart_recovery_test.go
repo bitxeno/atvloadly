@@ -8,10 +8,9 @@ import (
 	"time"
 )
 
-// The device becomes reachable shortly after the first AFC check. On a
-// desktop build there is no usbmuxd service to restart, but TryStart still
+// The device becomes reachable shortly after the first AFC check. TryStart
 // has to wait before the single retry instead of retrying immediately.
-func TestTryStartRecoversFromShortOutageWithoutUsbmuxd(t *testing.T) {
+func TestTryStartRecoversFromShortOutage(t *testing.T) {
 	const udid = "TEST-DEVICE-UDID"
 	dir := t.TempDir()
 	reachable := filepath.Join(dir, "reachable")
@@ -30,12 +29,6 @@ func TestTryStartRecoversFromShortOutageWithoutUsbmuxd(t *testing.T) {
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	setupAppleIDInstall(t, udid)
-
-	// Simulate the desktop builds: Restart is a no-op and TryWaitReady does
-	// not sleep on its own.
-	previousUsbmuxd := usbmuxdManager
-	usbmuxdManager = &UsbmuxdManager{isSupport: false}
-	t.Cleanup(func() { usbmuxdManager = previousUsbmuxd })
 
 	previousWait := installRetryWait
 	installRetryWait = 500 * time.Millisecond
@@ -69,17 +62,5 @@ func TestTryStartRecoversFromShortOutageWithoutUsbmuxd(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("the device did not become reachable in time")
-	}
-}
-
-// TryWaitReady is still the startup wait for the Linux usbmuxd service, so
-// unsupported platforms keep their no-op behavior there. TryStart performs
-// its own wait before retrying an install.
-func TestTryWaitReadyUnsupportedPlatformDoesNotSleep(t *testing.T) {
-	m := &UsbmuxdManager{isSupport: false}
-	started := time.Now()
-	m.TryWaitReady(200 * time.Millisecond)
-	if elapsed := time.Since(started); elapsed >= 100*time.Millisecond {
-		t.Fatalf("TryWaitReady slept for %s on an unsupported platform", elapsed)
 	}
 }

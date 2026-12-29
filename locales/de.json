@@ -248,7 +248,7 @@
         "toast": {
             "pin_incorrect": "Falscher PIN-Code",
             "pair_error": "Fehler beim Koppeln. Weitere Informationen findest du in der Konsole.",
-            "no_device_found": "Gerät nicht gefunden. Bitte stelle sicher, dass der Dienst usbmuxd läuft."
+            "no_device_found": "Gerät nicht gefunden. Bitte stelle sicher, dass sich das Gerät im Pairing-Modus befindet und im Netzwerk erreichbar ist."
         },
         "manual": {
             "discovering": "Kopplungsport wird gesucht…",

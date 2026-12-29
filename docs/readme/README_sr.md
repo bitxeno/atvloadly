@@ -162,7 +162,6 @@ brew install --cask bitxeno/tap/atvloadly
 
 - [Impactor](https://github.com/claration/Impactor): основа технологије за инсталирање
 - [idevice](https://github.com/jkcoxson/idevice): имплементација libimobiledevice у језику Rust
-- [usbmuxd2](https://github.com/tihmstar/usbmuxd2): имплементација usbmuxd за Linux
 - [frida-core](https://github.com/frida/frida-core): референца за удаљено упаривање
 
 ## Одрицање од одговорности
