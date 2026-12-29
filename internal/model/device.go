@@ -33,7 +33,9 @@ type Device struct {
 
 func (d *Device) ParseDeviceClass() {
 	if d.DeviceClass == "" {
-		if strings.HasSuffix(d.Name, "AppleTV") {
+		if vision := InferVisionDeviceClass(d.Name, "", d.ProductType); vision != "" {
+			d.DeviceClass = vision
+		} else if strings.HasSuffix(d.Name, "AppleTV") {
 			d.DeviceClass = string(DeviceClassAppleTV)
 		} else if strings.HasSuffix(d.Name, "iPad") {
 			d.DeviceClass = string(DeviceClassiPad)
@@ -66,7 +68,7 @@ type DeviceStatus string
 type DeviceClass string
 type DeviceConnection string
 
-// ProfilePlatform returns the provisioning profile platform ("iOS", "tvOS")
+// ProfilePlatform returns the provisioning profile platform ("iOS", "tvOS", "xrOS")
 // required to install apps on the device class, or "" when unknown.
 func (c DeviceClass) ProfilePlatform() string {
 	switch c {
@@ -74,6 +76,8 @@ func (c DeviceClass) ProfilePlatform() string {
 		return "tvOS"
 	case DeviceClassiPhone, DeviceClassiPad:
 		return "iOS"
+	case DeviceClassRealityDevice:
+		return ProfilePlatformXROS
 	default:
 		return ""
 	}

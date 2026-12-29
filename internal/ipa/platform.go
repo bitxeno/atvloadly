@@ -21,6 +21,8 @@ func CheckPlatform(platforms []string, deviceClass string) error {
 		want = "AppleTVOS"
 	case model.DeviceClassiPhone, model.DeviceClassiPad:
 		want = "iPhoneOS"
+	case model.DeviceClassRealityDevice:
+		want = model.IPAPlatformXROS
 	}
 	if want == "" || len(platforms) == 0 {
 		return nil

@@ -1,0 +1,12 @@
+<svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Tile matches iphone.svg / appletv.svg -->
+  <path d="M761.768 964.08H262.312C148.904 964.08 57 872.176 57 758.768V259.312C57 145.904 148.904 54 262.312 54H761.768C875.176 54 967.08 145.904 967.08 259.312V758.768C967.08 872.176 875.176 964.08 761.768 964.08Z" fill="#1E1E1E"/>
+  <!--
+    Apple Vision Pro silhouette from Hugeicons (MIT):
+    https://github.com/hugeicons/hugeicons — icon: apple-vision-pro
+    via @iconify-json/hugeicons
+  -->
+  <g transform="translate(152 268) scale(30)" fill="none" stroke="#8B8B8E" stroke-linecap="round" stroke-width="1.5">
+    <path d="M6.5 17.5C4 17.5 2 16 2 12.5c0-4 3-6 10-6s10 2 10 6c0 3.5-2 5-4.5 5S13.5 15 12 15s-3 2.5-5.5 2.5Z"/>
+  </g>
+</svg>

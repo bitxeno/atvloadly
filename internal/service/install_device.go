@@ -15,10 +15,10 @@ func ValidateInstallDeviceType(deviceType string) error {
 	}
 
 	switch model.DeviceClass(deviceType) {
-	case model.DeviceClassAppleTV, model.DeviceClassiPhone, model.DeviceClassiPad:
+	case model.DeviceClassAppleTV, model.DeviceClassiPhone, model.DeviceClassiPad, model.DeviceClassRealityDevice:
 		return nil
 	default:
-		return fmt.Errorf("invalid device_type: %s; valid values are: %s, %s, %s", deviceType, model.DeviceClassAppleTV, model.DeviceClassiPhone, model.DeviceClassiPad)
+		return fmt.Errorf("invalid device_type: %s; valid values are: %s, %s, %s, %s", deviceType, model.DeviceClassAppleTV, model.DeviceClassiPhone, model.DeviceClassiPad, model.DeviceClassRealityDevice)
 	}
 }
 

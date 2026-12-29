@@ -926,7 +926,7 @@ func TestInstallRejectsInvalidDeviceType(t *testing.T) {
 	if result.Code != -1 {
 		t.Fatalf("code = %d, want -1", result.Code)
 	}
-	if result.Msg != "invalid device_type: iphone; valid values are: AppleTV, iPhone, iPad" {
+	if result.Msg != "invalid device_type: iphone; valid values are: AppleTV, iPhone, iPad, RealityDevice" {
 		t.Fatalf("msg = %q, want invalid device type and valid values", result.Msg)
 	}
 }

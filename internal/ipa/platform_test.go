@@ -29,6 +29,10 @@ func TestCheckPlatform(t *testing.T) {
 		{nil, "AppleTV", false},
 		{[]string{"iPhoneOS"}, "", false},
 		{[]string{"iPhoneOS"}, "Watch", false},
+		{[]string{"XROS"}, "RealityDevice", false},
+		{[]string{"xros"}, "RealityDevice", false},
+		{[]string{"iPhoneOS"}, "RealityDevice", true},
+		{[]string{"XROS"}, "AppleTV", true},
 	}
 	for _, c := range cases {
 		err := CheckPlatform(c.platforms, c.deviceClass)

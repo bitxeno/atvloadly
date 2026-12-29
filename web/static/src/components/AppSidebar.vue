@@ -51,7 +51,8 @@
             <div class="avatar" :class="{ online: !item.manual }">
               <span v-if="item.manual" class="atv-ip-badge">{{ $t("home.sidebar.device_status.ip_badge") }}</span>
               <div class="w-16 rounded">
-                <IPhoneIcon v-if="item.name.toLowerCase().includes('iphone')" />
+                <VisionIcon v-if="isVisionDevice(item)" />
+                <IPhoneIcon v-else-if="isIPhoneDevice(item)" />
                 <AppleTVIcon v-else />
               </div>
             </div>
@@ -188,11 +189,13 @@ export default {
 </script>
 
 <script setup>
+import { isIPhone as isIPhoneDevice, isVision as isVisionDevice } from "@/utils/deviceClass";
 import AppIcon from "@/assets/icons/app.svg";
 import PlusIcon from "@/assets/icons/plus.svg";
 import ChevronRightIcon from "@/assets/icons/chevron-right.svg";
 import IPhoneIcon from "@/assets/icons/iphone.svg";
 import AppleTVIcon from "@/assets/icons/appletv.svg";
+import VisionIcon from "@/assets/icons/vision.svg";
 import DotsIcon from "@/assets/icons/dots.svg";
 import TrashIcon from "@/assets/icons/trash.svg";
 import CheckMarkIcon from "@/assets/icons/checkmark.svg";

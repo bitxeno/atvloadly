@@ -1163,7 +1163,7 @@ func (t *Task) autoRefreshApps(apps []model.InstalledApp) []model.InstalledApp {
 }
 
 func (t *Task) autoRefreshDeviceApps(device model.Device) error {
-	if !device.IsIPhone() {
+	if !device.UsesMobileRefresh() {
 		return nil
 	}
 	if !app.Settings.Task.Enabled || !app.Settings.Task.IphoneEnabled {

@@ -17,7 +17,8 @@
       <div class="lg:flex lg:flex-row">
         <div class="flex flex-col justify-center place-items-center gap-y-4 atv-install-device">
           <div class="relative w-32 rounded atv-install-device-icon">
-            <IPhoneIcon v-if="isIPhone(device)" />
+            <VisionIcon v-if="isVision(device)" />
+            <IPhoneIcon v-else-if="isIPhone(device)" />
             <AppleTVIcon v-else />
             <button
               v-if="canShowScreenshotAction(device)"
@@ -520,6 +521,7 @@ import api from "@/api/api";
 import dayjs from "dayjs";
 import { toast } from "vue3-toastify";
 import { accountLabel, parseBundleIdFromPlist } from "@/utils/utils";
+import { isIPhone as isIPhoneDevice, isVision as isVisionDevice, isAppleTV as isAppleTVDevice } from "@/utils/deviceClass";
 import {
   installFailureMessage as formatInstallFailureMessage,
   needsCertificateReset,
@@ -1757,16 +1759,13 @@ export default {
       }
     },
     isIPhone(item) {
-      if (item.device_class) {
-        return item.device_class.toLowerCase() == "iphone" || item.device_class.toLowerCase() == "ipad";
-      }
-      return item.name && (item.name.toLowerCase().includes("iphone") || item.name.toLowerCase().includes("ipad"));
+      return isIPhoneDevice(item);
+    },
+    isVision(item) {
+      return isVisionDevice(item);
     },
     isAppleTV(item) {
-      if (item.device_class) {
-        return item.device_class.toLowerCase() === "appletv";
-      }
-      return item.name && item.name.toLowerCase().includes("appletv");
+      return isAppleTVDevice(item);
     },
     canShowScreenshotAction(item) {
       return !!item && this.isAppleTV(item) && item.connection === "RPPairing";
@@ -1874,6 +1873,7 @@ export default {
 import { truncateIP } from "@/utils/utils";
 import AppleTVIcon from "@/assets/icons/appletv.svg";
 import IPhoneIcon from "@/assets/icons/iphone.svg";
+import VisionIcon from "@/assets/icons/vision.svg";
 import WarningIcon from "@/assets/icons/warning.svg";
 import HelpIcon from "@/assets/icons/help.svg";
 import CameraIcon from "@/assets/icons/camera.svg";
