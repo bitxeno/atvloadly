@@ -32,7 +32,7 @@ const fixturePassword = "fixture-password"
 
 func newIdentityFixture(t *testing.T) *identityFixture {
 	t.Helper()
-	pki := newProfilePKI(t, profileSignerCommonName)
+	pki := newProfilePKI(t, profileSignerCommonNames[0])
 	ca := newTestCA(t, "Synthetic WWDR")
 	leaf := newTestLeaf(t, testRSAKey(t, 1), ca)
 	p12, err := pkcs12.Modern2023.Encode(leaf.key, leaf.cert, []*x509.Certificate{ca.cert}, fixturePassword)
@@ -110,6 +110,17 @@ func TestNewIdentity(t *testing.T) {
 	}
 	if !publicKeysEqual(f.leaf.key.Public(), key.(crypto.Signer).Public()) {
 		t.Fatal("sealed key is not the imported key")
+	}
+}
+
+// A profile signed with Apple's Mac OS X provisioning profile signing
+// certificate must import like one signed with the iPhone OS certificate.
+func TestNewIdentityAcceptsMacOSProfileSigner(t *testing.T) {
+	f := newIdentityFixture(t)
+	pki := newProfilePKI(t, "Mac OS X Provisioning Profile Signing")
+	profile := pki.signProfile(t, newTestProfile(f.leaf.cert))
+	if _, _, err := newIdentity(ImportRequest{P12: f.p12, Password: fixturePassword, Profile: profile}, f.sealer, testNow, pki.roots); err != nil {
+		t.Fatalf("newIdentity rejected the Mac OS X provisioning profile signer: %v", err)
 	}
 }
 

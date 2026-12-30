@@ -84,7 +84,7 @@ At import (and again, at the current time, before every installation):
 | Key derivation iteration counts of at most 5,000,000 (MAC and encryption, including the keys stored inside encrypted content), so that a crafted file cannot keep the server busy | Refused as unsupported (`p12_unsupported`) |
 | Exactly one private key and exactly one certificate matching it (CA certificates are ignored) | Refused: missing key, missing certificate, key/certificate mismatch or ambiguous identity |
 | Certificate usable for code signing, inside its validity dates, carrying a team identifier | Refused |
-| Profile CMS signature verified cryptographically; the signer must be Apple's "Apple iPhone OS Provisioning Profile Signing" certificate chaining to the Apple Root CA or Apple Root CA - G3 embedded in atvloadly | Refused |
+| Profile CMS signature verified cryptographically; the signer must be an Apple provisioning profile signing certificate ("Apple iPhone OS Provisioning Profile Signing" or "Mac OS X Provisioning Profile Signing") chaining to the Apple Root CA or Apple Root CA - G3 embedded in atvloadly | Refused |
 | Profile not expired, not an App Store profile, listing the imported certificate, from the certificate team | Refused |
 | Effective expiry within 7 days | Warning |
 | Certificate revocation (OCSP/CRL) | **Not checked**: the status always shows "revocation not verified" |

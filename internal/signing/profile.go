@@ -2,19 +2,25 @@ package signing
 
 import (
 	"crypto/x509"
+	"slices"
 
 	"github.com/smallstep/pkcs7"
 
 	"github.com/bitxeno/atvloadly/internal/model"
 )
 
-// profileSignerCommonName is the subject common name of the certificate
-// Apple uses to sign provisioning profiles.
-const profileSignerCommonName = "Apple iPhone OS Provisioning Profile Signing"
+// profileSignerCommonNames are the subject common names of the certificates
+// Apple uses to sign provisioning profiles. Apple signs iOS-family profiles
+// with "Apple iPhone OS Provisioning Profile Signing"; profiles that include
+// the OSX platform can be signed with "Mac OS X Provisioning Profile Signing".
+var profileSignerCommonNames = []string{
+	"Apple iPhone OS Provisioning Profile Signing",
+	"Mac OS X Provisioning Profile Signing",
+}
 
 // VerifyProfile parses a .mobileprovision, verifies its CMS signature and that
-// the signer is Apple's provisioning profile signing certificate chaining to an
-// embedded Apple root CA at the profile creation date. Revocation is not
+// the signer is an Apple provisioning profile signing certificate chaining to
+// an embedded Apple root CA at the profile creation date. Revocation is not
 // checked. Errors are *Error of ClassIdentity with CodeProfileInvalid or
 // CodeProfileSignatureInvalid.
 func VerifyProfile(data []byte) (*model.MobileProvisioningProfile, error) {
@@ -41,9 +47,9 @@ func verifyProfile(data []byte, roots *x509.CertPool) (*model.MobileProvisioning
 	if signer == nil {
 		return nil, Errorf(ClassIdentity, CodeProfileSignatureInvalid, "the provisioning profile must have exactly one signer")
 	}
-	if signer.Subject.CommonName != profileSignerCommonName {
+	if !slices.Contains(profileSignerCommonNames, signer.Subject.CommonName) {
 		return nil, Errorf(ClassIdentity, CodeProfileSignatureInvalid,
-			"the provisioning profile is signed by %q instead of %q", signer.Subject.CommonName, profileSignerCommonName)
+			"the provisioning profile is signed by %q, which is not an Apple provisioning profile signing certificate", signer.Subject.CommonName)
 	}
 	profile, err := model.ParseMobileProvisioningProfile(data)
 	if err != nil {
