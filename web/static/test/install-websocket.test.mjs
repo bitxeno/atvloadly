@@ -58,6 +58,17 @@ function page(upload = async () => [{ name: "app.ipa", path: "/tmp/app.ipa" }], 
     accountLabel: (email) => email,
     formatInstallFailureMessage: installFailureMessage,
     needsCertificateReset, pickRevocableCertificates,
+    // deviceClass helpers are imported in the page; imports are stripped here.
+    isIPhoneDevice: (d) => {
+      const cls = ((d && d.device_class) || "").toLowerCase();
+      return cls === "iphone" || cls === "ipad";
+    },
+    isVisionDevice: (d) => ((d && d.device_class) || "").toLowerCase() === "realitydevice",
+    isAppleTVDevice: (d) => {
+      const cls = ((d && d.device_class) || "").toLowerCase();
+      if (cls === "iphone" || cls === "ipad" || cls === "realitydevice") return false;
+      return !cls || cls === "appletv";
+    },
     location: { protocol: "http:", host: "localhost" },
     wsUrl: (path) => wsUrl(path, "http://localhost/"),
     api: { upload, checkAfcService, getCertificates: certificates },

@@ -36,8 +36,7 @@ func InferVisionDeviceClass(name, model, productType string) string {
 		if strings.Contains(lower, "realitydevice") ||
 			strings.Contains(lower, "vision pro") ||
 			strings.Contains(lower, "visionpro") ||
-			strings.Contains(lower, "apple vision") ||
-			strings.HasSuffix(lower, "vision") {
+			strings.Contains(lower, "apple vision") {
 			return string(DeviceClassRealityDevice)
 		}
 	}

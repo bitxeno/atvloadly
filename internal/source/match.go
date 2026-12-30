@@ -11,8 +11,9 @@ var (
 	// regQuotedVersion matches a dotted number in a regexp.QuoteMeta result.
 	regQuotedVersion = regexp.MustCompile(`[0-9]+(\\\.[0-9]+)*`)
 
-	tvosTokens = map[string]bool{"tvos": true, "appletv": true, "atv": true}
-	iosTokens  = map[string]bool{"ios": true, "iphone": true, "iphoneos": true, "ipad": true, "ipados": true}
+	tvosTokens     = map[string]bool{"tvos": true, "appletv": true, "atv": true}
+	iosTokens      = map[string]bool{"ios": true, "iphone": true, "iphoneos": true, "ipad": true, "ipados": true}
+	visionosTokens = map[string]bool{"visionos": true, "xros": true, "realitydevice": true}
 )
 
 // IsIPAName reports whether name is an IPA file name (.ipa, or TrollStore's .tipa).
@@ -32,23 +33,37 @@ func Tokens(name string) []string {
 	})
 }
 
-// PlatformHint guesses the platform from words in texts: it is tvOS or iOS
-// only when the words name that platform alone.
+// PlatformHint guesses the platform from words in texts: it is tvOS, iOS or
+// visionOS only when the words name that platform alone.
 func PlatformHint(texts ...string) Platform {
-	tvos, ios := false, false
+	tvos, ios, visionos := false, false, false
 	for _, text := range texts {
 		for _, tok := range Tokens(text) {
 			tvos = tvos || tvosTokens[tok]
 			ios = ios || iosTokens[tok]
+			visionos = visionos || visionosTokens[tok]
 		}
 	}
+	n := 0
+	if tvos {
+		n++
+	}
+	if ios {
+		n++
+	}
+	if visionos {
+		n++
+	}
+	if n != 1 {
+		return PlatformUnknown
+	}
 	switch {
-	case tvos && !ios:
+	case tvos:
 		return PlatformTVOS
-	case ios && !tvos:
+	case ios:
 		return PlatformIOS
 	default:
-		return PlatformUnknown
+		return PlatformVisionOS
 	}
 }
 
@@ -59,12 +74,15 @@ func DevicePlatform(deviceClass string) Platform {
 		return PlatformTVOS
 	case "iPhone", "iPad":
 		return PlatformIOS
+	case "RealityDevice":
+		return PlatformVisionOS
 	default:
 		return PlatformUnknown
 	}
 }
 
-// Opposite returns the other known platform, or PlatformUnknown.
+// Opposite returns the other of the iOS/tvOS pair, or PlatformUnknown.
+// visionOS is its own platform and has no single opposite.
 func Opposite(p Platform) Platform {
 	switch p {
 	case PlatformTVOS:
@@ -78,8 +96,7 @@ func Opposite(p Platform) Platform {
 
 // compatible reports whether a build hinted for p may run on want.
 func compatible(p, want Platform) bool {
-	other := Opposite(want)
-	return other == PlatformUnknown || p != other
+	return want == PlatformUnknown || p == PlatformUnknown || p == want
 }
 
 // DeriveFilter returns an asset-name filter that keeps selecting the variant

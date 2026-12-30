@@ -19,6 +19,14 @@ function loadComponent({ importPair, discoverTunnelPort }) {
     toast: { success() {}, error() {} },
     truncateIP: (x) => x,
     DeviceComboBox: {},
+    // deviceClass helpers are imported in the page; imports are stripped here.
+    isIPhoneDevice: (d) => ((d && d.device_class) || "").toLowerCase() === "iphone",
+    isVisionDevice: (d) => ((d && d.device_class) || "").toLowerCase() === "realitydevice",
+    isAppleTVDevice: (d) => ((d && d.device_class) || "").toLowerCase() === "appletv",
+    isMobilePairing: (d) => {
+      const cls = ((d && d.device_class) || "").toLowerCase();
+      return cls === "iphone" || cls === "ipad" || cls === "realitydevice";
+    },
   });
   const body = script
     .replace(/^import .*;\s*$/gm, "")

@@ -7,11 +7,12 @@ func TestInferVisionDeviceClass(t *testing.T) {
 		name, model, productType, want string
 	}{
 		{"Living Room", "", "", ""},
+		{"Living Room Television", "", "", ""},
 		{"AppleTV", "", "", ""},
 		{"", "RealityDevice14,1", "", string(DeviceClassRealityDevice)},
 		{"", "", "RealityDevice14,1", string(DeviceClassRealityDevice)},
 		{"Gnan's Vision Pro", "", "", string(DeviceClassRealityDevice)},
-		{"OfficeVision", "", "", string(DeviceClassRealityDevice)},
+		{"OfficeVision", "", "", ""},
 		{"iPhone", "iPhone15,2", "", ""},
 	}
 	for _, c := range cases {

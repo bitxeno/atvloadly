@@ -22,8 +22,7 @@ export function isVision(item) {
   return (
     name.includes("vision pro") ||
     name.includes("visionpro") ||
-    name.includes("apple vision") ||
-    name.endsWith("vision")
+    name.includes("apple vision")
   );
 }
 

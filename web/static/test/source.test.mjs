@@ -67,6 +67,7 @@ test("formats sizes with decimal units", () => {
 test("labels platform hints", () => {
   assert.equal(platformLabel("tvos"), "tvOS");
   assert.equal(platformLabel("ios"), "iOS");
+  assert.equal(platformLabel("visionos"), "visionOS");
   assert.equal(platformLabel(""), "");
   assert.equal(platformLabel(undefined), "");
 });
@@ -122,6 +123,7 @@ test("maps device classes to platforms like the server", () => {
   assert.equal(devicePlatform("AppleTV"), "tvos");
   assert.equal(devicePlatform("iPhone"), "ios");
   assert.equal(devicePlatform("iPad"), "ios");
+  assert.equal(devicePlatform("RealityDevice"), "visionos");
   assert.equal(devicePlatform("appletv"), "");
   assert.equal(devicePlatform(""), "");
   assert.equal(devicePlatform(undefined), "");

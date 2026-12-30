@@ -149,12 +149,7 @@
 import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import { truncateIP } from "@/utils/utils";
-import {
-  isIPhone as isIPhoneDevice,
-  isVision as isVisionDevice,
-  isAppleTV as isAppleTVDevice,
-  isMobilePairingDevice as isMobilePairing,
-} from "@/utils/deviceClass";
+import { isIPhone as isIPhoneDevice, isVision as isVisionDevice, isAppleTV as isAppleTVDevice, isMobilePairingDevice as isMobilePairing } from "@/utils/deviceClass";
 import DeviceComboBox from "@/components/DeviceComboBox.vue";
 
 export default {

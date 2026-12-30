@@ -52,7 +52,10 @@ func TestPlatformHint(t *testing.T) {
 		{[]string{"App-AppleTV.ipa"}, PlatformTVOS},
 		{[]string{"App-iOS.ipa"}, PlatformIOS},
 		{[]string{"App-iPhoneOS.ipa"}, PlatformIOS},
+		{[]string{"App-visionOS.ipa"}, PlatformVisionOS},
+		{[]string{"App-xrOS.ipa"}, PlatformVisionOS},
 		{[]string{"App-iOS-tvOS.ipa"}, PlatformUnknown},
+		{[]string{"App-iOS-visionOS.ipa"}, PlatformUnknown},
 		{[]string{"NuvioTVOS", "Nuvio TV for tvOS", "com.pyksel.nuviotvos", "NuvioTV-3.3.7-unsigned-release.ipa"}, PlatformTVOS},
 		{nil, PlatformUnknown},
 	}
@@ -65,7 +68,8 @@ func TestPlatformHint(t *testing.T) {
 
 func TestDevicePlatformAndOpposite(t *testing.T) {
 	if DevicePlatform("AppleTV") != PlatformTVOS || DevicePlatform("iPhone") != PlatformIOS ||
-		DevicePlatform("iPad") != PlatformIOS || DevicePlatform("") != PlatformUnknown {
+		DevicePlatform("iPad") != PlatformIOS || DevicePlatform("RealityDevice") != PlatformVisionOS ||
+		DevicePlatform("") != PlatformUnknown {
 		t.Fatal("unexpected DevicePlatform result")
 	}
 	if Opposite(PlatformTVOS) != PlatformIOS || Opposite(PlatformIOS) != PlatformTVOS || Opposite(PlatformUnknown) != PlatformUnknown {
