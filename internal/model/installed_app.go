@@ -124,7 +124,7 @@ func (t InstalledApp) MaskAccount() string {
 }
 
 func (t InstalledApp) IsIPhoneApp() bool {
-	return t.DeviceClass == string(DeviceClassiPhone) || t.DeviceClass == string(DeviceClassiPad)
+	return t.DeviceClass == string(DeviceClassiPhone) || t.DeviceClass == string(DeviceClassiPad) || t.DeviceClass == string(DeviceClassRealityDevice)
 }
 
 func (t InstalledApp) NeedRefresh(advanceDays int) bool {

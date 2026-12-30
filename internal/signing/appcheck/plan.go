@@ -258,6 +258,8 @@ func profilePlatform(name string) string {
 		return "tvOS"
 	case "iphoneos":
 		return "iOS"
+	case "xros":
+		return model.ProfilePlatformXROS
 	}
 	return ""
 }

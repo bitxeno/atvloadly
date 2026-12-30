@@ -16,8 +16,9 @@ func TestValidateInstallDeviceType(t *testing.T) {
 		{deviceType: string(model.DeviceClassAppleTV)},
 		{deviceType: string(model.DeviceClassiPhone)},
 		{deviceType: string(model.DeviceClassiPad)},
-		{deviceType: "unknown", wantErr: "invalid device_type: unknown; valid values are: AppleTV, iPhone, iPad"},
-		{deviceType: "iphone", wantErr: "invalid device_type: iphone; valid values are: AppleTV, iPhone, iPad"},
+		{deviceType: string(model.DeviceClassRealityDevice)},
+		{deviceType: "unknown", wantErr: "invalid device_type: unknown; valid values are: AppleTV, iPhone, iPad, RealityDevice"},
+		{deviceType: "iphone", wantErr: "invalid device_type: iphone; valid values are: AppleTV, iPhone, iPad, RealityDevice"},
 	}
 
 	for _, tt := range tests {

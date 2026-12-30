@@ -26,9 +26,10 @@ const (
 type Platform string
 
 const (
-	PlatformUnknown Platform = ""
-	PlatformTVOS    Platform = "tvos"
-	PlatformIOS     Platform = "ios"
+	PlatformUnknown  Platform = ""
+	PlatformTVOS     Platform = "tvos"
+	PlatformIOS      Platform = "ios"
+	PlatformVisionOS Platform = "visionos"
 )
 
 const requestTimeout = 30 * time.Second

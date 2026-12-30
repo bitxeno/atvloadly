@@ -16,7 +16,9 @@ type RemoteDevice struct {
 
 func (d *RemoteDevice) GetDeviceClass() string {
 	if d.Model != "" {
-		if strings.Contains(d.Model, "AppleTV") {
+		if vision := InferVisionDeviceClass("", d.Model, ""); vision != "" {
+			return vision
+		} else if strings.Contains(d.Model, "AppleTV") {
 			return string(DeviceClassAppleTV)
 		} else if strings.Contains(d.Model, "iPad") {
 			return string(DeviceClassiPad)

@@ -149,6 +149,7 @@
 import api from "@/api/api";
 import { toast } from "vue3-toastify";
 import { truncateIP } from "@/utils/utils";
+import { isIPhone as isIPhoneDevice, isVision as isVisionDevice, isAppleTV as isAppleTVDevice, isMobilePairingDevice as isMobilePairing } from "@/utils/deviceClass";
 import DeviceComboBox from "@/components/DeviceComboBox.vue";
 
 export default {
@@ -212,12 +213,16 @@ export default {
       }
     },
     isAppleTV(device) {
-      const cls = (device.device_class || "").toLowerCase();
-      return cls !== "iphone" && cls !== "ipad";
+      return isAppleTVDevice(device);
     },
     isIPhone(device) {
-      const cls = (device.device_class || "").toLowerCase();
-      return cls === "iphone" || cls === "ipad";
+      return isIPhoneDevice(device);
+    },
+    isVision(device) {
+      return isVisionDevice(device);
+    },
+    isMobilePairingDevice(device) {
+      return isMobilePairing(device);
     },
     async loadAppleTVDevices(minSpinnerMs = 0) {
       // The devices endpoint answers almost instantly, so without a minimum
@@ -234,6 +239,7 @@ export default {
         this.atvDevices = (res.data || []).filter(
           (device) =>
             device.status === "pairable" &&
+            !this.isMobilePairingDevice(device) &&
             (!device.device_class || this.isAppleTV(device)),
         );
         this.atvLoaded = true;
@@ -256,11 +262,10 @@ export default {
       this.loadingIphone = true;
       try {
         const res = await api.scanWireless();
-        // The iPhone tab lists iPhone/iPad devices; a device without a known
-        // class is also kept so a directly-entered IP can still be used.
-        this.iphoneDevices = (res.data || []).filter(
-          (device) => !device.device_class || this.isIPhone(device),
-        );
+        // /api/scan/wireless only browses _remotepairing._tcp (iPhone / Vision
+        // style). Keep every hit: ParseDeviceClass defaults unknown names to
+        // AppleTV, which would hide a Vision Pro with a custom name.
+        this.iphoneDevices = res.data || [];
         this.iphoneLoaded = true;
       } catch (error) {
         console.error("Failed to load devices:", error);

@@ -55,14 +55,14 @@ export function formatBytes(n) {
   return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${unit}`;
 }
 
-const platformLabels = { tvos: "tvOS", ios: "iOS" };
+const platformLabels = { tvos: "tvOS", ios: "iOS", visionos: "visionOS" };
 
 // platformLabel returns the display name of a build platform hint.
 export function platformLabel(platform) {
   return platformLabels[platform] || "";
 }
 
-const devicePlatforms = { AppleTV: "tvos", iPhone: "ios", iPad: "ios" };
+const devicePlatforms = { AppleTV: "tvos", iPhone: "ios", iPad: "ios", RealityDevice: "visionos" };
 
 // devicePlatform mirrors the server: the platform of a device class, or "".
 export function devicePlatform(deviceClass) {

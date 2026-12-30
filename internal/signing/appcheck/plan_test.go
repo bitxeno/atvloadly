@@ -486,6 +486,19 @@ func TestBuildPlanDeviceAndPlatform(t *testing.T) {
 			}(),
 			class: model.DeviceClassiPhone, udids: []string{"00008120-00000000000000FF"}, want: []wantIssue{},
 		},
+		{
+			name: "xrOS profile and app on Vision Pro", main: func() *Bundle {
+				b := appBundle(mainPath, "com.example.app", nil)
+				b.SupportedPlatforms = []string{"XROS"}
+				return b
+			}(), profile: testProfile("com.example.app", model.ProfilePlatformXROS),
+			class: model.DeviceClassRealityDevice, udids: []string{testUDID}, want: []wantIssue{},
+		},
+		{
+			name: "iOS app on Vision Pro", main: iosApp(), profile: testProfile("com.example.app", model.ProfilePlatformXROS),
+			class: model.DeviceClassRealityDevice, udids: []string{testUDID},
+			want: []wantIssue{{signing.CodeIPAPlatformMismatch, signing.SeverityError, mainPath}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
