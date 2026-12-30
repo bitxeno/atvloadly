@@ -4,9 +4,10 @@
   <!--
     Apple Vision Pro silhouette from Hugeicons (MIT):
     https://github.com/hugeicons/hugeicons — icon: apple-vision-pro
-    via @iconify-json/hugeicons
+    Path local bounds ≈ (2,6.5)–(22,17.5), center (12,12).
+    translate(152,152) scale(30) places that center on the 1024 tile midpoint.
   -->
-  <g transform="translate(152 268) scale(30)" fill="none" stroke="#8B8B8E" stroke-linecap="round" stroke-width="1.5">
+  <g transform="translate(152 152) scale(30)" fill="none" stroke="#8B8B8E" stroke-linecap="round" stroke-width="1.5">
     <path d="M6.5 17.5C4 17.5 2 16 2 12.5c0-4 3-6 10-6s10 2 10 6c0 3.5-2 5-4.5 5S13.5 15 12 15s-3 2.5-5.5 2.5Z"/>
   </g>
 </svg>
