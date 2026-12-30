@@ -8,7 +8,7 @@ import (
 )
 
 // Updating settings repeatedly must not wait for the install worker's
-// initial usbmuxd readiness delay (30 seconds on Linux).
+// startup.
 func TestRunScheduleRepeatedReloadDoesNotBlock(t *testing.T) {
 	previous := app.Settings
 	settings := &app.SettingsConfiguration{}

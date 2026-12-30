@@ -325,7 +325,7 @@ export default {
         }
 
         if (line.indexOf("No device found") !== -1) {
-          // usbmuxd service not started
+          // The device is not in pairing mode or is unreachable on the network.
           _this.active = 2;
           toast.error(this.$t("pair.toast.no_device_found"));
           return;

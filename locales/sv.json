@@ -248,7 +248,7 @@
     "toast": {
       "pin_incorrect": "Fel PIN-kod",
       "pair_error": "Parkopplingen misslyckades. Se konsolen för mer information.",
-      "no_device_found": "Enheten hittades inte. Kontrollera att tjänsten usbmuxd körs."
+      "no_device_found": "Enheten hittades inte. Kontrollera att enheten är i parkopplingsläge och nåbar på nätverket."
     },
     "manual": {
       "discovering": "Söker parkopplingsport…",

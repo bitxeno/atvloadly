@@ -248,7 +248,7 @@
         "toast": {
             "pin_incorrect": "Codice PIN errato",
             "pair_error": "Errore di abbinamento. Controlla la console per maggiori informazioni.",
-            "no_device_found": "Dispositivo non trovato. Assicurati che il servizio usbmuxd sia in esecuzione."
+            "no_device_found": "Dispositivo non trovato. Assicurati che il dispositivo sia in modalità abbinamento e raggiungibile sulla rete."
         },
         "manual": {
             "discovering": "Ricerca della porta di abbinamento…",

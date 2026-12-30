@@ -193,8 +193,6 @@ atvloadly has no login, so only expose it on a trusted network. Set `server.chec
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice in pure Rust
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): usbmuxd implementation for linux
-
 [frida-core:](https://github.com/frida/frida-core): remote pairing connection reference
 
 [ha-atvloadly](https://github.com/MrAlexJRoberts/ha-atvloadly): Home Assistant OS integration and packaging, maintained by [MrAlexJRoberts](https://github.com/MrAlexJRoberts)

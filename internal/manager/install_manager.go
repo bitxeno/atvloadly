@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -113,30 +114,22 @@ func (t *InstallManager) TryStart(ctx context.Context, opts InstallOptions) erro
 		if opts.SigningMode.OrDefault() == model.SigningModeAppleID && t.IsAccountInvalid() {
 			return fmt.Errorf("%s %s %w", t.ErrorLog(), err.Error(), ErrAccountInvalid)
 		}
+		// A rejected anisette state has to be reset and the account logged in
+		// again, so the retry would provision the same rejected data and is
+		// skipped.
+		if opts.SigningMode.OrDefault() == model.SigningModeAppleID && t.NeedsAnisetteReset() {
+			return err
+		}
 		if !shouldRetryInstall(opts.SigningMode, err, ctx.Err()) {
 			return err
 		}
 
-		// AppleTV system has reboot/lockdownd sleep. Linux restarts usbmuxd to
-		// fix LOCKDOWN_E_MUX_ERROR / AFC_E_MUX_ERROR; desktop builds have no
-		// usbmuxd service to restart, so they only wait for the device.
+		// The device may still be briefly unreachable after an AFC failure.
+		// Wait before the single retry instead of failing immediately.
 		ipaName := filepath.Base(opts.IpaPath)
-		if usbmuxdManager.CanRestart() {
-			log.Infof("Try restarting usbmuxd to fix afc connect issue. %s", ipaName)
-			if errmux := usbmuxdManager.Restart(); errmux == nil {
-				// iPhone reconnect may take a while, wait some time
-				usbmuxdManager.TryWaitReady(installRetryWait)
-				log.Infof("Restart usbmuxd complete, try install ipa again. %s", ipaName)
-				err = t.Start(ctx, opts)
-			}
-		} else {
-			// Desktop builds have no usbmuxd service to restart, but the
-			// device may still be briefly unreachable after an AFC failure.
-			// Wait before the single retry instead of failing immediately.
-			log.Infof("Waiting for the device to reconnect before retrying install. %s", ipaName)
-			time.Sleep(installRetryWait)
-			err = t.Start(ctx, opts)
-		}
+		log.Infof("Waiting for the device to reconnect before retrying install. %s", ipaName)
+		time.Sleep(installRetryWait)
+		err = t.Start(ctx, opts)
 	}
 	return err
 }
@@ -530,6 +523,21 @@ func accountInvalid(output string) bool {
 		strings.Contains(output, "Can't log-in") ||
 		strings.Contains(output, "DeveloperSession creation failed") ||
 		strings.Contains(output, "Developer API error 1100")
+}
+
+// anisetteDataRejectedCode matches the anisette server's GetHeadersError code
+// for stored Anisette data it no longer accepts (-45061). The engine keeps the
+// server's raw message in its error, so the code is matched instead of the
+// engine's wording, which may change. The code must stand alone: a longer
+// number such as -450610 is a different code. Resetting the data and logging
+// in again is the only fix; the device connection is fine, so retrying
+// cannot help.
+var anisetteDataRejectedCode = regexp.MustCompile(`(^|[^0-9])-45061([^0-9]|$)`)
+
+// NeedsAnisetteReset reports whether the run stopped because the anisette
+// server rejected the stored Anisette data.
+func (t *InstallManager) NeedsAnisetteReset() bool {
+	return anisetteDataRejectedCode.MatchString(t.OutputLog())
 }
 
 // certificateResetRequiredMarker is the stable token the signing engine puts on

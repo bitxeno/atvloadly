@@ -24,8 +24,6 @@ if [ ! -f "/data/config.yaml" ]; then
     cp /keep/config.yaml /data/config.yaml
 fi
 
-/etc/init.d/usbmuxd start
-
 # exec, so the server is PID 1 and gets the SIGTERM from docker stop.
 # CONFIG_FILE lets an image built on this one run the server from another
 # config file. /data/config.yaml is still created above either way.

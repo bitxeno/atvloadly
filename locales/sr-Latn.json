@@ -248,7 +248,7 @@
     "toast": {
       "pin_incorrect": "PIN kod nije ispravan",
       "pair_error": "Greška pri uparivanju. Više informacija potražite u konzoli.",
-      "no_device_found": "Uređaj nije pronađen. Proverite da li je usluga usbmuxd pokrenuta."
+      "no_device_found": "Uređaj nije pronađen. Proverite da li je uređaj u režimu uparivanja i dostupan na mreži."
     },
     "manual": {
       "discovering": "Traženje porta za uparivanje…",

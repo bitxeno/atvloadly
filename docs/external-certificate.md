@@ -222,12 +222,11 @@ the task and must be reported, but the app may already be on the device.
 Failures are classified:
 
 - **identity** (certificate, key, profile, compatibility) and **signing**
-  (unreadable IPA, engine failure, audit failure) errors are never retried and
-  never restart `usbmuxd`;
-- **transport** errors keep the existing behavior (one retry after restarting
-  `usbmuxd`), except a missing or unreadable pairing record of a network
-  device (`pairing_record_invalid`), which is never retried: pair the device
-  again.
+  (unreadable IPA, engine failure, audit failure) errors are never retried;
+- **transport** errors keep the existing behavior (one retry after waiting
+  for the device to reconnect), except a missing or unreadable pairing record
+  of a network device (`pairing_record_invalid`), which is never retried: pair
+  the device again.
 
 The task log saved with the app (`/apps/<id>/log`) contains
 `SIGNING_REPORT: {...}` lines with the plan, the failure class and code, and

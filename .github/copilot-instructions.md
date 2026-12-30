@@ -28,7 +28,6 @@ atvloadly is a web service for sideloading apps on Apple TV, built with Go + Fib
 
 - **Docker server**: Linux/OpenWrt
   - Depends on `avahi-daemon` service for device discovery
-  - Requires `usbmuxd2` for iOS device communication
   - Docker image based on Ubuntu 22.04 ([Dockerfile](Dockerfile))
 - **Desktop app** (`desktop/`, mygo menu-bar shell): macOS 12+ and Windows 10/11 (x64 / arm64)
   - Bundles the server and `plumesign`; no Docker or `avahi-daemon`
@@ -128,10 +127,9 @@ Edit [internal/task/task.go](internal/task/task.go), modify cron expression pars
 ## Debugging Tips
 
 - Use `--debug` flag to see verbose logs and database queries
-- Check service status: `GET /api/service/status` (returns avahi-daemon and usbmuxd status)
+- Check service status: `GET /api/service/status` (returns avahi-daemon status)
 - View installation logs: `/apps/:id/log` returns task log file
 
 ## Security Considerations
 
 - Apple ID passwords passed as command-line arguments to `plumesign`, ensure sensitive info is filtered in logs
-- Container requires `--privileged` mode for USB device access (usbmuxd requirement)

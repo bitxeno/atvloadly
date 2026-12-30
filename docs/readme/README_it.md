@@ -173,8 +173,6 @@ Le chiavi private vengono memorizzate cifrate con un file di chiave di deploymen
 
 [idevice](https://github.com/jkcoxson/idevice): libimobiledevice in Rust puro
 
-[usbmuxd2](https://github.com/tihmstar/usbmuxd2): implementazione di usbmuxd per Linux
-
 [frida-core:](https://github.com/frida/frida-core): riferimento per la connessione di abbinamento remoto
 
 ## Esclusione di responsabilità
