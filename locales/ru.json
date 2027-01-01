@@ -316,7 +316,7 @@
         "form": {
             "mode": {
                 "file": "Файл IPA",
-                "link": "Ссылка на IPA",
+                "link": "Ссылка IPA",
                 "source": "Источник"
             },
             "source": {
